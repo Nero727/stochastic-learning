@@ -1,0 +1,281 @@
+/* Area page with the level path, adaptive level practice and the level test. */
+(function (SL) {
+  'use strict';
+
+  const { h, clear, typeset, callout } = SL.ui;
+  const L = SL.L;
+
+  const TEST_PLAN = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
+  const TEST_PASS = 8;
+
+  const levelHref = (level) => '#/bereich/' + level.area + '/' + level.n;
+
+  function breadcrumb(items) {
+    return h('nav', { class: 'breadcrumb', 'aria-label': L('Brotkrumen', 'Breadcrumb') },
+      items.map((it, i) => [
+        i ? h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›') : null,
+        it.href ? h('a', { href: it.href }, it.label) : h('span', { 'aria-current': 'page' }, it.label)
+      ]));
+  }
+
+  function progressBar(done, total) {
+    return h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done) },
+      h('div', { class: 'progress-fill', style: 'width:' + (total ? 100 * done / total : 0) + '%' }));
+  }
+
+  // ---------- Area page ----------
+
+  function renderArea(el, area, focusN) {
+    const prog = SL.areaProgress(area);
+    el.appendChild(breadcrumb([{ label: L('Start', 'Home'), href: '#/' }, { label: area.title }]));
+    el.appendChild(h('header', { class: 'page-head area-head' },
+      h('div', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
+      h('div', null,
+        h('p', { class: 'eyebrow' }, L('Bereich · 8 Level', 'Area · 8 levels')),
+        h('h1', null, area.title),
+        h('p', { class: 'lead' }, area.blurb),
+        prog.total ? progressBar(prog.done, prog.total) : null,
+        h('p', { class: 'muted small' }, prog.total
+          ? L(prog.done + ' von ' + prog.total + ' verfügbaren Lektionen erledigt · ' + prog.levelsBuilt + ' von 8 Leveln verfügbar',
+            prog.done + ' of ' + prog.total + ' available lessons done · ' + prog.levelsBuilt + ' of 8 levels available')
+          : L('Dieser Bereich ist in Vorbereitung. Unten siehst du den geplanten Aufbau.', 'This area is in preparation. The planned outline is shown below.')))));
+    el.appendChild(h('div', { class: 'level-list' }, area.levels.map(renderLevel)));
+    if (focusN) {
+      const target = document.getElementById('level-' + area.id + '-' + focusN);
+      if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 0);
+    }
+  }
+
+  function renderLevel(level) {
+    const built = SL.levelBuilt(level);
+    const unlocked = SL.levelUnlocked(level);
+    const complete = SL.levelComplete(level);
+    const ls = SL.store.state.levels[level.id] || {};
+    let status;
+    if (!built) status = h('span', { class: 'chip' }, L('In Vorbereitung', 'In preparation'));
+    else if (complete) status = h('span', { class: 'chip chip-ok' }, ls.testPassed ? L('Bestanden', 'Passed') : L('Abgeschlossen', 'Completed'));
+    else if (unlocked) status = h('span', { class: 'chip chip-live' }, L('Offen', 'Open'));
+    else status = h('span', { class: 'chip' }, L('Gesperrt', 'Locked'));
+
+    const cls = 'level' + (!built ? ' is-planned' : complete ? ' is-complete' : unlocked ? ' is-open' : ' is-locked');
+    const head = h('div', { class: 'level-head' },
+      h('div', { class: 'level-badge' }, String(level.n)),
+      h('div', { class: 'level-heading' },
+        h('p', { class: 'eyebrow' }, 'Level ' + level.n + L(' · Woche ', ' · Week ') + level.week),
+        h('h2', null, level.title)),
+      status);
+
+    if (!built) {
+      return h('section', { class: cls, id: 'level-' + level.id },
+        head,
+        h('ul', { class: 'planned' }, level.planned.map((t) => h('li', { html: t }))));
+    }
+
+    const items = SL.levelItems(level);
+    const review = level.lessons.length ? SL.player.reviewQueue(level).length : 0;
+    const hasPractice = SL.practiceGenerators(level).length > 0;
+    const nodes = items.map((it, i) => pathNode({
+      href: it.href,
+      state: it.complete ? 'is-done' : SL.itemUnlocked(level, i) ? 'is-open' : 'is-locked',
+      icon: it.complete ? '✓' : String(i + 1),
+      title: it.title,
+      meta: (it.kind === 'legacy' ? L('Klassisches Format (5 Phasen) · ', 'Classic format (5 phases) · ') : '') + '≈ ' + it.minutes + ' min' + (it.cards ? ' · ' + it.cards + L(' Karten', ' cards') : '')
+    }));
+    if (review) {
+      nodes.push(pathNode({ href: '#/wiederholen/' + level.id + '/1', state: 'is-extra', icon: '↻', title: L('Fehler wiederholen', 'Review mistakes'), meta: review + L(review === 1 ? ' Karte mit Hilfe oder falsch beim ersten Versuch' : ' Karten mit Hilfe oder falsch beim ersten Versuch', review === 1 ? ' card needed help or was wrong at first' : ' cards needed help or were wrong at first') }));
+    }
+    if (hasPractice) {
+      nodes.push(pathNode({
+        href: '#/uebung/' + level.id,
+        state: 'is-extra',
+        icon: '∞',
+        title: L('Level-Übung', 'Level practice'),
+        meta: L('Aufgaben in drei Stufen', 'Tasks in three stages') + (ls.practiceSolved ? ' · ' + ls.practiceSolved + L(' gelöst', ' solved') : '')
+      }));
+      nodes.push(pathNode({
+        href: '#/test/' + level.id,
+        state: ls.testPassed ? 'is-done' : 'is-extra',
+        icon: '★',
+        title: unlocked ? L('Level-Test', 'Level test') : L('Einstufungstest', 'Placement test'),
+        meta: ls.testPassed ? L('Bestanden (', 'Passed (') + ls.testBest + '/' + TEST_PLAN.length + ')' : TEST_PLAN.length + L(' Aufgaben · ab ', ' tasks · pass with ') + TEST_PASS + L(' richtig bestanden', ' correct') + (unlocked ? '' : L(' · überspringt das Level', ' · skips the level'))
+      }));
+    }
+    return h('section', { class: cls, id: 'level-' + level.id }, head, h('ol', { class: 'path' }, nodes));
+  }
+
+  function pathNode(n) {
+    return h('li', { class: 'path-node ' + n.state },
+      h('a', { class: 'path-link', href: n.href },
+        h('span', { class: 'path-dot', 'aria-hidden': 'true' }, n.state === 'is-locked' ? '🔒' : n.icon),
+        h('span', { class: 'path-text' },
+          h('span', { class: 'path-title', html: n.title }),
+          h('span', { class: 'path-meta' }, n.meta))));
+  }
+
+  function levelCrumbs(level, last) {
+    const area = SL.areaById(level.area);
+    return breadcrumb([
+      { label: L('Start', 'Home'), href: '#/' },
+      { label: area.title, href: '#/bereich/' + area.id },
+      { label: 'Level ' + level.n, href: levelHref(level) },
+      { label: last }
+    ]);
+  }
+
+  // ---------- Practice ----------
+
+  function renderPractice(el, level) {
+    const ls = SL.store.level(level.id);
+    const gens = SL.practiceGenerators(level);
+    el.appendChild(levelCrumbs(level, L('Übung', 'Practice')));
+    el.appendChild(h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, 'Level ' + level.n + L(' · Übung', ' · Practice')),
+      h('h1', null, level.title),
+      h('p', { class: 'lead' }, L('Aufgaben in drei Stufen. Zwei richtige Antworten in Folge heben die Stufe, zwei falsche senken sie. Es zählt jeweils der erste Versuch.', 'Tasks in three stages. Two right answers in a row move you up a stage, two wrong ones move you down. Only the first attempt counts.'))));
+    if (!gens.length) {
+      el.appendChild(callout('info', L('Für dieses Level gibt es noch keine Übungsaufgaben.', 'There are no practice tasks for this level yet.')));
+      return;
+    }
+
+    const rng = SL.random.createRng();
+    let stage = ls.practiceStage || 1;
+    let up = 0;
+    let down = 0;
+    let session = 0;
+    const status = h('div', { class: 'practice-status' });
+    const slot = h('div', { class: 'calc-slot' });
+
+    function drawStatus(note) {
+      clear(status);
+      status.append(
+        h('div', { class: 'stages' }, [1, 2, 3].map((d) => h('span', { class: 'stage' + (d === stage ? ' is-current' : '') + (d < stage ? ' is-passed' : '') }, L('Stufe ', 'Stage ') + d))),
+        h('span', { class: 'muted small' }, L('In dieser Sitzung ', 'This session: ') + session + L(' gelöst · insgesamt ', ' solved · total ') + ls.practiceSolved));
+      if (note) status.appendChild(h('span', { class: 'stage-note' }, note));
+    }
+
+    function next() {
+      const pool = gens.filter((g) => g.difficulty === stage);
+      const gen = rng.pick(pool.length ? pool : gens).gen;
+      const task = gen(SL.random.createRng());
+      let judged = false;
+      const judge = (correct) => {
+        if (judged) return;
+        judged = true;
+        let note = '';
+        if (correct) {
+          session += 1;
+          ls.practiceSolved += 1;
+          up += 1;
+          down = 0;
+          if (up >= 2 && stage < 3) {
+            stage += 1;
+            up = 0;
+            note = L('Stufe ' + stage + ' erreicht!', 'Stage ' + stage + ' reached!');
+          }
+        } else {
+          down += 1;
+          up = 0;
+          if (down >= 2 && stage > 1) {
+            stage -= 1;
+            down = 0;
+            note = L('Eine Stufe leichter – Festigen lohnt sich.', 'One stage easier – consolidating pays off.');
+          }
+        }
+        ls.practiceStage = stage;
+        SL.store.save();
+        SL.store.logActivity();
+        drawStatus(note);
+      };
+      clear(slot);
+      slot.appendChild(SL.ui.taskCard(task, {
+        onReveal: () => judge(false),
+        onCheck: (correct, firstTry) => { if (firstTry) judge(correct); }
+      }));
+      typeset(slot);
+    }
+
+    el.append(status, slot, h('div', { class: 'actions' },
+      SL.ui.button(L('Nächste Aufgabe', 'Next task'), next, 'btn-primary'),
+      h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path'))));
+    drawStatus();
+    next();
+  }
+
+  // ---------- Test ----------
+
+  function renderTest(el, level) {
+    const ls = SL.store.level(level.id);
+    const gens = SL.practiceGenerators(level);
+    const unlocked = SL.levelUnlocked(level);
+    const name = unlocked ? L('Level-Test', 'Level test') : L('Einstufungstest', 'Placement test');
+    el.appendChild(levelCrumbs(level, name));
+    el.appendChild(h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, 'Level ' + level.n + ' · ' + name),
+      h('h1', null, level.title),
+      h('p', { class: 'lead' }, unlocked
+        ? L(TEST_PLAN.length + ' Aufgaben aus dem ganzen Level, von leicht nach schwer. Es zählt der erste Versuch; ab ' + TEST_PASS + ' richtigen ist das Level bestanden.',
+          TEST_PLAN.length + ' tasks from the whole level, from easy to hard. Only the first attempt counts; with ' + TEST_PASS + ' correct you pass the level.')
+        : L('Du kannst dieses Level überspringen, wenn du den Stoff schon beherrschst: ' + TEST_PLAN.length + ' Aufgaben, ab ' + TEST_PASS + ' richtigen gilt es als abgeschlossen und das nächste Level wird frei.',
+          'You can skip this level if you already know the material: ' + TEST_PLAN.length + ' tasks; with ' + TEST_PASS + ' correct it counts as completed and the next level opens.'))));
+    if (!gens.length) {
+      el.appendChild(callout('info', L('Für dieses Level gibt es noch keine Testaufgaben.', 'There are no test tasks for this level yet.')));
+      return;
+    }
+
+    const rng = SL.random.createRng();
+    const tasks = TEST_PLAN.map((d) => {
+      const pool = gens.filter((g) => g.difficulty === d);
+      return rng.pick(pool.length ? pool : gens).gen(SL.random.createRng());
+    });
+    const results = new Array(tasks.length).fill(null);
+    const summary = h('div', { 'aria-live': 'polite' });
+
+    function drawSummary() {
+      clear(summary);
+      const answered = results.filter((r) => r !== null).length;
+      if (answered < tasks.length) {
+        summary.appendChild(h('p', { class: 'muted' }, answered + L(' von ', ' of ') + tasks.length + L(' Aufgaben beantwortet.', ' tasks answered.')));
+        return;
+      }
+      const score = results.filter(Boolean).length;
+      const passed = score >= TEST_PASS;
+      ls.testBest = Math.max(ls.testBest || 0, score);
+      if (passed) ls.testPassed = true;
+      SL.store.save();
+      SL.store.logActivity();
+      const area = SL.areaById(level.area);
+      const nextLevel = area.levels[level.n];
+      summary.appendChild(callout(passed ? 'ok' : 'info', passed
+        ? L('<strong>Bestanden: ' + score + ' von ' + tasks.length + '.</strong> Level ' + level.n + ' gilt als abgeschlossen.',
+          '<strong>Passed: ' + score + ' of ' + tasks.length + '.</strong> Level ' + level.n + ' counts as completed.')
+        : L('<strong>' + score + ' von ' + tasks.length + '</strong> – noch nicht bestanden (nötig: ' + TEST_PASS + '). Übe in der Level-Übung oder wiederhole die Lektionen, dann versuch es noch einmal.',
+          '<strong>' + score + ' of ' + tasks.length + '</strong> – not passed yet (needed: ' + TEST_PASS + '). Practise in the level practice or repeat the lessons, then try again.')));
+      summary.appendChild(h('div', { class: 'actions' },
+        passed && nextLevel ? h('a', { class: 'btn btn-primary', href: levelHref(nextLevel) }, L('Weiter zu Level ', 'On to level ') + nextLevel.n) : null,
+        passed ? null : h('a', { class: 'btn btn-primary', href: '#/uebung/' + level.id }, L('Zur Level-Übung', 'To level practice')),
+        SL.ui.button(L('Neuen Test starten', 'Start a new test'), () => SL.app.route(), 'btn-ghost'),
+        h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path'))));
+    }
+
+    el.appendChild(h('section', { class: 'check-tasks' }, tasks.map((task, i) => h('div', { class: 'check-item' },
+      h('p', { class: 'eyebrow' }, L('Aufgabe ', 'Task ') + (i + 1) + L(' · Stufe ', ' · Stage ') + TEST_PLAN[i]),
+      SL.ui.taskCard(task, {
+        onReveal: () => {
+          if (results[i] === null) {
+            results[i] = false;
+            drawSummary();
+          }
+        },
+        onCheck: (correct, firstTry) => {
+          if (firstTry && results[i] === null) {
+            results[i] = correct;
+            drawSummary();
+          }
+        }
+      })))));
+    el.appendChild(summary);
+    drawSummary();
+  }
+
+  SL.levels = { renderArea, renderPractice, renderTest, TEST_PLAN, TEST_PASS };
+})(window.SL = window.SL || {});

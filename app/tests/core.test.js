@@ -1,0 +1,455 @@
+/* Run with: node --test app/tests/ */
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '..', 'js');
+const SCRIPTS = [
+  'core/random.js',
+  'core/stats.js',
+  'core/expr.js',
+  'core/ui.js',
+  'core/charts.js',
+  'core/store.js',
+  'core/i18n.js',
+  'curriculum.js',
+  'course.js',
+  'widgets.js',
+  'lessons/poisson-1-zaehlen.js',
+  'lessons/poisson-2-warten.js',
+  'lessons/poisson-3-mischen.js',
+  'lessons/poisson-4-schaetzen.js',
+  'lessons/poisson-5-pruefen.js',
+  'content/wahrscheinlichkeit-1.js',
+  'player.js',
+  'levels.js'
+];
+
+// Loads all scripts into a fresh context whose stored progress selects the language.
+function loadApp(lang) {
+  const stored = JSON.stringify({ version: 1, lang });
+  const context = { console, localStorage: { getItem: () => stored, setItem() {} } };
+  context.window = context;
+  vm.createContext(context);
+  for (const file of SCRIPTS) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+  }
+  return context.SL;
+}
+
+const SL = loadApp('de');
+const EN = loadApp('en');
+const S = SL.stats;
+
+function near(actual, expected, tol, label) {
+  assert.ok(Math.abs(actual - expected) <= tol, `${label || ''}: ${actual} not within ${tol} of ${expected}`);
+}
+
+test('answer parser accepts German decimals, percent and expressions', () => {
+  const cases = [
+    ['0,05', 0.05],
+    ['5 %', 0.05],
+    ['4,3%', 0.043],
+    ['1-exp(-1,5)', 1 - Math.exp(-1.5)],
+    ['ln2/1.2', Math.LN2 / 1.2],
+    ['ln(2)/1,2', Math.LN2 / 1.2],
+    ['e^-3', Math.exp(-3)],
+    ['2e^-3', 2 * Math.exp(-3)],
+    ['1e-3', 0.001],
+    ['sqrt(25)/10', 0.5],
+    ['1,96·√25/10', 0.98],
+    ['2^-1', 0.5],
+    ['-3^2', -9],
+    ['3(1+2)', 9],
+    ['2pi', 2 * Math.PI],
+    ['1 − 13·exp(−4)', 1 - 13 * Math.exp(-4)]
+  ];
+  for (const [input, expected] of cases) {
+    const r = SL.expr.evaluate(input);
+    assert.ok(r.ok, `${input}: ${r.error}`);
+    near(r.value, expected, 1e-12, input);
+  }
+  for (const bad of ['', 'abc', '1+', '(2', '1/0', 'exp(']) {
+    assert.equal(SL.expr.evaluate(bad).ok, false, bad);
+  }
+});
+
+test('distribution functions', () => {
+  let total = 0;
+  for (let k = 0; k < 60; k += 1) total += S.poissonPmf(k, 7.5);
+  near(total, 1, 1e-12, 'pmf sums to one');
+  near(S.poissonPmf(0, 3), Math.exp(-3), 1e-15, 'P(N=0)');
+  near(S.poissonCdf(2, 2.4), Math.exp(-2.4) * (1 + 2.4 + 2.88), 1e-12, 'cdf');
+  near(S.binomialPmf(3, 4, 0.75), 4 * 0.75 ** 3 * 0.25, 1e-12, 'binomial');
+  near(S.erlangCdf(3, 0.4, 10), 1 - 13 * Math.exp(-4), 1e-12, 'erlang');
+  near(S.normalQuantile(0.975), 1.959964, 1e-5, 'z 97.5%');
+  near(S.normalQuantile(0.05), -1.644854, 1e-5, 'z 5%');
+  near(S.logGamma(10), Math.log(362880), 1e-10, 'logGamma');
+  near(S.factorial(8), 40320, 0, 'factorial');
+});
+
+test('rate confidence intervals', () => {
+  const ci0 = S.poissonRateCI(0, 10, 0.9, 'exact');
+  near(ci0.lo, 0, 0, 'exact lower for N=0');
+  near(ci0.hi, -Math.log(0.05) / 10, 1e-6, 'exact upper for N=0');
+  // Garwood interval for N = 10, T = 1, 95 %: [4.7954, 18.3904].
+  const ci = S.poissonRateCI(10, 1, 0.95, 'exact');
+  near(ci.lo, 4.7954, 1e-3, 'Garwood lower');
+  near(ci.hi, 18.3904, 1e-3, 'Garwood upper');
+  const normal = S.poissonRateCI(25, 10, 0.95, 'normal');
+  near(normal.hi - 2.5, 1.959964 * 5 / 10, 1e-5, 'normal half width');
+});
+
+test('descriptive statistics', () => {
+  const xs = [2, 4, 4, 4, 5, 5, 7, 9];
+  near(S.mean(xs), 5, 1e-12);
+  near(S.variance(xs), 32 / 7, 1e-12);
+  near(S.median(xs), 4.5, 1e-12);
+  // Arrays from the VM realm have a different prototype, hence Array.from.
+  assert.deepEqual(Array.from(S.countsPerWindow([0.1, 0.5, 1.2, 2.9, 3.0], 3, 1)), [2, 1, 1]);
+  assert.deepEqual(Array.from(S.gaps([1, 3, 6])), [2, 3]);
+  const hist = S.histogram([0.1, 0.5, 0.9, 1.5], 0, 1, 2);
+  assert.deepEqual(Array.from(hist.counts), [1, 2]);
+  assert.equal(hist.outside, 1);
+});
+
+test('random generators reproduce their target moments', () => {
+  const rng = SL.random.createRng(123);
+  const n = 200000;
+  const exps = Array.from({ length: n }, () => rng.exponential(2));
+  near(S.mean(exps), 0.5, 0.01, 'exponential mean');
+  for (const m of [0.7, 3, 47]) {
+    const xs = Array.from({ length: 100000 }, () => rng.poisson(m));
+    near(S.mean(xs), m, 0.02 * m + 0.02, 'poisson mean ' + m);
+    near(S.variance(xs), m, 0.04 * m + 0.03, 'poisson variance ' + m);
+  }
+  const gam = Array.from({ length: 100000 }, () => rng.gamma(4, 8));
+  near(S.mean(gam), 0.5, 0.01, 'gamma mean');
+  near(S.variance(gam), 4 / 64, 0.003, 'gamma variance');
+  const a = SL.random.createRng(99);
+  const b = SL.random.createRng(99);
+  assert.equal(a.uniform(), b.uniform(), 'seeded generators are reproducible');
+});
+
+test('arrival processes have the intended long-run rate', () => {
+  const rng = SL.random.createRng(7);
+  const horizon = 20000;
+  near(SL.random.poissonArrivals(rng, 2, horizon).length / horizon, 2, 0.05, 'poisson');
+  near(SL.random.hawkesArrivals(rng, 0.8, 0.6, 3, horizon).length / horizon, 2, 0.12, 'hawkes');
+  near(SL.random.inhomogeneousArrivals(rng, (t) => 2 * (1 + 0.8 * Math.sin(t / 10)), 3.6, horizon).length / horizon, 2, 0.06, 'inhomogeneous');
+  const reg = SL.random.gammaRenewalArrivals(rng, 2, 4, horizon);
+  near(reg.length / horizon, 2, 0.05, 'gamma renewal');
+  const g = S.gaps(reg);
+  near(S.sd(g) / S.mean(g), 0.5, 0.02, 'gamma renewal CV');
+});
+
+const lessonIds = Object.keys(SL.lessons);
+
+test('all five Poisson lessons are registered in order', () => {
+  assert.deepEqual(Array.from(SL.modules.poisson.lessons), ['poisson-zaehlen', 'poisson-warten', 'poisson-mischen', 'poisson-schaetzen', 'poisson-pruefen']);
+});
+
+function checkTask(task, where) {
+  const text = [task.prompt, task.solution].concat(task.hints || []).join(' ');
+  assert.ok(!/NaN|undefined|Infinity/.test(text), `${where}: text contains NaN/undefined: ${text.slice(0, 200)}`);
+  if (task.type === 'choice') {
+    assert.ok(task.options.some((o) => o.value === task.answer), `${where}: choice answer not among options`);
+    return;
+  }
+  assert.ok(Number.isFinite(task.answer), `${where}: answer ${task.answer}`);
+  // A learner who rounds the exact result to three significant digits must pass.
+  const rounded = Number(task.answer.toPrecision(3));
+  assert.ok(SL.ui.isClose(rounded, task.answer, task.tol), `${where}: rounded answer ${rounded} rejected (exact ${task.answer})`);
+  // Diagnosed mistakes that differ by more than rounding noise must not be accepted as correct.
+  // (Occasionally a wrong method lands within 1.5 % of the answer; no tolerance can separate that.)
+  for (const m of task.mistakes || []) {
+    if (Math.abs(m.value - task.answer) > 0.015 * Math.abs(task.answer) + 1e-9) {
+      assert.ok(!SL.ui.isClose(m.value, task.answer, task.tol),
+        `${where}: mistake value ${m.value} would count as correct (${task.answer})`);
+    }
+  }
+}
+
+for (const id of lessonIds) {
+  test(`calculation tasks of ${id} are well-formed`, () => {
+    const lesson = SL.lessons[id];
+    lesson.calculate.generators.forEach((gen, gi) => {
+      for (let seed = 1; seed <= 300; seed += 1) checkTask(gen(SL.random.createRng(seed)), `${id} gen ${gi} seed ${seed}`);
+    });
+  });
+
+  test(`apply scenario of ${id} is well-formed`, () => {
+    const lesson = SL.lessons[id];
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const built = lesson.apply.build(SL.random.createRng(seed));
+      assert.ok(built.tasks.length >= 3, `${id}: at least three tasks`);
+      assert.ok(!/NaN|undefined/.test(built.intro), `${id} seed ${seed}: intro`);
+      built.tasks.forEach((t, i) => checkTask(t, `${id} apply seed ${seed} task ${i}`));
+    }
+    for (const key of ['random', 'info', 'assumptions', 'falsify']) assert.ok(lesson.apply.reflection[key], `${id}: reflection ${key}`);
+  });
+
+  test(`prediction feedback of ${id} covers every option`, () => {
+    const p = SL.lessons[id].predict;
+    const values = p.kind === 'slider' ? [p.slider.min, p.slider.value, p.slider.max] : p.options.map((o) => o.value);
+    for (const v of values) {
+      const html = p.feedback(v);
+      assert.ok(html && !/undefined|NaN/.test(html), `${id}: feedback for ${v}`);
+    }
+  });
+}
+
+// ---------- Version 2: areas, levels and card lessons ----------
+
+test('three areas with eight levels each and unique level ids', () => {
+  assert.equal(SL.areas.length, 3);
+  const ids = new Set();
+  for (const area of SL.areas) {
+    assert.equal(area.levels.length, 8, area.id);
+    area.levels.forEach((level, i) => {
+      assert.equal(level.n, i + 1);
+      assert.ok(!ids.has(level.id), 'duplicate ' + level.id);
+      ids.add(level.id);
+      assert.ok(level.week >= 1 && level.week <= 8, level.id + ' week');
+      assert.ok(SL.levelBuilt(level) || level.planned.length >= 4, level.id + ' needs content or a plan');
+      level.legacy.forEach((id) => assert.ok(SL.lessons[id], level.id + ' legacy ' + id));
+    });
+  }
+  assert.deepEqual(Array.from(SL.levelOf('wahrscheinlichkeit', 1).lessons),
+    ['w1-zufall', 'w1-ereignisse', 'w1-gegenereignis', 'w1-und-oder', 'w1-orderbuch']);
+});
+
+const CARD_TYPES = ['info', 'choice', 'predict', 'number', 'select', 'estimate', 'sim'];
+
+function checkCard(card, where) {
+  assert.ok(CARD_TYPES.includes(card.type), where + ': type ' + card.type);
+  const text = [card.body, card.explain, card.hint, card.title].filter(Boolean).join(' ');
+  assert.ok(!/undefined|NaN/.test(text), where + ': text');
+  if (card.type === 'choice' || card.type === 'predict') {
+    const values = card.options.map((o) => o.value);
+    assert.equal(new Set(values).size, values.length, where + ': duplicate option values');
+    if (card.type === 'choice') assert.ok(values.includes(card.answer), where + ': answer not among options');
+  }
+  if (card.scaffold) {
+    assert.ok(card.scaffold.options.some((o) => o.value === card.scaffold.answer), where + ': scaffold answer');
+    assert.ok(!card.noHelp, where + ': no-help cards must not offer a scaffold');
+  }
+  if (card.type === 'number') {
+    checkTask({ prompt: card.body, solution: card.explain || '', answer: card.answer, tol: card.tol, mistakes: card.mistakes }, where);
+  }
+  if (card.type === 'select') {
+    let n = 0;
+    for (let r = 1; r <= 6; r += 1) for (let c = 1; c <= 6; c += 1) if (card.answer(r, c)) n += 1;
+    assert.ok(n > 0 && n < 36, where + ': select answer has ' + n + ' cells');
+  }
+  if (card.type === 'estimate') {
+    for (const v of [card.slider.min, card.slider.value, card.slider.max]) {
+      assert.ok(typeof card.feedback(v) === 'string' && !/undefined|NaN/.test(card.feedback(v)), where + ': estimate feedback');
+    }
+  }
+  if (card.type === 'sim') assert.equal(typeof card.widget, 'function', where + ': sim needs a widget');
+}
+
+test('every card of the card lessons is well-formed', () => {
+  for (const id of Object.keys(SL.cardLessons)) {
+    const lesson = SL.cardLessons[id];
+    assert.ok(lesson.cards.length >= 8 && lesson.cards.length <= 14, id + ': ' + lesson.cards.length + ' cards');
+    lesson.cards.forEach((card, i) => checkCard(card, id + ' card ' + (i + 1)));
+    assert.ok(lesson.cards.some((c) => c.noHelp), id + ': ends with tasks without help');
+    const graded = lesson.cards.filter((c) => ['choice', 'number', 'select'].includes(c.type)).length;
+    assert.ok(graded >= lesson.cards.length / 2, id + ': mostly interactive cards');
+  }
+});
+
+test('practice tasks of Wahrscheinlichkeit level 1 cover three difficulties and are well-formed', () => {
+  const gens = SL.practiceGenerators(SL.levelOf('wahrscheinlichkeit', 1));
+  for (const d of [1, 2, 3]) assert.ok(gens.some((g) => g.difficulty === d), 'difficulty ' + d);
+  gens.forEach((g, gi) => {
+    for (let seed = 1; seed <= 300; seed += 1) checkTask(g.gen(SL.random.createRng(seed)), 'practice ' + gi + ' seed ' + seed);
+  });
+  // Legacy levels reuse their lessons' calculation tasks.
+  assert.ok(SL.practiceGenerators(SL.levelOf('prozesse', 3)).length >= 15);
+});
+
+test('levels and lessons unlock in order; a passed test completes a level', () => {
+  SL.store.resetAll();
+  const w1 = SL.levelOf('wahrscheinlichkeit', 1);
+  assert.equal(SL.levelUnlocked(w1), true);
+  assert.equal(SL.itemUnlocked(w1, 0), true);
+  assert.equal(SL.itemUnlocked(w1, 1), false);
+  SL.store.cardLesson('w1-zufall').completed = true;
+  assert.equal(SL.itemUnlocked(w1, 1), true);
+  assert.equal(SL.levelComplete(w1), false);
+  w1.lessons.forEach((id) => { SL.store.cardLesson(id).completed = true; });
+  assert.equal(SL.levelComplete(w1), true);
+
+  const p1 = SL.levelOf('prozesse', 1);
+  const p2 = SL.levelOf('prozesse', 2);
+  const p4 = SL.levelOf('prozesse', 4);
+  assert.equal(SL.levelUnlocked(p2), false);
+  SL.store.level(p1.id).testPassed = true;
+  assert.equal(SL.levelComplete(p1), true);
+  assert.equal(SL.levelUnlocked(p2), true);
+  assert.equal(SL.levelBuilt(p4), false);
+  SL.store.resetAll();
+});
+
+test('a fresh learner starts with the first card lesson of Wahrscheinlichkeit', () => {
+  SL.store.resetAll();
+  const next = SL.nextUp();
+  assert.equal(next.href, '#/l/w1-zufall');
+  SL.store.cardLesson('w1-zufall').completed = true;
+  assert.equal(SL.nextUp().href, '#/l/w1-ereignisse');
+  SL.store.resetAll();
+});
+
+test('review queue collects cards answered wrongly or with help', () => {
+  SL.store.resetAll();
+  const st = SL.store.cardLesson('w1-zufall');
+  const lesson = SL.cardLessons['w1-zufall'];
+  const graded = lesson.cards.map((c, i) => i).filter((i) => ['choice', 'number', 'select'].includes(lesson.cards[i].type));
+  st.done[graded[0]] = true;
+  st.first[graded[0]] = false;
+  st.done[graded[1]] = true;
+  st.first[graded[1]] = true;
+  st.help[graded[1]] = true;
+  st.done[graded[2]] = true;
+  st.first[graded[2]] = true;
+  const level = SL.levelOf('wahrscheinlichkeit', 1);
+  assert.equal(SL.player.reviewQueue(level).length, 2);
+  st.reviewed[graded[0]] = true;
+  assert.equal(SL.player.reviewQueue(level).length, 1);
+  const stats = SL.player.lessonStats(lesson);
+  assert.equal(stats.independent, 1);
+  assert.equal(stats.withHelp, 2);
+  SL.store.resetAll();
+});
+
+test('streak counts consecutive days with activity', () => {
+  SL.store.resetAll();
+  assert.equal(SL.store.streak(), 0);
+  SL.store.logActivity();
+  assert.equal(SL.store.streak(), 1);
+  SL.store.resetAll();
+});
+
+test('store records keep their identity across calls', () => {
+  SL.store.resetAll();
+  const a = SL.store.cardLesson('w1-zufall');
+  a.completed = true;
+  const b = SL.store.cardLesson('w1-zufall');
+  assert.equal(a, b);
+  assert.equal(SL.cardLessonComplete('w1-zufall'), true);
+  assert.equal(SL.store.lesson('poisson-zaehlen'), SL.store.lesson('poisson-zaehlen'));
+  assert.equal(SL.store.level('prozesse-1'), SL.store.level('prozesse-1'));
+  SL.store.resetAll();
+});
+
+// ---------- English version ----------
+
+// Signs of untranslated German in English texts.
+const GERMAN = /[äöüßÄÖÜ]|\{,\}|coin-[kz]">[KZ]<|\b(und|oder|nicht|der|das|ist|mit|eine|einen|einer|für|wird|sind|auch|bei|werden|kann|gibt|wie|wenn|dass|zwischen|jede|jeder|noch|nach|über|unter|Wahrscheinlichkeit|Würfel|Kopf|Ankunft|Ankünfte)\b/;
+
+function texts(value, out) {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) value.forEach((v) => texts(v, out));
+  else if (value && typeof value === 'object') Object.keys(value).forEach((k) => texts(value[k], out));
+  return out;
+}
+
+function assertEnglish(strings, where) {
+  for (const s of strings) {
+    assert.ok(typeof s === 'string', where + ': missing English text');
+    const m = GERMAN.exec(s);
+    assert.ok(!m, where + ': German left in English text (' + (m && m[0]) + '): ' + s.slice(0, 160));
+    assert.ok(!/undefined|NaN/.test(s), where + ': ' + s.slice(0, 160));
+  }
+}
+
+function taskTexts(task) {
+  return texts([task.prompt, task.solution, task.hints, task.unit, (task.mistakes || []).map((m) => m.message),
+    (task.options || []).map((o) => [o.label, o.why])], []);
+}
+
+test('English: language detection and number formatting', () => {
+  assert.equal(EN.lang, 'en');
+  assert.equal(SL.lang, 'de');
+  assert.equal(EN.fmt.num(0.5, 2), '0.5');
+  assert.equal(SL.fmt.num(0.5, 2), '0,5');
+  assert.equal(EN.fmt.tex(0.0498, 4), '0.0498');
+  assert.equal(SL.fmt.tex(0.0498, 4), '0{,}0498');
+  assert.equal(EN.fmt.pct(0.25, 0), '25%');
+  assert.equal(EN.expr.evaluate('1/4').value, 0.25);
+  assert.equal(EN.expr.evaluate('0.25').value, 0.25);
+});
+
+test('English texts of the interface structure', () => {
+  const strings = texts([
+    EN.phases.map((p) => [p.label, p.lead]),
+    EN.workingStandard.map((w) => w.q),
+    EN.checkpoint.map((c) => c.text),
+    EN.weeks.map((w) => [w.title, w.topics, w.ready]),
+    EN.areas.map((a) => [a.title, a.short, a.blurb, a.levels.map((l) => [l.title, l.planned])]),
+    EN.links.mit6041.title
+  ], []);
+  assertEnglish(strings, 'structure');
+});
+
+for (const id of Object.keys(EN.cardLessons)) {
+  test(`English texts of ${id}`, () => {
+    const lesson = EN.cardLessons[id];
+    lesson.cards.forEach((card, i) => {
+      const where = id + ' card ' + (i + 1);
+      checkCard(card, where);
+      const strings = texts([lesson.title, card.title, card.body, card.explain, card.hint, card.answerText,
+        (card.options || []).map((o) => [o.label, o.why]),
+        card.scaffold ? [card.scaffold.body, card.scaffold.explain, card.scaffold.options.map((o) => [o.label, o.why])] : [],
+        (card.mistakes || []).map((m) => m.message),
+        card.slider ? [card.slider.label, card.feedback(card.slider.min), card.feedback(card.slider.value), card.feedback(card.slider.max)] : []], []);
+      assertEnglish(strings, where);
+    });
+  });
+}
+
+test('English practice tasks of Wahrscheinlichkeit level 1', () => {
+  EN.practiceGenerators(EN.levelOf('wahrscheinlichkeit', 1)).forEach((g, gi) => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const task = g.gen(EN.random.createRng(seed));
+      checkTask(task, 'EN practice ' + gi + ' seed ' + seed);
+      assertEnglish(taskTexts(task), 'EN practice ' + gi + ' seed ' + seed);
+    }
+  });
+});
+
+for (const id of Object.keys(EN.lessons)) {
+  test(`English texts of ${id}`, () => {
+    const lesson = EN.lessons[id];
+    const p = lesson.predict;
+    const values = p.kind === 'slider' ? [p.slider.min, p.slider.value, p.slider.max] : p.options.map((o) => o.value);
+    const strings = texts([lesson.title, lesson.summary, lesson.objectives, lesson.reading.map((r) => r.note),
+      p.prompt, p.slider ? p.slider.label : '', (p.options || []).map((o) => o.label),
+      values.map((v) => [p.feedback(v), p.describe ? p.describe(v) : '']),
+      lesson.experiment.intro, lesson.explain.selfPrompt, lesson.explain.html,
+      lesson.apply.lab.title, lesson.apply.lab.text, lesson.apply.lab.code, lesson.apply.reflection], []);
+    assertEnglish(strings, id);
+    lesson.calculate.generators.forEach((gen, gi) => {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const task = gen(EN.random.createRng(seed));
+        checkTask(task, id + ' EN gen ' + gi + ' seed ' + seed);
+        assertEnglish(taskTexts(task), id + ' EN gen ' + gi + ' seed ' + seed);
+      }
+    });
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const built = lesson.apply.build(EN.random.createRng(seed));
+      assertEnglish([built.intro], id + ' EN apply intro');
+      built.tasks.forEach((t, i) => {
+        checkTask(t, id + ' EN apply ' + seed + '/' + i);
+        assertEnglish(taskTexts(t), id + ' EN apply ' + seed + '/' + i);
+      });
+    }
+  });
+}
