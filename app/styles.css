@@ -644,3 +644,51 @@ body.is-player main { padding-bottom: 96px; }
   .dg-cell { font-size: 0.62rem; min-height: 30px; }
   .player-bottom .btn-primary { min-width: 0; flex: 1; }
 }
+
+/* ---------- Tutor ---------- */
+.tutor-launcher { position: fixed; right: 16px; bottom: 16px; z-index: 11; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 0.94rem; box-shadow: var(--shadow); cursor: pointer; }
+.tutor-launcher:hover { background: var(--accent-hover); }
+.tutor-launcher svg { width: 18px; height: 18px; display: block; }
+body.is-player .tutor-launcher { bottom: 80px; }
+
+.tutor-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: 400px; max-width: 100vw; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow); }
+.tutor-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.tutor-heading { flex: 1; min-width: 0; }
+.tutor-focus { margin: 0; font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tutor-settings { display: grid; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.tutor-settings p { margin: 0; }
+.tutor-field { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.tutor-select { font: inherit; font-size: 0.9rem; font-weight: 400; padding: 6px 8px; border-radius: var(--radius-small); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.tutor-notice:empty { display: none; }
+.tutor-notice { margin: 12px 14px 0; padding: 10px 12px; border-radius: var(--radius-small); background: var(--warn-soft); font-size: 0.9rem; }
+.tutor-notice p { margin: 0 0 8px; }
+.tutor-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.tutor-empty { margin: auto 0 0; color: var(--muted); font-size: 0.92rem; }
+.tutor-msg { max-width: 92%; padding: 9px 12px; border-radius: 14px; font-size: 0.95rem; line-height: 1.5; overflow-wrap: anywhere; }
+.tutor-msg p { margin: 0 0 0.6em; }
+.tutor-msg ul, .tutor-msg ol { margin: 0 0 0.6em; padding-left: 1.2em; }
+.tutor-msg > :last-child { margin-bottom: 0; }
+.tutor-msg .katex-display { overflow-x: auto; overflow-y: hidden; margin: 0.4em 0; }
+.tutor-msg.is-user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; white-space: pre-wrap; }
+.tutor-msg.is-tutor { align-self: flex-start; background: var(--surface-2); border-bottom-left-radius: 4px; }
+.tutor-msg.is-pending { color: var(--muted); font-style: italic; }
+.tutor-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+.tutor-chip { font: inherit; font-size: 0.85rem; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.tutor-chip:hover:not(:disabled) { border-color: var(--accent); }
+.tutor-chip:disabled { opacity: 0.5; cursor: default; }
+.tutor-compose { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.tutor-input { flex: 1; min-width: 0; resize: none; max-height: 140px; font: inherit; font-size: 0.95rem; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.tutor-input:disabled { opacity: 0.6; }
+.tutor-foot { margin: 0; padding: 0 14px 12px; font-size: 0.78rem; color: var(--muted); }
+.task-actions { flex-wrap: wrap; }
+.task-ask { margin-left: auto; }
+
+/* Wide screens keep the lesson visible beside the panel. */
+@media (min-width: 1180px) {
+  body.tutor-open { padding-right: 400px; }
+  body.tutor-open .player-bottom { right: 400px; }
+}
+@media (max-width: 600px) {
+  .tutor-panel { width: 100vw; border-left: 0; }
+  body.tutor-open { overflow: hidden; }
+}

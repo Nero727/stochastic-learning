@@ -60,6 +60,42 @@ Progress is stored in the browser's `localStorage`. Use *Fortschritt
 exportieren / importieren* (*Export / import progress*) in the footer to back
 it up or move it.
 
+## AI tutor
+
+The *Tutor fragen* (*Ask the tutor*) button opens a chat about the question
+you are on. The tutor sees the question, your attempts, the feedback and hints
+the app has shown, and whether you solved it. It guides you towards the
+solution instead of giving it away. The correct answer and the authored
+explanation reach it only after you have solved the question or opened its
+solution; from then on it explains openly.
+
+- It is off during the level test and placement test until every task is
+  answered, and on unsolved *Ohne Hilfe* cards until the second wrong attempt.
+- A tutor reply before the question is solved counts like a hint: the card
+  goes to *Fehler wiederholen*, and in level practice the task counts as
+  solved but does not raise the stage.
+
+The tutor needs the local helper, which answers through the Claude Code or
+Codex command-line tool, so replies come out of your Claude or ChatGPT plan
+(no API key, no separate bill). Start it by double-clicking `start-tutor.cmd`
+in the project folder, or run `node helper/tutor-helper.js --open`. It serves
+the app at <http://localhost:8787/app/>; the tutor only works there, not from
+`file://`. Keep the window open while you study.
+
+- Requirements: Node.js, and Claude Code or Codex installed and logged in.
+  The helper finds them on the `PATH` or inside the VS Code extensions;
+  `TUTOR_CLAUDE` / `TUTOR_CODEX` point it at another copy, `TUTOR_PORT`
+  changes the port.
+- Engine and model are chosen with ⚙ in the tutor panel (default: Claude Code
+  with Opus; Codex with GPT-6-Astra). Larger models use more of the plan.
+- The tools run without any tools of their own, in an empty folder, without
+  saved sessions. API keys in the environment are removed so the plan, not
+  pay-per-use billing, is charged.
+- The helper only accepts tutor requests from the app it serves
+  (Host, Origin and JSON checks) and only listens on `127.0.0.1`.
+- Conversations live in the page and are gone after a reload; nothing is
+  stored besides the engine and model choice.
+
 ## Languages
 
 The app is bilingual. The **EN/DE** button in the top bar switches between
@@ -87,6 +123,8 @@ app/
   js/core/charts.js              small SVG chart helper and arrival timelines
   js/core/store.js               progress in localStorage, streak, JSON export and import
   js/core/i18n.js                language choice (German/English) and the L('…', '…') helper
+  js/tutor.js                    tutor logic: question focus, what the tutor may see, policy, prompt, reply formatting
+  js/tutor-panel.js              tutor chat panel; talks to the local helper
   js/curriculum.js               weeks, PDFs, working standard, the five-phase lesson registry
   js/course.js                   areas, levels, planned lessons, card-lesson registry, unlock rules
   js/widgets.js                  coin flipper, dice grid, Venn diagram, tables, repeated trials
@@ -95,7 +133,9 @@ app/
   js/app.js                      router, home page, views of the five-phase lessons
   js/content/wahrscheinlichkeit-1.js   Wahrscheinlichkeit level 1: lessons and practice tasks
   js/lessons/poisson-*.js        the five original Poisson lessons (five-phase format)
-  tests/core.test.js             Node tests for maths, content and course logic
+  tests/core.test.js             Node tests for maths, content, course logic and the tutor
+../helper/tutor-helper.js        local tutor helper: serves the project, forwards questions to Claude Code or Codex
+../start-tutor.cmd               starts the helper and opens the app
 ```
 
 The scripts are plain browser scripts sharing one `window.SL` namespace, so
@@ -149,6 +189,9 @@ answer parser, distributions, confidence intervals and simulators. It also check
 hundreds of seeds, every card of every card lesson (answers among the
 options, select events non-empty, rounded answers accepted, typical mistakes
 not accepted), the three-stage practice pool, the unlock rules, the review
-queue, the streak, and that stored progress records keep their identity. For
+queue, the streak, and that stored progress records keep their identity. The
+tutor tests check that no card or generated task shows its answer, unshown
+feedback, hints or solution to the tutor before it is solved, the policy,
+the request text, reply escaping, and the helper's request and path checks. For
 English it scans every lesson text, generated task and scenario for umlauts,
 common German words, German decimal commas in TeX and missing translations.

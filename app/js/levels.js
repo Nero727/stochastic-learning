@@ -112,6 +112,12 @@
           h('span', { class: 'path-meta' }, n.meta))));
   }
 
+  // Location of a practice or test task, as the tutor reads it.
+  function tutorWhere(level, part) {
+    const area = SL.areaById(level.area);
+    return [area.title, 'Level ' + level.n + ' · ' + level.title].map(SL.tutor.plain).join(' › ') + ' › ' + part;
+  }
+
   function levelCrumbs(level, last) {
     const area = SL.areaById(level.area);
     return breadcrumb([
@@ -158,11 +164,18 @@
       const gen = rng.pick(pool.length ? pool : gens).gen;
       const task = gen(SL.random.createRng());
       let judged = false;
+      let helped = false;
+      // A task solved with the tutor's help counts as solved but breaks both runs: the stage stays as it is.
       const judge = (correct) => {
         if (judged) return;
         judged = true;
         let note = '';
-        if (correct) {
+        if (correct && helped) {
+          session += 1;
+          ls.practiceSolved += 1;
+          up = 0;
+          down = 0;
+        } else if (correct) {
           session += 1;
           ls.practiceSolved += 1;
           up += 1;
@@ -189,7 +202,9 @@
       clear(slot);
       slot.appendChild(SL.ui.taskCard(task, {
         onReveal: () => judge(false),
-        onCheck: (correct, firstTry) => { if (firstTry) judge(correct); }
+        onHelp: () => { helped = true; },
+        onCheck: (correct, firstTry) => { if (firstTry) judge(correct); },
+        tutor: { label: L('Übungsaufgabe · Level ', 'Practice task · Level ') + level.n, meta: () => ({ mode: 'practice', where: tutorWhere(level, 'level practice, stage ' + stage) }) }
       }));
       typeset(slot);
     }
@@ -237,6 +252,7 @@
         summary.appendChild(h('p', { class: 'muted' }, answered + L(' von ', ' of ') + tasks.length + L(' Aufgaben beantwortet.', ' tasks answered.')));
         return;
       }
+      SL.tutor.refresh();
       const score = results.filter(Boolean).length;
       const passed = score >= TEST_PASS;
       ls.testBest = Math.max(ls.testBest || 0, score);
@@ -271,7 +287,9 @@
             results[i] = correct;
             drawSummary();
           }
-        }
+        },
+        // The tutor stays off until every task is answered.
+        tutor: { label: name + ' · ' + L('Aufgabe ', 'Task ') + (i + 1), meta: () => ({ mode: 'test', where: tutorWhere(level, 'level test, task ' + (i + 1)), testFinished: results.every((r) => r !== null) }) }
       })))));
     el.appendChild(summary);
     drawSummary();

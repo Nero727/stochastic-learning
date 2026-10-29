@@ -12,12 +12,13 @@
   const PRAISE = L(['Richtig!', 'Genau!', 'Stimmt!', 'Sehr gut!'], ['Correct!', 'Exactly!', 'Right!', 'Well done!']);
   const REVIEW_SIZE = 12;
   let keyHandler = null;
+  let tutorSeq = 0;
   const reviewSessions = {};
 
   const cardHref = (id, i) => '#/l/' + id + '/' + (i + 1);
   const levelHref = (level) => '#/bereich/' + level.area + '/' + level.n;
 
-  // ---------- Card types: each returns { canCheck(), check(), reveal() } ----------
+  // ---------- Card types: each returns { canCheck(), describe(), check(), reveal() } ----------
 
   function choiceType(card, box) {
     const ungraded = card.type === 'predict';
@@ -39,6 +40,10 @@
     box.interaction.appendChild(h('div', { class: 'options' + (card.layout === 'grid' ? ' options-grid' : '') }, buttons));
     return {
       canCheck: () => selected !== null,
+      describe() {
+        const opt = card.options.find((o) => o.value === selected);
+        return opt ? SL.tutor.plain(opt.label) : '';
+      },
       check() {
         const i = card.options.findIndex((o) => o.value === selected);
         if (ungraded) {
@@ -95,6 +100,7 @@
       card.unit ? h('span', { class: 'answer-unit', html: card.unit }) : null, preview));
     return {
       canCheck: () => input.value.trim().length > 0,
+      describe: () => input.value.trim(),
       check() {
         const r = SL.expr.evaluate(input.value);
         if (!r.ok) return { invalid: true, message: r.error };
@@ -130,6 +136,7 @@
     box.interaction.appendChild(counter);
     return {
       canCheck: () => grid.selected().size > 0,
+      describe: () => SL.tutor.cellList(grid.selected()),
       check() {
         let missing = 0;
         let extra = 0;
@@ -163,6 +170,7 @@
     box.interaction.appendChild(h('div', { class: 'estimate' }, s.el));
     return {
       canCheck: () => true,
+      describe: () => (card.slider.format ? card.slider.format(value) : String(value)),
       check() {
         s.el.querySelector('input').disabled = true;
         return { correct: true, ungraded: true, message: card.feedback(value) };
@@ -222,10 +230,13 @@
         simDone = true;
         if (card.explain) showFeedback('info', '', card.explain);
         update();
+        SL.tutor.refresh();
       }
     };
     if (card.widget) card.widget(widgetBox, api);
     const ctl = answered ? TYPES[card.type](card, box) : null;
+    // What the tutor knows about this card (see tutor.js), filled in as the learner works.
+    const tutorLog = { attempts: [], hintShown: false, scaffoldShown: false, scaffoldPicks: [], revealed: false };
 
     function noteHelp() {
       usedHelp = true;
@@ -237,10 +248,12 @@
       const hintLink = h('button', { type: 'button', class: 'link-btn' }, L('Tipp anzeigen', 'Show hint'));
       hintLink.addEventListener('click', () => {
         noteHelp();
+        tutorLog.hintShown = true;
         const hint = h('div', { class: 'hint', html: card.hint });
         tools.appendChild(hint);
         typeset(hint);
         hintLink.remove();
+        SL.tutor.refresh();
       });
       tools.appendChild(hintLink);
     }
@@ -252,6 +265,7 @@
       revealLink = h('button', { type: 'button', class: 'link-btn' }, L('Lösung anzeigen', 'Show solution'));
       revealLink.addEventListener('click', () => {
         noteHelp();
+        tutorLog.revealed = true;
         const msg = ctl.reveal();
         if (!ctx.review && st.first[i] === undefined) st.first[i] = false;
         phase = 'done';
@@ -260,6 +274,7 @@
         showFeedback('reveal', msg, card.explain);
         markDone();
         update();
+        SL.tutor.refresh();
       });
       tools.appendChild(revealLink);
     }
@@ -274,16 +289,21 @@
         b.addEventListener('click', () => {
           noteHelp();
           clear(out);
-          if (opt.value === sc.answer) {
+          const right = opt.value === sc.answer;
+          const message = right
+            ? (sc.explain || L('Genau.', 'Exactly.')) + L(' Versuche jetzt die eigentliche Frage noch einmal.', ' Now try the actual question again.')
+            : opt.why || L('Nicht ganz.', 'Not quite.');
+          if (right) {
             buttons.forEach((x) => { x.disabled = true; });
             b.classList.add('is-correct');
-            out.appendChild(h('div', { class: 'fb-msg', html: (sc.explain || L('Genau.', 'Exactly.')) + L(' Versuche jetzt die eigentliche Frage noch einmal.', ' Now try the actual question again.') }));
           } else {
             b.classList.add('is-wrong');
             b.disabled = true;
-            out.appendChild(h('div', { class: 'fb-msg', html: opt.why || L('Nicht ganz.', 'Not quite.') }));
           }
+          out.appendChild(h('div', { class: 'fb-msg', html: message }));
           typeset(out);
+          tutorLog.scaffoldPicks.push({ answer: SL.tutor.plain(opt.label), correct: right, feedback: SL.tutor.plain(message) });
+          SL.tutor.refresh();
         });
         return b;
       });
@@ -293,6 +313,7 @@
         h('div', { class: 'options options-grid' }, buttons),
         out));
       typeset(scaffoldBox);
+      tutorLog.scaffoldShown = true;
     }
 
     function showFeedback(kind, message, explain) {
@@ -339,9 +360,13 @@
         ctx.onAdvance();
         return;
       }
+      const given = ctl.describe();
       const r = ctl.check();
+      const result = r.invalid ? 'invalid input' : r.ungraded ? 'locked in' : r.correct ? 'correct' : 'wrong';
+      tutorLog.attempts.push({ answer: given, result, feedback: SL.tutor.plain(r.message) });
       if (r.invalid) {
         showFeedback('warn', r.message);
+        SL.tutor.refresh();
         return;
       }
       attempts += 1;
@@ -363,16 +388,37 @@
       }
       SL.store.save();
       update();
+      SL.tutor.refresh();
     });
 
     keyHandler = (e) => {
       if (e.key !== 'Enter' || e.defaultPrevented) return;
       const tag = (e.target && e.target.tagName) || '';
-      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A'].includes(tag)) return;
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT'].includes(tag)) return;
+      if (e.target && e.target.closest && e.target.closest('.tutor-panel')) return;
+      // The full-screen tutor panel on a phone hides the card; Enter must not answer it unseen.
+      if (SL.tutorPanel && SL.tutorPanel.isModal()) return;
       primary.click();
     };
     document.addEventListener('keydown', keyHandler);
     update();
+
+    const area = SL.areaById(ctx.level.area);
+    const where = [area ? area.title : '', 'Level ' + ctx.level.n + ' · ' + ctx.level.title, lesson.title].map(SL.tutor.plain).join(' › ') +
+      (ctx.review ? ' › review' : ' › card ' + (i + 1) + ' of ' + lesson.cards.length);
+    SL.tutor.setFocus({
+      id: 'card:' + lesson.id + ':' + i + ':' + (tutorSeq += 1),
+      label: (ctx.review ? L('Wiederholung', 'Review') : L('Karte ', 'Card ') + (i + 1) + '/' + lesson.cards.length) + ' · ' + SL.tutor.plain(lesson.title),
+      alive: () => article.isConnected,
+      onHelp: noteHelp,
+      snapshot: () => SL.tutor.cardContext(card, Object.assign({}, tutorLog, {
+        solved: phase === 'done' && !tutorLog.revealed,
+        committed: phase === 'done',
+        wasDone,
+        simDone,
+        draft: answered && phase === 'answer' && ctl.canCheck() ? ctl.describe() : ''
+      }), { mode: ctx.review ? 'review' : 'lesson', where })
+    });
   }
 
   function detachKeys() {

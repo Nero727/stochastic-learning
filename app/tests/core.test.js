@@ -16,6 +16,7 @@ const SCRIPTS = [
   'core/charts.js',
   'core/store.js',
   'core/i18n.js',
+  'tutor.js',
   'curriculum.js',
   'course.js',
   'widgets.js',
@@ -453,3 +454,228 @@ for (const id of Object.keys(EN.lessons)) {
     }
   });
 }
+
+// ---------- Tutor ----------
+
+const helper = require('../../helper/tutor-helper.js');
+const T = SL.tutor;
+
+// Texts the tutor must not see before the learner has solved a card or opened its solution.
+function hiddenTexts(card) {
+  const out = [];
+  if (card.explain) out.push(card.explain);
+  if (card.hint) out.push(card.hint);
+  (card.options || []).forEach((o) => { if (o.why) out.push(o.why); });
+  (card.mistakes || []).forEach((m) => out.push(m.message));
+  if (card.scaffold) {
+    out.push(card.scaffold.body);
+    if (card.scaffold.explain) out.push(card.scaffold.explain);
+    (card.scaffold.options || []).forEach((o) => { if (o.why) out.push(o.why); });
+  }
+  // A text that also appears in the question itself is no secret.
+  const visible = T.plain(card.body) + ' ' + (card.options || []).map((o) => T.plain(o.label)).join(' ');
+  return out.map(T.plain).filter((t) => t.length > 12 && !visible.includes(t));
+}
+
+test('tutor: plain text keeps TeX and drops markup', () => {
+  assert.equal(T.plain('<p>Wirf <strong>zweimal</strong>: \\(\\tfrac14\\) &amp; mehr</p><p>B</p>'), 'Wirf zweimal: \\(\\tfrac14\\) & mehr\nB');
+  assert.equal(T.plain('<span class="coin coin-k">K</span><span class="coin coin-z">Z</span>'), 'KZ');
+  assert.equal(T.cellList(new Set(['2-5', '1-6'])), '(1,6), (2,5)');
+  assert.equal(T.cellList((r, c) => r === c && r < 3), '(1,1), (2,2)');
+});
+
+test('tutor: before solving, no card shows its answer key; afterwards the reference is there', () => {
+  for (const id of Object.keys(SL.cardLessons)) {
+    SL.cardLessons[id].cards.forEach((card, i) => {
+      const where = id + ' card ' + (i + 1);
+      const ctx = T.cardContext(card, {}, { mode: 'lesson', where });
+      if (card.type !== 'info') {
+        assert.equal(ctx.unlocked, false, where);
+        assert.equal(ctx.reference, undefined, where);
+        const text = T.describe(ctx) + JSON.stringify(ctx);
+        for (const secret of hiddenTexts(card)) assert.ok(!text.includes(secret), where + ' leaks: ' + secret.slice(0, 60));
+      }
+      if (['choice', 'number', 'select'].includes(card.type)) {
+        const solved = T.cardContext(card, { solved: true }, { mode: 'lesson', where });
+        assert.ok(solved.unlocked && solved.reference && solved.reference.answer, where + ': reference after solving');
+        assert.ok(!/undefined|NaN/.test(T.describe(solved)), where);
+      }
+    });
+  }
+});
+
+test('tutor: what the learner has already seen is passed on', () => {
+  const card = SL.cardLessons['w1-zufall'].cards.find((c) => c.type === 'number' && c.scaffold && c.hint);
+  const ctx = T.cardContext(card, { attempts: [{ answer: '6', result: 'wrong', feedback: 'Doubles every toss.' }], hintShown: true, scaffoldShown: true, scaffoldPicks: [] }, { mode: 'lesson', where: 'x' });
+  const text = T.describe(ctx);
+  assert.ok(text.includes(T.plain(card.hint)));
+  assert.ok(text.includes(T.plain(card.scaffold.body)));
+  assert.ok(text.includes('"6" → wrong; feedback shown: "Doubles every toss."'));
+  assert.ok(ctx.solutionButton);
+  assert.equal(ctx.reference, undefined);
+});
+
+test('tutor: off during the level test and on unsolved "No help" cards; help counts only before solving', () => {
+  const task = SL.practiceGenerators(SL.levelOf('wahrscheinlichkeit', 1))[0].gen(SL.random.createRng(1));
+  const during = T.taskContext(task, { solved: true }, { mode: 'test', testFinished: false });
+  assert.equal(T.policy(during).available, false);
+  assert.equal(during.reference, undefined);
+  const after = T.taskContext(task, {}, { mode: 'test', testFinished: true });
+  assert.ok(T.policy(after).available && T.policy(after).unlocked && after.reference);
+  const practice = T.taskContext(task, {}, { mode: 'practice' });
+  assert.equal(T.policy(practice).available, true);
+  assert.equal(T.countsAsHelp(practice), true);
+  assert.equal(T.countsAsHelp(T.taskContext(task, { solved: true }, { mode: 'practice' })), false);
+  assert.equal(T.countsAsHelp(T.taskContext(task, { revealed: true }, { mode: 'practice' })), false);
+
+  const noHelp = Object.values(SL.cardLessons).flatMap((l) => l.cards).find((c) => c.noHelp && c.type === 'number');
+  assert.equal(T.policy(T.cardContext(noHelp, {}, { mode: 'lesson' })).available, false);
+  const twice = T.cardContext(noHelp, { attempts: [{ answer: '1', result: 'wrong' }, { answer: '2', result: 'wrong' }] }, { mode: 'lesson' });
+  assert.equal(T.policy(twice).available, true);
+  assert.equal(twice.unlocked, false);
+  assert.equal(T.policy(null).available, false);
+  assert.equal(T.countsAsHelp(T.phaseContext({ phase: 'Predict' })), false);
+});
+
+test('tutor: generated tasks keep hints and the worked solution back until solved', () => {
+  const tasks = SL.practiceGenerators(SL.levelOf('wahrscheinlichkeit', 1)).map((g) => g.gen(SL.random.createRng(3)));
+  for (const id of lessonIds) {
+    SL.lessons[id].calculate.generators.forEach((gen) => tasks.push(gen(SL.random.createRng(3))));
+    SL.lessons[id].apply.build(SL.random.createRng(3)).tasks.forEach((t) => tasks.push(t));
+  }
+  tasks.forEach((task, k) => {
+    const text = T.describe(T.taskContext(task, {}, { mode: 'practice' }));
+    const prompt = T.plain(task.prompt);
+    for (const secret of [task.solution].concat(task.hints || []).map(T.plain).filter((s) => s.length > 12 && !prompt.includes(s))) {
+      assert.ok(!text.includes(secret), 'task ' + k + ' leaks: ' + secret.slice(0, 60));
+    }
+    const solved = T.taskContext(task, { solved: true }, { mode: 'practice' });
+    assert.ok(solved.reference && solved.reference.answer && !/undefined|NaN/.test(T.describe(solved)), 'task ' + k + ': reference');
+  });
+});
+
+test('tutor: the request carries the rules, the language, the state and a capped conversation', () => {
+  const ctx = T.cardContext(SL.cardLessons['w1-zufall'].cards[1], {}, { mode: 'lesson', where: 'here' });
+  const history = Array.from({ length: 20 }, (_, k) => ({ role: k % 2 ? 'tutor' : 'user', text: 'msg' + k }));
+  const req = T.buildRequest(ctx, history, 'Wie fange ich an?');
+  assert.ok(req.system.startsWith(T.SYSTEM) && req.system.includes('Reply in German'));
+  assert.ok(req.prompt.includes('Discussion locked'));
+  assert.ok(req.prompt.includes('Tutor: msg19') && req.prompt.includes('Learner: msg8') && !req.prompt.includes('msg7'));
+  assert.ok(req.prompt.endsWith('Wie fange ich an?'));
+  const en = EN.tutor.buildRequest(EN.tutor.cardContext(EN.cardLessons['w1-zufall'].cards[1], { solved: true }, {}), [], 'Why?');
+  assert.ok(en.system.includes('Reply in English') && en.prompt.includes('Discussion unlocked'));
+});
+
+test('tutor: replies are escaped before they are shown', () => {
+  const html = T.formatReply('See <img src=x onerror=alert(1)> and **this**:\n\n- one\n- \\(a<b\\)');
+  assert.ok(!html.includes('<img') && html.includes('&lt;img'));
+  assert.ok(html.includes('<strong>this</strong>'));
+  assert.ok(html.includes('<ul><li>one</li><li>\\(a&lt;b\\)</li></ul>'));
+  assert.equal(T.formatReply('What about *those*?'), '<p>What about <em>those</em>?</p>');
+  assert.equal(T.formatReply('\\(2*3*4\\) and 2 * 3 * 4'), '<p>\\(2*3*4\\) and 2 * 3 * 4</p>');
+});
+
+test('tutor helper: only the app itself may ask, and only project files are served', () => {
+  const port = helper.PORT;
+  const ok = { host: 'localhost:' + port, origin: 'http://localhost:' + port, 'content-type': 'application/json' };
+  const post = (changes) => helper.checkRequest({ method: 'POST', headers: Object.assign({}, ok, changes) }, true);
+  assert.equal(post({}), null);
+  assert.equal(post({ host: '127.0.0.1:' + port, origin: 'http://127.0.0.1:' + port }), null);
+  assert.equal(post({ host: 'evil.example:' + port })[0], 403);
+  assert.equal(post({ origin: 'null' })[0], 403);
+  assert.equal(post({ origin: 'https://evil.example' })[0], 403);
+  assert.equal(post({ origin: undefined })[0], 403);
+  assert.equal(post({ 'content-type': 'text/plain' })[0], 415);
+  assert.equal(helper.checkRequest({ method: 'GET', headers: { host: 'localhost:' + port } }, false), null);
+  assert.equal(helper.checkRequest({ method: 'GET', headers: { host: 'rebound.example' } }, false)[0], 403);
+  assert.ok(helper.staticPath('/app/index.html').endsWith(path.join('app', 'index.html')));
+  for (const bad of ['/../secret.txt', '/app/../../x', '/%2e%2e/x', '/.git/config', '/app/%2E%2E%2F%2E%2E%2Fx', '/C:/Windows/win.ini', '/%00', '/%E0%A4%A']) {
+    assert.equal(helper.staticPath(bad), null, bad);
+  }
+});
+
+test('tutor helper: the command-line tools get no tools and no project files', () => {
+  const claude = helper.cliArgs('claude', 'opus', 'SYS', 'out.txt');
+  assert.deepEqual(claude.slice(claude.indexOf('--tools'), claude.indexOf('--tools') + 2), ['--tools', '']);
+  for (const flag of ['-p', '--restricted', '--strict-mcp-config', '--no-session-persistence']) assert.ok(claude.includes(flag), flag);
+  const codex = helper.cliArgs('codex', 'gpt-6-astra', 'say "hi"\nnow', 'out.txt');
+  assert.deepEqual(codex.slice(codex.indexOf('-s'), codex.indexOf('-s') + 2), ['-s', 'read-only']);
+  for (const flag of ['--ephemeral', '--ignore-user-config', '--ignore-rules']) assert.ok(codex.includes(flag), flag);
+  assert.ok(codex.includes('developer_instructions=' + JSON.stringify('say "hi"\nnow')));
+  for (const args of [claude, codex]) assert.ok(!args.some((a) => /dangerously|bypass/.test(a)));
+  process.env.ANTHROPIC_API_KEY = 'test-key';
+  assert.equal(helper.childEnv().ANTHROPIC_API_KEY, undefined);
+  delete process.env.ANTHROPIC_API_KEY;
+  assert.equal(helper.parseReply('claude', 0, JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: ' Hi ' }), '', ''), 'Hi');
+  assert.throws(() => helper.parseReply('claude', 1, JSON.stringify({ subtype: 'success', is_error: true, result: 'Not logged in' }), '', ''), /Not logged in/);
+  assert.throws(() => helper.parseReply('claude', 1, 'garbage', 'boom', ''), /boom/);
+  assert.equal(helper.parseReply('codex', 0, '', '', ' Reply \n'), 'Reply');
+  assert.throws(() => helper.parseReply('codex', 1, '', 'auth error', ''), /auth error/);
+});
+
+test('tutor: five-phase pages show what the page shows and unlock with the revealed explanation', () => {
+  const before = T.phaseContext({ phase: 'Explain', question: '<p>Why?</p>', prediction: 'About 5', note: 'my idea' });
+  assert.equal(before.unlocked, false);
+  assert.equal(before.reference, undefined);
+  const text = T.describe(before);
+  assert.ok(text.includes('Question: Why?') && text.includes('Learner\'s prediction: About 5') && text.includes('my idea'));
+  const after = T.phaseContext({ phase: 'Explain', question: 'Why?', explanation: '<p>Because rates add.</p>' });
+  assert.ok(after.unlocked && T.policy(after).unlocked);
+  assert.ok(T.describe(after).includes('Because rates add.'));
+  assert.equal(T.countsAsHelp(after), false);
+});
+
+test('tutor: the current input is passed on unless it repeats the last submitted answer', () => {
+  const task = SL.practiceGenerators(SL.levelOf('wahrscheinlichkeit', 1))[0].gen(SL.random.createRng(2));
+  const typed = T.taskContext(task, { draft: '1/2+', attempts: [{ answer: '1/2+', result: 'invalid input', feedback: 'Incomplete' }] }, { mode: 'practice' });
+  assert.equal(typed.draft, '');
+  assert.ok(T.describe(typed).includes('"1/2+" → invalid input; feedback shown: "Incomplete"'));
+  assert.equal(typed.wrongAttempts, 0);
+  assert.equal(T.taskContext(task, { draft: '0.5', attempts: [{ answer: '1/3', result: 'wrong' }] }, { mode: 'practice' }).draft, '0.5');
+  assert.equal(T.taskContext(task, { draft: '0.5', solved: true }, { mode: 'practice' }).draft, '');
+});
+
+test('tutor helper: Codex runs with its tool features switched off', () => {
+  const codex = helper.cliArgs('codex', 'gpt-6-astra', 'SYS', 'out.txt');
+  for (const f of ['shell_tool', 'unified_exec', 'code_mode_host', 'view_image', 'plugins', 'browser_use', 'computer_use', 'multi_agent']) {
+    const i = codex.indexOf(f);
+    assert.ok(i > 0 && codex[i - 1] === '--disable', f);
+  }
+  assert.ok(codex.includes('web_search="disabled"'));
+  assert.equal(codex[codex.length - 1], '-');
+});
+
+test('tutor helper: malformed requests get an error and the helper keeps running', async () => {
+  const http = require('node:http');
+  const server = http.createServer(helper.handle);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const ask = (method, urlPath, body) => new Promise((resolve, reject) => {
+    const req = http.request({
+      host: '127.0.0.1',
+      port,
+      method,
+      path: urlPath,
+      headers: { Host: 'localhost:' + helper.PORT, Origin: 'http://localhost:' + helper.PORT, 'Content-Type': 'application/json' }
+    }, (res) => {
+      let data = '';
+      res.on('data', (d) => { data += d; });
+      res.on('end', () => resolve({ status: res.statusCode, data }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+  try {
+    for (const body of ['null', '[]', '"text"', '{not json', '{"backend":"constructor"}',
+      JSON.stringify({ backend: '__proto__', system: 'x'.repeat(20001), prompt: 'p' }),
+      JSON.stringify({ backend: 'claude', system: 's', prompt: '   ' })]) {
+      const r = await ask('POST', '/api/tutor', body);
+      assert.equal(r.status, 400, body.slice(0, 40) + ' → ' + r.status + ' ' + r.data);
+    }
+    const st = await ask('GET', '/api/tutor/status');
+    assert.equal(st.status, 200);
+    assert.ok(JSON.parse(st.data).backends.claude);
+  } finally {
+    server.close();
+  }
+});

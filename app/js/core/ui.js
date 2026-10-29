@@ -205,10 +205,13 @@
     return Math.abs(given - expected) <= Math.max(t.abs, t.rel * Math.abs(expected));
   }
 
+  let taskSeq = 0;
+
   /*
    * task: { prompt, type: 'number' | 'choice', answer, tol, unit, options, hints, solution,
    *         mistakes: [{ value, message }], percentHint }
-   * opts: { onCheck(correct, firstTry), onReveal(), state: { input, solved } }
+   * opts: { onCheck(correct, firstTry), onReveal(), onHelp(), state: { input, solved },
+   *         tutor: { label, meta() → { mode, where, scenario, testFinished } } }
    */
   function taskCard(task, opts) {
     const o = opts || {};
@@ -216,6 +219,8 @@
     let solved = !!saved.solved;
     let attempts = 0;
     let hintsShown = 0;
+    // What the tutor knows about this task (see tutor.js).
+    const tutorLog = { attempts: [], hintsShown: 0, revealed: false };
 
     const feedback = h('div', { class: 'task-feedback', 'aria-live': 'polite' });
     const hintBox = h('div', { class: 'task-hints' });
@@ -224,6 +229,7 @@
       h('div', { html: task.solution || '' }));
 
     let readValue;
+    let readRaw; // the current input as text, for the tutor
     let inputRow;
     let disableInput;
 
@@ -240,6 +246,10 @@
       readValue = () => {
         const sel = radios.find((r) => r.radio.checked);
         return sel ? { ok: true, raw: sel.radio.value, value: sel.opt.value } : { ok: false, error: SL.L('Bitte eine Antwort wählen.', 'Please choose an answer.') };
+      };
+      readRaw = () => {
+        const sel = radios.find((r) => r.radio.checked);
+        return sel && SL.tutor ? SL.tutor.plain(sel.opt.label) : '';
       };
       disableInput = () => {
         radios.forEach((r) => { r.radio.disabled = true; });
@@ -271,6 +281,7 @@
         const r = SL.expr.evaluate(input.value);
         return r.ok ? { ok: true, raw: input.value, value: r.value } : r;
       };
+      readRaw = () => input.value.trim();
       disableInput = () => { input.disabled = true; };
     }
 
@@ -285,7 +296,9 @@
         solutionBox.hidden = !opening;
         if (opening) {
           typeset(solutionBox);
+          if (!solved) tutorLog.revealed = true;
           if (!solved && o.onReveal) o.onReveal();
+          if (SL.tutor) SL.tutor.refresh();
         }
       }
     }, SL.L('Lösung zeigen', 'Show solution'));
@@ -296,8 +309,10 @@
       hintBox.appendChild(hint);
       typeset(hint);
       hintsShown += 1;
+      tutorLog.hintsShown = hintsShown;
       if (hintsShown >= task.hints.length) hintBtn.disabled = true;
       else hintBtn.textContent = SL.L('Weiterer Hinweis', 'Another hint');
+      if (SL.tutor) SL.tutor.refresh();
     }
 
     function setFeedback(kind, html) {
@@ -319,18 +334,27 @@
       const r = readValue();
       if (!r.ok) {
         setFeedback('warn', r.error);
+        if (SL.tutor && readRaw()) {
+          tutorLog.attempts.push({ answer: readRaw(), result: 'invalid input', feedback: SL.tutor.plain(r.error) });
+          SL.tutor.refresh();
+        }
         return;
       }
       attempts += 1;
       const correct = task.type === 'choice'
         ? r.value === task.answer
         : isClose(r.value, task.answer, task.tol);
-      if (correct) {
-        markSolved(attempts === 1 ? SL.L('Richtig – beim ersten Versuch.', 'Correct – at the first attempt.') : SL.L('Richtig.', 'Correct.'));
-      } else {
-        setFeedback('bad', diagnose(r.value));
+      const message = correct
+        ? (attempts === 1 ? SL.L('Richtig – beim ersten Versuch.', 'Correct – at the first attempt.') : SL.L('Richtig.', 'Correct.'))
+        : diagnose(r.value);
+      if (correct) markSolved(message);
+      else setFeedback('bad', message);
+      if (SL.tutor) {
+        const chosen = task.type === 'choice' ? task.options.find((x) => x.value === r.value) : null;
+        tutorLog.attempts.push({ answer: chosen ? SL.tutor.plain(chosen.label) : r.raw, result: correct ? 'correct' : 'wrong', feedback: SL.tutor.plain(message) });
       }
       if (o.onCheck) o.onCheck(correct, attempts === 1, r.raw);
+      if (SL.tutor) SL.tutor.refresh();
     }
 
     function diagnose(value) {
@@ -348,15 +372,39 @@
       return SL.L('Noch nicht richtig (Versuch ', 'Not quite (attempt ') + attempts + ').' + more;
     }
 
+    // The tutor follows the task the learner works on; a new task takes over once the previous one is gone.
+    const tutorTarget = SL.tutor ? {
+      id: 'task:' + (taskSeq += 1),
+      label: (o.tutor && o.tutor.label) || SL.L('Aufgabe', 'Task'),
+      alive: () => card.isConnected,
+      onHelp: o.onHelp,
+      snapshot: () => SL.tutor.taskContext(task, Object.assign({ solved, draft: solved ? '' : readRaw() }, tutorLog), o.tutor && o.tutor.meta ? o.tutor.meta() : {})
+    } : null;
+    const askBtn = tutorTarget ? h('button', {
+      type: 'button',
+      class: 'btn btn-small btn-ghost task-ask',
+      onClick: () => {
+        SL.tutor.setFocus(tutorTarget);
+        if (SL.tutorPanel) SL.tutorPanel.open();
+      }
+    }, SL.L('Tutor fragen', 'Ask the tutor')) : null;
+
     const card = h('div', { class: 'task' },
       h('div', { class: 'task-prompt', html: task.prompt }),
       inputRow,
       feedback,
-      h('div', { class: 'task-actions' }, hintBtn, solutionBtn),
+      h('div', { class: 'task-actions' }, hintBtn, solutionBtn, askBtn),
       hintBox,
       solutionBox);
 
     if (solved) markSolved(SL.L('Bereits gelöst.', 'Already solved.'));
+    if (tutorTarget) {
+      const follow = () => { if (SL.tutor.getFocus() !== tutorTarget) SL.tutor.setFocus(tutorTarget); };
+      card.addEventListener('focusin', follow);
+      card.addEventListener('pointerdown', follow);
+      // Offered once the page is built, so on a page with several tasks the first one keeps the focus.
+      setTimeout(() => { if (card.isConnected) SL.tutor.offerFocus(tutorTarget); }, 0);
+    }
     return card;
   }
 

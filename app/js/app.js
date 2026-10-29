@@ -199,11 +199,13 @@
       save() {
         SL.store.save();
         drawStepper();
+        SL.tutor.refresh();
       },
       markRun() {
         st.experimentRuns += 1;
         SL.store.save();
         drawStepper();
+        SL.tutor.refresh();
       }
     };
 
@@ -214,6 +216,16 @@
         h('p', { class: 'muted', html: phase.lead })),
       body);
     el.appendChild(h('div', { class: 'lesson-layout' }, main, renderAside(lesson)));
+
+    // The page itself is a soft focus for the tutor; a task on it takes over once the learner works on it.
+    ctx.where = [area.title, 'Level ' + level.n + ' · ' + level.title, lesson.title, phase.label].map(SL.tutor.plain).join(' › ');
+    SL.tutor.setFocus({
+      id: 'phase:' + lesson.id + ':' + phaseId,
+      soft: true,
+      alive: () => main.isConnected,
+      label: SL.tutor.plain(lesson.title) + ' · ' + phase.label,
+      snapshot: () => SL.tutor.phaseContext(phaseInfo(lesson, st, phaseId, { where: ctx.where, phase: phase.label, lead: phase.lead }))
+    });
 
     RENDERERS[phaseId](body, lesson, ctx);
 
@@ -227,6 +239,30 @@
     main.appendChild(h('div', { class: 'phase-nav' },
       prev ? h('a', { class: 'btn btn-ghost', href: lessonHref(lesson.id, prev.id) }, '← ' + prev.label) : h('a', { class: 'btn btn-ghost', href: levelHref }, L('← Level-Pfad', '← Level path')),
       forward));
+  }
+
+  // What the tutor sees of a five-phase page: only what the page shows, the explanation once it is revealed.
+  function phaseInfo(lesson, st, phaseId, base) {
+    const p = lesson.predict;
+    const info = Object.assign({ summary: lesson.summary, objectives: lesson.objectives }, base);
+    if (st.prediction !== null) {
+      info.prediction = describePrediction(lesson, st.prediction) +
+        (st.experimentRuns > 0 ? ' (locked: the experiment has been run)' : ' (can still be changed until the experiment)');
+    }
+    if (phaseId === 'predict') {
+      info.question = p.prompt;
+      if (p.kind === 'slider') info.slider = SL.tutor.plain(p.slider.label) + ', from ' + p.slider.min + ' to ' + p.slider.max;
+      else info.options = p.options.map((o) => o.label);
+    } else if (phaseId === 'experiment') {
+      info.question = lesson.experiment.intro;
+      info.activity = 'An interactive experiment, run ' + st.experimentRuns + ' times so far; its results are not available to you.';
+    } else if (phaseId === 'explain') {
+      info.question = lesson.explain.selfPrompt;
+      if (st.prediction !== null && st.experimentRuns > 0) info.shown = p.feedback(st.prediction);
+      info.note = st.selfExplanation;
+      if (st.explainRevealed) info.explanation = lesson.explain.html;
+    }
+    return info;
   }
 
   function renderAside(lesson) {
@@ -422,7 +458,8 @@
             ctx.save();
             drawCounter();
           }
-        }
+        },
+        tutor: { label: SL.tutor.plain(lesson.title) + L(' · Rechenaufgabe', ' · Calculation task'), meta: () => ({ mode: 'calculate', where: ctx.where }) }
       }));
       typeset(slot);
     }
@@ -471,6 +508,7 @@
       h('span', { class: 'task-letter' }, '(' + letters[i] + ')'),
       SL.ui.taskCard(task, {
         state: { input: st.apply.inputs[i], solved: st.apply.solved[i] },
+        tutor: { label: SL.tutor.plain(lesson.title) + L(' · Teilaufgabe (', ' · Part (') + letters[i] + ')', meta: () => ({ mode: 'apply', where: ctx.where + ' › part (' + letters[i] + ')', scenario: built.intro }) },
         onReveal: () => { revealed[i] = true; },
         onCheck: (correct, firstTry, raw) => {
           st.apply.inputs[i] = raw;
@@ -551,6 +589,8 @@
     const [kind, id, sub] = parseHash();
     SL.player.detachKeys();
     const el = clear(view());
+    // After clearing, so a tutor request about the previous page counts as gone and is cancelled.
+    SL.tutor.setFocus(null);
     let title = 'Stochastic Learning';
     let navArea = null;
     let focused = false;

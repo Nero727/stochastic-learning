@@ -13,6 +13,8 @@ checks for the university stochastic-processes lecture.
 - `00_Math_Fundamentals/` — the preparation plan and all 10 local study PDFs.
 - `app/` — the interactive learning app; open `app/index.html` in a browser.
   See the [app README](app/README.md).
+- `helper/` and `start-tutor.cmd` — the local helper for the app's AI tutor;
+  double-click `start-tutor.cmd` to study with the tutor.
 - `docs/astra/` — briefings for and reviews by Astra (Codex CLI) as a second
   reviewer of the app's didactics.
 - `scripts/download_math_fundamentals.ps1` — restores the PDF pack from its
@@ -41,6 +43,12 @@ with their planned lessons.
 The app is available in German and English (EN/DE button in the top bar).
 Open `app/index.html` in a browser; no installation is needed. Run the tests
 with `node --test app/tests/`.
+
+An AI tutor (*Tutor fragen* / *Ask the tutor*) knows the question you are on
+and guides you towards the solution instead of giving it away. It answers
+through Claude Code or Codex on this computer, so it uses your Claude or
+ChatGPT plan; start it with `start-tutor.cmd` (needs Node.js). Details in the
+[app README](app/README.md#ai-tutor).
 
 ## Connection to the market-making study
 
