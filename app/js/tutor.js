@@ -269,7 +269,9 @@
     test: 'level test task (the test is finished)',
     calculate: 'calculation task inside a lesson',
     apply: 'application task inside a lesson',
-    phase: 'lesson page'
+    phase: 'lesson page',
+    bridge: 'reading page "What for?" at the end of a level: what the level is good for in market making',
+    mm: 'market-making task at the end of a level ("What for?"), applying the level\'s tool'
   };
 
   const TYPES = {

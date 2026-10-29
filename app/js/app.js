@@ -69,6 +69,12 @@
       h('h2', null, L('Deine Bereiche', 'Your areas')),
       h('div', { class: 'area-grid' }, SL.areas.map(areaCard))));
 
+    el.appendChild(h('section', { class: 'section why-section' },
+      h('h2', null, L('Wozu das alles?', 'What is it all for?')),
+      h('p', null, L('Am Ende jedes Levels steht ein kurzer Bezug zum Market Making: eine Situation aus dem Alltag eines Market Makers und was das Level dazu beiträgt. Zusammen ergeben sie einen roten Faden bis zum Modell von Avellaneda und Stoikov.',
+        'Every level ends with a short link to market making: a situation from a market maker’s day and what the level adds to it. Together they form a common thread up to the model of Avellaneda and Stoikov.')),
+      h('a', { class: 'btn', href: '#/wozu' }, L('Den roten Faden ansehen', 'See the common thread'))));
+
     el.appendChild(h('section', { class: 'section' },
       h('h2', null, L('So funktionieren die Lektionen', 'How the lessons work')),
       h('ul', { class: 'feature-list' },
@@ -618,6 +624,13 @@
       SL.levels.renderTest(el, level);
       title = L('Level-Test ', 'Level test ') + level.n + ' · ' + title;
       navArea = level.area;
+    } else if (kind === 'wozu' && id && SL.levelById(id) && SL.levelById(id).bridge) {
+      SL.levels.renderBridge(el, SL.levelById(id));
+      title = L('Wozu? · ', 'What for? · ') + title;
+      navArea = SL.levelById(id).area;
+    } else if (kind === 'wozu' && !id) {
+      SL.levels.renderBridges(el);
+      title = L('Wozu das alles? · ', 'What is it all for? · ') + title;
     } else if (kind === 'lektion' && SL.lessons[id]) {
       const phase = SL.phases.some((p) => p.id === sub) ? sub : SL.firstOpenPhase(id);
       renderLesson(el, SL.lessons[id], phase);

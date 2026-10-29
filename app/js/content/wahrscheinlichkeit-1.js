@@ -61,8 +61,8 @@
       },
       {
         type: 'choice',
-        body: L('<p>„Fair“ heißt: Kopf und Zahl sind gleich wahrscheinlich, und jeder Wurf ist unabhängig von den vorherigen – die Münze erinnert sich an nichts.</p><p>Fangen wir klein an: Du wirfst die Münze <strong>zweimal</strong>. Wie viele verschiedene Folgen können herauskommen?</p>',
-          '<p>“Fair” means: heads and tails are equally likely, and each toss is independent of the previous ones – the coin remembers nothing.</p><p>Let’s start small: you toss the coin <strong>twice</strong>. How many different sequences can come out?</p>'),
+        body: L('<p>„Fair“ heißt: Kopf und Zahl sind gleich wahrscheinlich. Außerdem nehmen wir an, dass jeder Wurf unabhängig von den vorherigen ist – die Münze erinnert sich an nichts.</p><p>Fangen wir klein an: Du wirfst die Münze <strong>zweimal</strong>. Wie viele verschiedene Folgen können herauskommen?</p>',
+          '<p>“Fair” means: heads and tails are equally likely. We also assume that each toss is independent of the previous ones – the coin remembers nothing.</p><p>Let’s start small: you toss the coin <strong>twice</strong>. How many different sequences can come out?</p>'),
         options: [
           { value: 2, label: '2', why: L('Das sind die Ausgänge eines einzelnen Wurfs. Bei zwei Würfen kombinieren sie sich.', 'Those are the outcomes of a single toss. With two tosses they combine.') },
           { value: 3, label: '3', why: L('Fast! Hast du KZ und ZK als dasselbe gezählt? Erst Kopf, dann Zahl ist eine andere Folge als erst Zahl, dann Kopf.', 'Close! Did you count HT and TH as the same? First heads, then tails is a different sequence from first tails, then heads.') },
@@ -163,8 +163,8 @@
       {
         type: 'info',
         title: L('Wahrscheinlichkeit', 'Probability'),
-        body: L(T`<p>Die <strong>Wahrscheinlichkeit</strong> eines Ereignisses ist der Anteil, mit dem es bei sehr vielen Wiederholungen eintritt. Sie liegt immer zwischen 0 (nie) und 1 (sicher) und wird mit \(P\) abgekürzt.</p><p>Man schreibt sie als Bruch, Dezimalzahl oder Prozent: \(\tfrac12 = 0{,}5 = 50\,\%\).</p>`,
-          T`<p>The <strong>probability</strong> of an event is the share of times it happens over very many repetitions. It always lies between 0 (never) and 1 (certain) and is written \(P\).</p><p>You can write it as a fraction, a decimal or a percentage: \(\tfrac12 = 0.5 = 50\%\).</p>`),
+        body: L(T`<p>Die <strong>Wahrscheinlichkeit</strong> eines Ereignisses ist der Wert, bei dem sich sein Anteil bei sehr vielen unabhängigen Wiederholungen einpendelt. Sie liegt immer zwischen 0 (praktisch nie) und 1 (praktisch sicher) und wird mit \(P\) abgekürzt.</p><p>Man schreibt sie als Bruch, Dezimalzahl oder Prozent: \(\tfrac12 = 0{,}5 = 50\,\%\).</p>`,
+          T`<p>The <strong>probability</strong> of an event is the value its share settles at over very many independent repetitions. It always lies between 0 (practically never) and 1 (practically certain) and is written \(P\).</p><p>You can write it as a fraction, a decimal or a percentage: \(\tfrac12 = 0.5 = 50\%\).</p>`),
         widget: (el) => W.probabilityScale(el, [
           { x: 0, label: L('Würfel zeigt 7', 'Die shows 7') },
           { x: 1 / 6, label: L('Würfel zeigt 6', 'Die shows 6') },
@@ -268,8 +268,8 @@
       {
         type: 'info',
         title: L('Ereignisse', 'Events'),
-        body: L(T`<p>Eine Menge von Ergebnissen heißt <strong>Ereignis</strong>. Du hast gerade das Ereignis „Augensumme 7“ markiert:</p>\[A = \{(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)\}.\]<p>Ein Ereignis <em>tritt ein</em>, wenn das Ergebnis des Wurfs in dieser Menge liegt.</p>`,
-          T`<p>A set of outcomes is called an <strong>event</strong>. You have just marked the event “sum is 7”:</p>\[A = \{(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)\}.\]<p>An event <em>occurs</em> if the outcome of the roll lies in this set.</p>`),
+        body: L(T`<p>Eine Menge von Ergebnissen heißt <strong>Ereignis</strong>. Du hast gerade das Ereignis „Augensumme 7“ markiert:</p>\[\begin{aligned} A = \{&(1,6), (2,5), (3,4), \\ &(4,3), (5,2), (6,1)\}. \end{aligned}\]<p>Ein Ereignis <em>tritt ein</em>, wenn das Ergebnis des Wurfs in dieser Menge liegt.</p>`,
+          T`<p>A set of outcomes is called an <strong>event</strong>. You have just marked the event “sum is 7”:</p>\[\begin{aligned} A = \{&(1,6), (2,5), (3,4), \\ &(4,3), (5,2), (6,1)\}. \end{aligned}\]<p>An event <em>occurs</em> if the outcome of the roll lies in this set.</p>`),
         widget: (el) => W.diceGrid(el, { mode: 'show', label: 'pair', highlight: (r, c) => r + c === 7 })
       },
       {
@@ -989,4 +989,106 @@
     { difficulty: 3, gen: orderTable },
     { difficulty: 3, gen: diceUnion }
   ]);
+
+  // ---------- Market-making link ----------
+
+  // Diagnosed mistakes are only useful if they differ clearly from the answer.
+  const bridgeDistinct = (answer, list) => list.filter((m) => Number.isFinite(m.value) && Math.abs(m.value - answer) > 0.015 * Math.abs(answer) + 1e-9);
+
+  // The per-minute fill model of the link: like a coin (½) or like a six on a die (1/6), minutes independent.
+  function bridgeFillModel(rng) {
+    const coin = rng.bernoulli(0.5);
+    return coin
+      ? { coin, p: 0.5, q: 0.5, de: 'mit Wahrscheinlichkeit ½ gefüllt (wie Kopf bei einem fairen Münzwurf)', en: 'filled with probability ½ (like heads on a fair coin)' }
+      : { coin, p: 1 / 6, q: 5 / 6, de: 'mit Wahrscheinlichkeit ⅙ gefüllt (so selten wie eine 6 beim Würfeln)', en: 'filled with probability ⅙ (as rarely as a 6 on a die)' };
+  }
+
+  // Task 1: share of orders that are buys or large, from a table of observed orders.
+  function bridgeOrderShare(rng) {
+    const data = [[rng.int(40, 90), rng.int(10, 40)], [rng.int(40, 90), rng.int(10, 40)]];
+    const total = data[0][0] + data[0][1] + data[1][0] + data[1][1];
+    const buy = data[0][0] + data[0][1];
+    const big = data[0][1] + data[1][1];
+    const both = data[0][1];
+    const union = buy + big - both;
+    const answer = union / total;
+    return {
+      prompt: L('<p>Du quotierst eine Aktie und hast ' + total + ' Marktorders beobachtet:</p>', '<p>You quote a stock and have observed ' + total + ' market orders:</p>') +
+        tableHtml([BUY, SELL], [SMALL, LARGE], data) +
+        L('<p>Käufe treffen deinen Ask. Wie wahrscheinlich ist die nächste Order – als Anteil auf lange Sicht – <strong>ein Kauf oder groß</strong>?</p>',
+          '<p>Buys hit your ask. How likely is the next order – as a long-run share – to be <strong>a buy or large</strong>?</p>'),
+      answer,
+      hints: [L(T`Additionssatz: \(P(\text{Kauf} \cup \text{groß}) = P(\text{Kauf}) + P(\text{groß}) - P(\text{Kauf} \cap \text{groß})\).`,
+        T`Addition rule: \(P(\text{buy} \cup \text{large}) = P(\text{buy}) + P(\text{large}) - P(\text{buy} \cap \text{large})\).`)],
+      solution: L(T`\(\tfrac{${buy}}{${total}} + \tfrac{${big}}{${total}} - \tfrac{${both}}{${total}} = \tfrac{${union}}{${total}} \approx ${tex(answer, 3)}\). Zum Nachzählen: alle ${buy} Käufe plus die ${data[1][1]} großen Verkäufe.`,
+        T`\(\tfrac{${buy}}{${total}} + \tfrac{${big}}{${total}} - \tfrac{${both}}{${total}} = \tfrac{${union}}{${total}} \approx ${tex(answer, 3)}\). To check by counting: all ${buy} buys plus the ${data[1][1]} large sells.`),
+      mistakes: bridgeDistinct(answer, [
+        { value: (buy + big) / total, message: L('Die großen Käufe wurden doppelt gezählt – zieh den Schnitt einmal ab.', 'The large buys were counted twice – subtract the intersection once.') },
+        { value: 1 - answer, message: L('Das ist „weder Kauf noch groß“, das Gegenereignis.', 'That is “neither a buy nor large”, the complement.') }
+      ])
+    };
+  }
+
+  // Task 2: at least one fill in n minutes, via the complement.
+  function bridgeAtLeastOneFill(rng) {
+    const m = bridgeFillModel(rng);
+    const n = m.coin ? rng.int(2, 6) : rng.int(2, 5);
+    const none = Math.pow(m.q, n);
+    const answer = 1 - none;
+    const noneTex = m.coin ? T`\tfrac{1}{2^{${n}}}` : T`\tfrac{5^{${n}}}{6^{${n}}}`;
+    return {
+      prompt: L('<p>Vereinfachtes Modell: In jeder Minute wird deine Quote ' + m.de + ', unabhängig von den anderen Minuten. Wie wahrscheinlich bekommst du in den nächsten ' + n + ' Minuten <strong>mindestens einen Fill</strong>?</p>',
+        '<p>Simplified model: in each minute your quote is ' + m.en + ', independent of the other minutes. How likely are you to get <strong>at least one fill</strong> in the next ' + n + ' minutes?</p>'),
+      answer,
+      hints: [L('Rechne über das Gegenereignis „kein Fill in allen ' + n + ' Minuten“.', 'Work via the complement “no fill in all ' + n + ' minutes”.')],
+      solution: L(T`\(P(\text{kein Fill}) = ${noneTex} \approx ${tex(none, 4)}\), also \(P(\text{mindestens ein Fill}) = 1 - ${tex(none, 4)} \approx ${tex(answer, 4)}\).`,
+        T`\(P(\text{no fill}) = ${noneTex} \approx ${tex(none, 4)}\), so \(P(\text{at least one fill}) = 1 - ${tex(none, 4)} \approx ${tex(answer, 4)}\).`),
+      mistakes: bridgeDistinct(answer, [
+        { value: n * m.p, message: L('Die Minuten-Wahrscheinlichkeiten zu addieren zählt Verläufe mit mehreren Fills mehrfach.', 'Adding the per-minute probabilities counts histories with several fills more than once.') },
+        { value: none, message: L('Das ist die Wahrscheinlichkeit für „kein Fill“, das Gegenereignis.', 'That is the probability of “no fill”, the complement.') }
+      ])
+    };
+  }
+
+  // Task 3 (decision): how many minutes must the quote stay so that a fill is likely enough?
+  function bridgeMinutesNeeded(rng) {
+    const m = bridgeFillModel(rng);
+    const target = m.coin ? rng.pick([0.8, 0.9, 0.95, 0.99]) : rng.pick([0.5, 0.6, 0.7]);
+    let n = 1;
+    while (1 - Math.pow(m.q, n) < target) n += 1;
+    const before = 1 - Math.pow(m.q, n - 1);
+    const at = 1 - Math.pow(m.q, n);
+    const added = Math.ceil(target / m.p - 1e-9);
+    const pc = SL.fmt.pct(target, 0);
+    const qTex = m.coin ? tex(0.5) : T`\left(\tfrac56\right)`;
+    return {
+      prompt: L('<p>Deine Regel: Du lässt eine Quote so lange stehen, dass sie mit mindestens ' + pc + ' Wahrscheinlichkeit wenigstens einmal gefüllt wird. Im Modell wird sie in jeder Minute ' + m.de + ', unabhängig von den anderen Minuten. Wie viele Minuten musst du sie <strong>mindestens</strong> stehen lassen?</p>',
+        '<p>Your rule: you leave a quote in the book long enough that it is filled at least once with probability at least ' + pc + '. In the model it is ' + m.en + ' in each minute, independent of the other minutes. For how many minutes must you leave it <strong>at least</strong>?</p>'),
+      answer: n,
+      tol: { abs: 0.01, rel: 0 },
+      percentHint: false,
+      unit: L('Minuten', 'minutes'),
+      hints: [L(T`Nach \(n\) Minuten ist \(P(\text{mindestens ein Fill}) = 1 - P(\text{kein Fill})\). Probiere \(n = 1, 2, 3, \dots\)`,
+        T`After \(n\) minutes, \(P(\text{at least one fill}) = 1 - P(\text{no fill})\). Try \(n = 1, 2, 3, \dots\)`)],
+      solution: L(T`Nach ${n - 1} Minuten: \(1 - ${qTex}^{${n - 1}} \approx ${tex(before, 3)}\) – zu wenig. Nach ${n} Minuten: \(1 - ${qTex}^{${n}} \approx ${tex(at, 3)}\) – reicht. Also ${n} Minuten.`,
+        T`After ${n - 1} minutes: \(1 - ${qTex}^{${n - 1}} \approx ${tex(before, 3)}\) – not enough. After ${n} minutes: \(1 - ${qTex}^{${n}} \approx ${tex(at, 3)}\) – enough. So ${n} minutes.`),
+      mistakes: [
+        { value: n - 1, message: L('Eine Minute zu wenig: Da liegt die Chance auf einen Fill noch unter ' + pc + '.', 'One minute too few: the chance of a fill is still below ' + pc + ' there.') },
+        { value: added, message: L('Die Minuten-Wahrscheinlichkeiten darf man nicht addieren – rechne über „kein Fill“.', 'You cannot add the per-minute probabilities – work via “no fill”.') }
+      ].filter((x, i, all) => x.value !== n && x.value > 0 && all.findIndex((y) => y.value === x.value) === i)
+    };
+  }
+
+  SL.registerBridge(AREA, 1, {
+    title: L('Kauf oder Verkauf – und kommt ein Fill?', 'Buy or sell – and will you get a fill?'),
+    summary: L('Wahrscheinlichkeiten als Anteile auf lange Sicht und das Gegenereignis sind deine ersten Werkzeuge, um die nächste Order und deine Chance auf einen Fill einzuschätzen.',
+      'Probabilities as long-run shares and the complement are your first tools for judging the next order and your chance of a fill.'),
+    situation: L('<p>Du stellst als Market Maker eine Quote ins Orderbuch. Von 200 beobachteten Marktorders waren 100 Käufe. Wird die nächste Order ein Kauf? Und wie wahrscheinlich wird deine Quote in den nächsten drei Minuten wenigstens einmal gefüllt?</p>',
+      '<p>As a market maker, you place a quote in the order book. Of 200 market orders you observed, 100 were buys. Will the next order be a buy? And how likely is your quote to be filled at least once in the next three minutes?</p>'),
+    contributes: L(T`<p>Wahrscheinlichkeit ist ein Anteil auf lange Sicht: \(P(\text{Kauf}) = \tfrac{100}{200} = 0{,}5\). „Mindestens ein Fill“ rechnest du über das Gegenereignis „kein Fill“. Vereinfachtes Modell: Jede Minute ist wie ein Münzwurf – Fill mit Wahrscheinlichkeit ½, unabhängig von den anderen Minuten. Dann gibt es 8 gleich wahrscheinliche Verläufe, nur einer ohne Fill:</p>\[P(\text{mindestens ein Fill}) = 1 - \tfrac18 = \tfrac78.\]`,
+      T`<p>Probability is a long-run share: \(P(\text{buy}) = \tfrac{100}{200} = 0.5\). You get “at least one fill” via the complement “no fill”. Simplified model: each minute is like a coin toss – a fill with probability ½, independent of the other minutes. Then there are 8 equally likely histories, only one without a fill:</p>\[P(\text{at least one fill}) = 1 - \tfrac18 = \tfrac78.\]`),
+    later: L(T`<p>Das Gegenereignis begleitet dich durch den ganzen Kurs, etwa in Prozesse 1 als \(1 - e^{-\lambda t}\) für mindestens einen Fill. Und dass ein Fill nach langem Warten nicht „überfällig“ ist – so wenig wie Zahl nach fünfmal Kopf –, heißt in Prozesse 2 Gedächtnislosigkeit.</p>`,
+      T`<p>The complement stays with you throughout the course, for example in Processes 1 as \(1 - e^{-\lambda t}\) for at least one fill. And a fill is never “overdue” after a long wait – no more than tails after five heads; Processes 2 calls this memorylessness.</p>`),
+    tasks: [bridgeOrderShare, bridgeAtLeastOneFill, bridgeMinutesNeeded]
+  });
 })(window.SL = window.SL || {});

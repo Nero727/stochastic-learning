@@ -65,22 +65,48 @@
         h('h2', null, level.title)),
       status);
 
+    const hint = requiresHint(level);
     if (!built) {
       return h('section', { class: cls, id: 'level-' + level.id },
         head,
+        hint,
         h('ul', { class: 'planned' }, level.planned.map((t) => h('li', { html: t }))));
     }
 
     const items = SL.levelItems(level);
     const review = level.lessons.length ? SL.player.reviewQueue(level).length : 0;
     const hasPractice = SL.practiceGenerators(level).length > 0;
-    const nodes = items.map((it, i) => pathNode({
-      href: it.href,
-      state: it.complete ? 'is-done' : SL.itemUnlocked(level, i) ? 'is-open' : 'is-locked',
-      icon: it.complete ? '✓' : String(i + 1),
-      title: it.title,
-      meta: (it.kind === 'legacy' ? L('Klassisches Format (5 Phasen) · ', 'Classic format (5 phases) · ') : '') + '≈ ' + it.minutes + ' min' + (it.cards ? ' · ' + it.cards + L(' Karten', ' cards') : '')
-    }));
+    let number = 0;
+    const nodes = items.map((it, i) => {
+      if (!it.optional) number += 1;
+      let meta = '≈ ' + it.minutes + ' min' + (it.cards ? ' · ' + it.cards + L(' Karten', ' cards') : '');
+      if (it.kind === 'legacy') {
+        meta = (it.optional
+          ? L('Vertiefung (optional) · klassisches Format in 5 Phasen · ', 'Deep dive (optional) · classic format in 5 phases · ')
+          : L('Klassisches Format (5 Phasen) · ', 'Classic format (5 phases) · ')) + meta;
+      }
+      const open = SL.itemUnlocked(level, i);
+      return pathNode({
+        href: it.href,
+        state: it.complete ? 'is-done' : !open ? 'is-locked' : it.optional ? 'is-extra' : 'is-open',
+        icon: it.complete ? '✓' : it.optional ? '+' : String(number),
+        title: it.title,
+        meta
+      });
+    });
+    if (level.bridge) {
+      const tasks = (level.bridge.tasks || []).length;
+      const solved = Object.keys(ls.bridgeSolved || {}).length;
+      const done = ls.bridgeRead && solved >= tasks;
+      nodes.push(pathNode({
+        href: '#/wozu/' + level.id,
+        state: done ? 'is-done' : 'is-extra',
+        icon: done ? '✓' : '⇄',
+        title: L('Wozu? ', 'What for? ') + level.bridge.title,
+        meta: L('Bezug zum Market Making', 'Link to market making') +
+          (tasks ? ' · ' + solved + '/' + tasks + L(' Aufgaben gelöst', ' tasks solved') : L(' · ≈ 2 min Lesen', ' · ≈ 2 min read'))
+      }));
+    }
     if (review) {
       nodes.push(pathNode({ href: '#/wiederholen/' + level.id + '/1', state: 'is-extra', icon: '↻', title: L('Fehler wiederholen', 'Review mistakes'), meta: review + L(review === 1 ? ' Karte mit Hilfe oder falsch beim ersten Versuch' : ' Karten mit Hilfe oder falsch beim ersten Versuch', review === 1 ? ' card needed help or was wrong at first' : ' cards needed help or were wrong at first') }));
     }
@@ -100,7 +126,21 @@
         meta: ls.testPassed ? L('Bestanden (', 'Passed (') + ls.testBest + '/' + TEST_PLAN.length + ')' : TEST_PLAN.length + L(' Aufgaben · ab ', ' tasks · pass with ') + TEST_PASS + L(' richtig bestanden', ' correct') + (unlocked ? '' : L(' · überspringt das Level', ' · skips the level'))
       }));
     }
-    return h('section', { class: cls, id: 'level-' + level.id }, head, h('ol', { class: 'path' }, nodes));
+    return h('section', { class: cls, id: 'level-' + level.id }, head, hint, h('ol', { class: 'path' }, nodes));
+  }
+
+  // "Recommended first: …" for levels that build on other areas.
+  function requiresHint(level) {
+    if (!level.requires.length) return null;
+    return h('p', { class: 'requires-hint' },
+      h('span', { class: 'muted small' }, L('Empfohlen vorher: ', 'Recommended first: ')),
+      level.requires.map((id) => {
+        const req = SL.levelById(id);
+        const area = SL.areaById(req.area);
+        const done = SL.levelComplete(req);
+        return h('a', { class: 'level-chip' + (done ? ' is-done' : ''), href: levelHref(req) },
+          (done ? '✓ ' : '') + area.short + ' ' + req.n + ' · ' + req.title);
+      }));
   }
 
   function pathNode(n) {
@@ -155,7 +195,7 @@
       clear(status);
       status.append(
         h('div', { class: 'stages' }, [1, 2, 3].map((d) => h('span', { class: 'stage' + (d === stage ? ' is-current' : '') + (d < stage ? ' is-passed' : '') }, L('Stufe ', 'Stage ') + d))),
-        h('span', { class: 'muted small' }, L('In dieser Sitzung ', 'This session: ') + session + L(' gelöst · insgesamt ', ' solved · total ') + ls.practiceSolved));
+        h('span', { class: 'muted small' }, L('In dieser Sitzung ', 'This session: ') + session + L(' gelöst; insgesamt ', ' solved; total ') + ls.practiceSolved));
       if (note) status.appendChild(h('span', { class: 'stage-note' }, note));
     }
 
@@ -295,5 +335,103 @@
     drawSummary();
   }
 
-  SL.levels = { renderArea, renderPractice, renderTest, TEST_PLAN, TEST_PASS };
+  // ---------- Market making: why each level matters ----------
+
+  function renderBridge(el, level) {
+    const b = level.bridge;
+    const ls = SL.store.level(level.id);
+    ls.bridgeRead = true;
+    SL.store.save();
+    const hasPractice = SL.practiceGenerators(level).length > 0;
+    const part = (title, html) => h('section', { class: 'bridge-part' }, h('h2', null, title), h('div', { class: 'prose', html }));
+    const article = h('article', { class: 'card card-info bridge' },
+      h('p', { class: 'eyebrow' }, 'Level ' + level.n + ' · ' + level.title),
+      h('h1', { class: 'card-title' }, L('Wozu? ', 'What for? ') + b.title),
+      h('p', { class: 'lead', html: b.summary }),
+      part(L('Die Situation', 'The situation'), b.situation),
+      part(L('Was dieses Level beiträgt', 'What this level adds'), b.contributes),
+      part(L('Wo es wiederkommt', 'Where it comes back'), b.later));
+    el.appendChild(levelCrumbs(level, L('Wozu?', 'What for?')));
+    el.appendChild(article);
+    if (b.tasks && b.tasks.length) el.appendChild(bridgeTasks(level, ls));
+    el.appendChild(h('div', { class: 'actions' },
+      hasPractice ? h('a', { class: 'btn btn-primary', href: '#/uebung/' + level.id }, L('Level-Übung', 'Level practice')) : null,
+      hasPractice && !ls.testPassed ? h('a', { class: 'btn', href: '#/test/' + level.id }, L('Level-Test', 'Level test')) : null,
+      h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path')),
+      h('a', { class: 'btn btn-ghost', href: '#/wozu' }, L('Alle Bezüge im Überblick', 'All links at a glance'))));
+    typeset(article);
+
+    // The reading text is the tutor's focus until the learner works on a task; nothing on it needs protecting.
+    const page = {
+      id: 'bridge:' + level.id,
+      alive: () => article.isConnected,
+      label: L('Wozu? ', 'What for? ') + b.title,
+      snapshot: () => Object.assign(SL.tutor.phaseContext({
+        where: tutorWhere(level, 'What for? – link to market making'),
+        phase: 'What for? ' + b.title,
+        lead: b.summary,
+        shown: [b.situation, b.contributes, b.later].join('\n')
+      }), { mode: 'bridge', unlocked: true })
+    };
+    article.addEventListener('pointerdown', () => SL.tutor.setFocus(page));
+    // After the tasks have offered themselves, so the page keeps the focus at first.
+    setTimeout(() => { if (article.isConnected) SL.tutor.setFocus(page); }, 0);
+  }
+
+  // Market-making tasks under the link; each one can be redrawn with new numbers.
+  function bridgeTasks(level, ls) {
+    const gens = level.bridge.tasks;
+    ls.bridgeSolved = ls.bridgeSolved || {};
+    const box = h('section', { class: 'bridge-tasks' },
+      h('h2', null, L('Probier es aus', 'Try it')),
+      h('p', { class: 'muted' }, L('Aufgaben aus dem Alltag eines Market Makers, gelöst mit den Werkzeugen dieses Levels. „Neue Zahlen“ würfelt eine neue Variante.',
+        'Tasks from a market maker’s day, solved with this level’s tools. “New numbers” draws a fresh variant.')));
+    gens.forEach((gen, i) => {
+      const slot = h('div', { class: 'bridge-task' });
+      const draw = () => {
+        clear(slot);
+        slot.append(
+          h('p', { class: 'eyebrow' }, L('Aufgabe ', 'Task ') + (i + 1) + L(' von ', ' of ') + gens.length + (ls.bridgeSolved[i] ? ' · ✓' : '')),
+          SL.ui.taskCard(gen(SL.random.createRng()), {
+            onCheck: (correct) => {
+              if (!correct || ls.bridgeSolved[i]) return;
+              ls.bridgeSolved[i] = true;
+              SL.store.save();
+              SL.store.logActivity();
+            },
+            tutor: {
+              label: L('Wozu? · Aufgabe ', 'What for? · Task ') + (i + 1),
+              meta: () => ({ mode: 'mm', where: tutorWhere(level, 'What for? – market-making task ' + (i + 1)), scenario: level.bridge.situation })
+            }
+          }),
+          SL.ui.button(L('Neue Zahlen', 'New numbers'), draw, 'btn-ghost btn-small'));
+        typeset(slot);
+      };
+      draw();
+      box.appendChild(slot);
+    });
+    return box;
+  }
+
+  // All bridges in the order of the eight-week plan: the common thread up to Avellaneda–Stoikov.
+  function renderBridges(el) {
+    el.appendChild(breadcrumb([{ label: L('Start', 'Home'), href: '#/' }, { label: L('Wozu das alles?', 'What is it all for?') }]));
+    el.appendChild(h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, L('Der rote Faden', 'The common thread')),
+      h('h1', null, L('Wozu du das lernst', 'What you are learning this for')),
+      h('p', { class: 'lead' }, L('Ein Market Maker stellt laufend einen Kauf- und einen Verkaufskurs und verdient am Abstand dazwischen – solange er nicht zu viel Risiko aufbaut. Jedes Level liefert dafür ein Werkzeug. Hier stehen sie in der Reihenfolge des Acht-Wochen-Plans, bis zum Modell von Avellaneda und Stoikov.',
+        'A market maker continuously quotes a price to buy and a price to sell and earns the gap between them – as long as the risk does not pile up. Every level supplies a tool for that. Here they are in the order of the eight-week plan, up to the model of Avellaneda and Stoikov.'))));
+    const list = h('ol', { class: 'bridge-list' }, SL.studyOrder().filter((l) => l.bridge).map((level) => {
+      const read = (SL.store.state.levels[level.id] || {}).bridgeRead;
+      return h('li', { class: 'bridge-item' + (read ? ' is-read' : '') },
+        h('a', { href: '#/wozu/' + level.id },
+          h('span', { class: 'bridge-meta' }, L('Woche ', 'Week ') + level.week + ' · ' + SL.areaById(level.area).short + ' ' + level.n + ' · ' + level.title + (read ? ' · ✓' : '')),
+          h('span', { class: 'bridge-title' }, level.bridge.title),
+          h('span', { class: 'bridge-summary', html: level.bridge.summary })));
+    }));
+    el.appendChild(list);
+    typeset(list);
+  }
+
+  SL.levels = { renderArea, renderPractice, renderTest, renderBridge, renderBridges, TEST_PLAN, TEST_PASS };
 })(window.SL = window.SL || {});

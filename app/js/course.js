@@ -64,8 +64,21 @@
     }
   ];
 
-  // Suggested starting order for "continue" when nothing has been started yet.
-  SL.recommendedAreas = ['wahrscheinlichkeit', 'prozesse', 'werkzeuge'];
+  // Levels in other areas whose ideas a level builds on. Shown as a recommendation, not enforced;
+  // the order inside an area is enforced by unlocking.
+  const REQUIRES = {
+    'wahrscheinlichkeit-4': ['werkzeuge-3'],
+    'wahrscheinlichkeit-5': ['werkzeuge-1', 'werkzeuge-6'],
+    'wahrscheinlichkeit-6': ['werkzeuge-4', 'werkzeuge-5'],
+    'prozesse-1': ['werkzeuge-2', 'wahrscheinlichkeit-5'],
+    'prozesse-2': ['wahrscheinlichkeit-6'],
+    'prozesse-3': ['wahrscheinlichkeit-8'],
+    'prozesse-4': ['werkzeuge-7', 'wahrscheinlichkeit-2'],
+    'prozesse-5': ['werkzeuge-8'],
+    'prozesse-6': ['wahrscheinlichkeit-4', 'wahrscheinlichkeit-7'],
+    'prozesse-7': ['wahrscheinlichkeit-6'],
+    'prozesse-8': ['werkzeuge-4']
+  };
 
   SL.areas.forEach((area) => {
     area.levels.forEach((level, i) => {
@@ -75,6 +88,7 @@
       level.lessons = [];
       level.legacy = level.legacy || [];
       level.practice = [];
+      level.requires = REQUIRES[level.id] || [];
     });
   });
 
@@ -87,6 +101,13 @@
     return null;
   };
   SL.levelOf = (areaId, n) => SL.areaById(areaId).levels[n - 1];
+
+  // All levels in the order of the eight-week plan: by week, then area, then level number.
+  SL.studyOrder = function () {
+    const areaIndex = (level) => SL.areas.findIndex((a) => a.id === level.area);
+    return SL.areas.reduce((all, a) => all.concat(a.levels), [])
+      .sort((x, y) => x.week - y.week || areaIndex(x) - areaIndex(y) || x.n - y.n);
+  };
 
   // ---------- Registry ----------
 
@@ -104,7 +125,13 @@
     SL.levelOf(areaId, n).practice.push(...generators);
   };
 
-  // Practice tasks of a level; legacy levels reuse the calculation tasks of their lessons.
+  // What a level is good for in market making, read at its end.
+  // def: { title (plain text), summary (one sentence), situation, contributes, later } – HTML, TeX allowed except in the title.
+  SL.registerBridge = function (areaId, n, def) {
+    SL.levelOf(areaId, n).bridge = def;
+  };
+
+  // Practice tasks of a level; levels with only five-phase lessons reuse their calculation tasks.
   SL.practiceGenerators = function (level) {
     if (level.practice.length) return level.practice;
     const out = [];
@@ -119,28 +146,34 @@
 
   SL.cardLessonComplete = (id) => !!(SL.store.state.cards[id] && SL.store.state.cards[id].completed);
 
+  // Card lessons first; five-phase lessons follow. Once a level has card lessons, its
+  // five-phase lessons are optional deep dives and do not block completion.
   SL.levelItems = function (level) {
     const cards = level.lessons.map((id) => {
       const lesson = SL.cardLessons[id];
-      return { kind: 'cards', id, title: lesson.title, minutes: lesson.minutes, cards: lesson.cards.length, href: '#/l/' + id, complete: SL.cardLessonComplete(id) };
+      return { kind: 'cards', id, title: lesson.title, minutes: lesson.minutes, cards: lesson.cards.length, href: '#/l/' + id, complete: SL.cardLessonComplete(id), optional: false };
     });
+    const optional = level.lessons.length > 0;
     const legacy = level.legacy.filter((id) => SL.lessons[id]).map((id) => ({
       kind: 'legacy',
       id,
       title: SL.lessons[id].title,
       minutes: 45,
       href: '#/lektion/' + id,
-      complete: SL.lessonProgress(id).complete
+      complete: SL.lessonProgress(id).complete,
+      optional
     }));
     return cards.concat(legacy);
   };
+
+  SL.requiredItems = (level) => SL.levelItems(level).filter((it) => !it.optional);
 
   SL.levelBuilt = (level) => level.lessons.length + level.legacy.length > 0;
 
   SL.levelComplete = function (level) {
     if (!SL.levelBuilt(level)) return false;
     if (SL.store.state.levels[level.id] && SL.store.state.levels[level.id].testPassed) return true;
-    return SL.levelItems(level).every((it) => it.complete);
+    return SL.requiredItems(level).every((it) => it.complete);
   };
 
   // A level opens when the closest earlier level that has content is complete.
@@ -153,10 +186,13 @@
     return true;
   };
 
+  // Required lessons open one after another; optional deep dives open with the level.
   SL.itemUnlocked = function (level, index) {
     if (!SL.levelUnlocked(level)) return false;
-    if (index === 0) return true;
-    return SL.levelItems(level)[index - 1].complete;
+    const items = SL.levelItems(level);
+    if (items[index].optional) return true;
+    const before = items.slice(0, index).filter((it) => !it.optional);
+    return before.length === 0 || before[before.length - 1].complete;
   };
 
   // Where a card lesson sits: its level and its index in the level.
@@ -180,7 +216,7 @@
     let done = 0;
     let total = 0;
     area.levels.forEach((level) => {
-      SL.levelItems(level).forEach((it) => {
+      SL.requiredItems(level).forEach((it) => {
         total += 1;
         if (it.complete || SL.levelComplete(level)) done += 1;
       });
@@ -188,8 +224,14 @@
     return { done, total, levelsBuilt: area.levels.filter(SL.levelBuilt).length };
   };
 
-  // The next thing to do: the last lesson worked on if unfinished, else the first open lesson.
-  // A lesson that was only opened, without any progress, does not count as "worked on".
+  function firstOpenIn(level) {
+    if (!SL.levelBuilt(level) || SL.levelComplete(level) || !SL.levelUnlocked(level)) return null;
+    const next = SL.requiredItems(level).find((it) => !it.complete);
+    return next ? { href: next.href, title: next.title, level } : null;
+  }
+
+  // The next thing to do: the last lesson worked on if unfinished, else the first open lesson
+  // in the order of the eight-week plan. A lesson that was only opened does not count as "worked on".
   SL.nextUp = function () {
     const last = SL.store.state.last;
     if (last) {
@@ -204,8 +246,8 @@
         return { href: '#/lektion/' + last.id, title: SL.lessons[last.id].title, level: loc.level };
       }
     }
-    for (const areaId of SL.recommendedAreas) {
-      const next = SL.nextInArea(SL.areaById(areaId));
+    for (const level of SL.studyOrder()) {
+      const next = firstOpenIn(level);
       if (next) return next;
     }
     return null;
@@ -213,10 +255,8 @@
 
   SL.nextInArea = function (area) {
     for (const level of area.levels) {
-      if (!SL.levelBuilt(level) || SL.levelComplete(level) || !SL.levelUnlocked(level)) continue;
-      const items = SL.levelItems(level);
-      const i = items.findIndex((it) => !it.complete);
-      if (i >= 0) return { href: items[i].href, title: items[i].title, level };
+      const next = firstOpenIn(level);
+      if (next) return next;
     }
     return null;
   };

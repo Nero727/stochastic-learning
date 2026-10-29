@@ -35,10 +35,10 @@ The [app](app/README.md) is built after Brilliant's course model: three areas
 (Mathematische Werkzeuge, Wahrscheinlichkeit, Stochastische Prozesse) with
 eight levels each, and lessons made of short interactive cards that move from
 prediction and experiment to explanation, calculation and independent
-application. Each level maps to a week of the eight-week plan. Built so far:
-Wahrscheinlichkeit level 1 (five card lessons) and the five original Poisson
-lessons as Stochastische Prozesse levels 1–3; the remaining levels are listed
-with their planned lessons.
+application. Each level maps to a week of the eight-week plan. All 24 levels
+are complete: 123 lessons with 1,446 cards, plus generated practice and test
+tasks for every level. The five original Poisson lessons remain as optional
+deep dives in Stochastische Prozesse levels 1–3.
 
 The app is available in German and English (EN/DE button in the top bar).
 Open `app/index.html` in a browser; no installation is needed. Run the tests

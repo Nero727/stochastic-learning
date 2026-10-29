@@ -174,6 +174,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--surface-2)
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 16px 0; }
+.actions .btn { white-space: normal; text-align: center; max-width: 100%; }
 
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 22px; margin: 4px 0 16px; }
 .control { display: flex; flex-direction: column; gap: 6px; }
@@ -203,7 +204,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .prose ul, .prose ol { padding-left: 1.3em; margin: 0 0 0.8em; }
 .prose li { margin: 0.25em 0; }
 .prose h3 { margin-top: 1.4em; }
-.prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 4px 0; }
 
 .box { background: var(--surface-2); border-radius: var(--radius-small); padding: 12px 16px; margin: 12px 0; }
 .box-title { font-weight: 700; margin-bottom: 4px; }
@@ -353,6 +354,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .answer-input:disabled { background: var(--surface-2); }
 .answer-unit { color: var(--muted); font-size: 0.92rem; }
 .task-preview { color: var(--muted); font-family: var(--mono); font-size: 0.88rem; }
+.task-preview .katex { font-size: 1.12em; color: var(--text); }
+.math-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.math-keys[hidden], .task.is-solved .math-keys { display: none; }
+.math-key { min-width: 40px; height: 36px; padding: 0 10px; font: inherit; font-size: 1rem; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.math-key:hover { border-color: var(--accent); }
+.math-key:active { background: var(--accent-soft); }
 .task-feedback:empty { display: none; }
 .task-feedback { margin-top: 10px; padding: 8px 12px; border-radius: var(--radius-small); font-size: 0.94rem; }
 .task-feedback.is-ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
@@ -455,7 +462,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .area-head { display: flex; gap: 18px; align-items: flex-start; }
 .area-head .area-mark { width: 64px; height: 64px; font-size: 1.5rem; border-radius: 18px; margin-top: 4px; }
 .area-head .progress { max-width: 420px; }
-.level-list { display: grid; gap: 16px; margin-top: 10px; }
+.level-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 10px; }
 .level { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; scroll-margin-top: 80px; }
 .level.is-open { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); box-shadow: var(--shadow); }
 .level.is-planned, .level.is-locked { background: color-mix(in srgb, var(--surface) 60%, var(--bg)); }
@@ -467,6 +474,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .level.is-open .level-badge { background: var(--accent); color: var(--accent-ink); }
 .level.is-complete .level-badge { background: var(--ok-soft); color: var(--ok); }
 .chip-ok { background: var(--ok-soft); color: var(--ok); }
+.requires-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0 54px; }
 .planned { margin: 12px 0 0 54px; padding-left: 1.1em; color: var(--muted); font-size: 0.92rem; columns: 2 220px; }
 .planned li { margin: 2px 0; break-inside: avoid; }
 
@@ -559,6 +567,26 @@ body.is-player main { padding-bottom: 96px; }
 .end-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .end-stat strong { font-size: 1.5rem; }
 .end-stat span { font-size: 0.85rem; color: var(--muted); }
+
+/* Market making: the link at the end of each level */
+.bridge { max-width: 760px; margin: 0 auto; }
+.bridge .lead { margin: 4px 0 6px; }
+.bridge-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.bridge-part h2 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 0 0 6px; }
+.bridge-teaser { text-align: left; background: var(--accent-soft); border-radius: 14px; padding: 14px 16px; margin: 6px 0 4px; }
+.bridge-teaser p { margin: 0 0 4px; }
+.bridge-title { font-weight: 700; font-size: 1.05rem; }
+.bridge-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+.bridge-item a { display: grid; gap: 3px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.bridge-item a:hover { border-color: var(--accent); }
+.bridge-item.is-read a { border-left: 4px solid var(--ok); }
+.bridge-meta { font-size: 0.8rem; color: var(--muted); }
+.bridge-summary { color: var(--muted); font-size: 0.94rem; }
+.bridge-tasks { max-width: 760px; margin: 22px auto 0; }
+.bridge-tasks > h2 { margin-bottom: 4px; }
+.bridge-task { margin-top: 16px; }
+.bridge-task > .eyebrow { margin-bottom: 6px; }
+.bridge-task > .btn { margin-top: 8px; }
 .end-actions { justify-content: center; }
 
 /* ---------- Coins and dice ---------- */
@@ -691,4 +719,22 @@ body.is-player .tutor-launcher { bottom: 80px; }
 @media (max-width: 600px) {
   .tutor-panel { width: 100vw; border-left: 0; }
   body.tutor-open { overflow: hidden; }
+}
+
+@media (max-width: 600px) {
+  .requires-hint { margin-left: 0; }
+}
+
+@media (max-width: 600px) {
+  .two-way th, .two-way td { padding: 6px 8px; }
+}
+
+@media (max-width: 480px) {
+  .katex-display > .katex { font-size: 1.08em; }
+}
+
+@media (max-width: 360px) {
+  .card { padding: 16px 12px; }
+  .two-way { font-size: 0.88rem; }
+  .two-way th, .two-way td { padding: 5px 5px; }
 }

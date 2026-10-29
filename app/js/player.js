@@ -85,9 +85,7 @@
       'aria-label': L('Antwort', 'Answer')
     });
     input.addEventListener('input', () => {
-      const r = SL.expr.evaluate(input.value);
-      const plain = /^\s*-?[\d.,]+\s*%?\s*$/.test(input.value);
-      preview.textContent = r.ok && !plain ? '= ' + num(r.value, 6) : '';
+      SL.ui.answerPreview(preview, input.value);
       box.onChange();
     });
     input.addEventListener('keydown', (e) => {
@@ -96,21 +94,23 @@
         box.submit();
       }
     });
+    const keys = SL.ui.mathKeys(input, SL.ui.keysFor(card, [card.body, card.explain, card.hint, card.answerText, card.scaffold && card.scaffold.explain]));
     box.interaction.appendChild(h('div', { class: 'answer-row' }, input,
       card.unit ? h('span', { class: 'answer-unit', html: card.unit }) : null, preview));
+    if (keys) box.interaction.appendChild(keys);
     return {
       canCheck: () => input.value.trim().length > 0,
       describe: () => input.value.trim(),
       check() {
         const r = SL.expr.evaluate(input.value);
         if (!r.ok) return { invalid: true, message: r.error };
-        if (SL.ui.isClose(r.value, card.answer, card.tol)) {
+        if (SL.ui.isCorrect(r.value, card)) {
           input.disabled = true;
+          if (keys) keys.hidden = true;
           return { correct: true, message: '' };
         }
-        for (const m of card.mistakes || []) {
-          if (SL.ui.isClose(r.value, m.value, card.tol)) return { correct: false, message: m.message };
-        }
+        const mistake = SL.ui.closestMistake(r.value, card);
+        if (mistake) return { correct: false, message: mistake.message };
         if (card.percentHint !== false && Math.abs(card.answer) <= 1 && SL.ui.isClose(r.value / 100, card.answer, card.tol)) {
           return { correct: false, message: L('Fast: Gib Wahrscheinlichkeiten als Bruch (1/4), als Dezimalzahl (0,25) oder mit Prozentzeichen (25 %) ein.', 'Almost: enter probabilities as a fraction (1/4), a decimal (0.25) or with a percent sign (25%).') };
         }
@@ -118,6 +118,7 @@
       },
       reveal() {
         input.disabled = true;
+        if (keys) keys.hidden = true;
         return L('Richtig ist: ', 'The answer is: ') + (card.answerText || num(card.answer, 4));
       }
     };
@@ -523,12 +524,20 @@
     }
     const stats = lessonStats(lesson);
     const items = SL.levelItems(loc.level);
-    const nextItem = items[loc.index + 1];
+    const nextItem = items.slice(loc.index + 1).find((it) => !it.optional);
     const streak = SL.store.streak();
     const hasPractice = SL.practiceGenerators(loc.level).length > 0;
+    // After the level's last lesson, the market-making link comes first.
+    const bridge = !nextItem && loc.level.bridge;
 
     let primary;
     if (nextItem) primary = h('a', { class: 'btn btn-primary btn-large', href: nextItem.href }, L('Weiter: ', 'Next: ') + nextItem.title);
+    else if (bridge) primary = h('a', { class: 'btn btn-primary btn-large', href: '#/wozu/' + loc.level.id }, L('Wozu? Der Bezug zum Market Making', 'What for? The link to market making'));
+    const teaser = bridge ? h('div', { class: 'bridge-teaser' },
+      h('p', { class: 'eyebrow' }, L('Level ' + loc.level.n + ' geschafft – und wozu?', 'Level ' + loc.level.n + ' done – and what for?')),
+      h('p', { class: 'bridge-title' }, bridge.title),
+      h('p', { html: bridge.summary })) : null;
+    if (teaser) typeset(teaser);
     else if (hasPractice) primary = h('a', { class: 'btn btn-primary btn-large', href: '#/uebung/' + loc.level.id }, L('Level-Übung starten', 'Start level practice'));
     else primary = h('a', { class: 'btn btn-primary btn-large', href: levelHref(loc.level) }, L('Zum Level-Pfad', 'To the level path'));
 
@@ -542,8 +551,10 @@
         h('div', { class: 'end-stat' }, h('strong', null, String(stats.withHelp)), h('span', null, L('mit Hilfe oder im zweiten Anlauf', 'with help or at a later attempt'))),
         h('div', { class: 'end-stat' }, h('strong', null, String(streak)), h('span', null, streak === 1 ? L('Tag in Folge', 'day in a row') : L('Tage in Folge', 'days in a row')))),
       stats.withHelp ? h('p', { class: 'muted small' }, L('Karten mit Hilfe landen in „Fehler wiederholen“ auf dem Level-Pfad – am besten morgen noch einmal ansehen.', 'Cards that needed help go to “Review mistakes” on the level path – best look at them again tomorrow.')) : null,
+      teaser,
       h('div', { class: 'actions end-actions' },
         primary,
+        bridge && hasPractice ? h('a', { class: 'btn', href: '#/uebung/' + loc.level.id }, L('Level-Übung', 'Level practice')) : null,
         !nextItem && hasPractice ? h('a', { class: 'btn', href: '#/test/' + loc.level.id }, L('Level-Test', 'Level test')) : null,
         h('a', { class: 'btn btn-ghost', href: levelHref(loc.level) }, L('Zum Level-Pfad', 'To the level path')),
         h('a', { class: 'btn btn-ghost', href: cardHref(lesson.id, 0) }, L('Lektion wiederholen', 'Repeat lesson')))));

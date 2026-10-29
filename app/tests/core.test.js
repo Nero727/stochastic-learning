@@ -25,25 +25,49 @@ const SCRIPTS = [
   'lessons/poisson-3-mischen.js',
   'lessons/poisson-4-schaetzen.js',
   'lessons/poisson-5-pruefen.js',
-  'content/wahrscheinlichkeit-1.js',
+  'CONTENT',
   'player.js',
   'levels.js'
 ];
 
+// Every file in js/content/ is a level; new levels are picked up without editing this list.
+const CONTENT = fs.readdirSync(path.join(ROOT, 'content')).filter((f) => f.endsWith('.js')).sort().map((f) => 'content/' + f);
+
 // Loads all scripts into a fresh context whose stored progress selects the language.
+// A content file that fails to load is recorded instead of stopping every other test.
 function loadApp(lang) {
   const stored = JSON.stringify({ version: 1, lang });
   const context = { console, localStorage: { getItem: () => stored, setItem() {} } };
   context.window = context;
   vm.createContext(context);
-  for (const file of SCRIPTS) {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+  const failures = {};
+  for (const entry of SCRIPTS) {
+    for (const file of entry === 'CONTENT' ? CONTENT : [entry]) {
+      const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
+      if (entry !== 'CONTENT') {
+        vm.runInContext(code, context, { filename: file });
+        continue;
+      }
+      try {
+        vm.runInContext(code, context, { filename: file });
+      } catch (err) {
+        failures[file] = err.stack || String(err);
+      }
+    }
   }
+  context.SL.loadFailures = failures;
   return context.SL;
 }
 
 const SL = loadApp('de');
 const EN = loadApp('en');
+
+for (const file of CONTENT) {
+  test(`content file ${file} loads`, () => {
+    assert.ok(!SL.loadFailures[file], 'German: ' + SL.loadFailures[file]);
+    assert.ok(!EN.loadFailures[file], 'English: ' + EN.loadFailures[file]);
+  });
+}
 const S = SL.stats;
 
 function near(actual, expected, tol, label) {
@@ -67,16 +91,49 @@ test('answer parser accepts German decimals, percent and expressions', () => {
     ['-3^2', -9],
     ['3(1+2)', 9],
     ['2pi', 2 * Math.PI],
-    ['1 − 13·exp(−4)', 1 - 13 * Math.exp(-4)]
+    ['1 − 13·exp(−4)', 1 - 13 * Math.exp(-4)],
+    ['13 983 816', 13983816],
+    ['3.628.800', 3628800],
+    ['3,628,800', 3628800],
+    ['1.234,5', 1234.5],
+    ['1,234.5', 1234.5],
+    ['2 · 1 000', 2000],
+    ['1 234,5', 1234.5],
+    ['1.000', 1],
+    ['0,125', 0.125]
   ];
   for (const [input, expected] of cases) {
     const r = SL.expr.evaluate(input);
     assert.ok(r.ok, `${input}: ${r.error}`);
     near(r.value, expected, 1e-12, input);
   }
-  for (const bad of ['', 'abc', '1+', '(2', '1/0', 'exp(']) {
+  for (const bad of ['', 'abc', '1+', '(2', '1/0', 'exp(', '2 3', '1234 567']) {
     assert.equal(SL.expr.evaluate(bad).ok, false, bad);
   }
+});
+
+test('whole-number answers do not accept a neighbouring whole number', () => {
+  const close = SL.ui.isClose;
+  assert.equal(close(119, 120), false);
+  assert.equal(close(119, 120, { abs: 0.01 }), false);
+  assert.equal(close(899, 900, { abs: 0.5 }), false);
+  assert.equal(close(120.3, 120), true);
+  assert.equal(close(0.333, 1 / 3), true);
+  assert.equal(close(3630000, 3628800, { abs: 1200.01, rel: 0 }), true, 'an explicit tolerance still applies');
+  assert.equal(close(237, 240, { rel: 0.02 }), true, 'an explicit relative tolerance still applies');
+});
+
+test('probabilities below 1 do not accept 1, and diagnosed mistakes win over rounding', () => {
+  const close = SL.ui.isClose;
+  assert.equal(close(1, 0.997), false);
+  assert.equal(close(1.005, 0.999), false);
+  assert.equal(close(0.997, 0.997), true);
+  assert.equal(close(0.5, 0.503), true, 'ordinary rounding still passes');
+  const task = { answer: 0.815, mistakes: [{ value: 0.81, message: 'second path missing' }] };
+  assert.equal(SL.ui.isCorrect(0.815, task), true);
+  assert.equal(SL.ui.isCorrect(0.81, task), false);
+  assert.equal(SL.ui.closestMistake(0.81, task).message, 'second path missing');
+  assert.equal(SL.ui.isCorrect(0.816, task), true, 'an input nearer the answer counts');
 });
 
 test('distribution functions', () => {
@@ -162,15 +219,17 @@ function checkTask(task, where) {
     return;
   }
   assert.ok(Number.isFinite(task.answer), `${where}: answer ${task.answer}`);
-  // A learner who rounds the exact result to three significant digits must pass.
-  const rounded = Number(task.answer.toPrecision(3));
-  assert.ok(SL.ui.isClose(rounded, task.answer, task.tol), `${where}: rounded answer ${rounded} rejected (exact ${task.answer})`);
-  // Diagnosed mistakes that differ by more than rounding noise must not be accepted as correct.
-  // (Occasionally a wrong method lands within 1.5 % of the answer; no tolerance can separate that.)
+  // A learner who rounds a non-integer result to three significant digits must pass; counts are exact.
+  if (!Number.isInteger(task.answer)) {
+    const rounded = Number(task.answer.toPrecision(3));
+    assert.ok(SL.ui.isCorrect(rounded, task), `${where}: rounded answer ${rounded} rejected (exact ${task.answer})`);
+  }
+  assert.ok(SL.ui.isCorrect(task.answer, task), `${where}: exact answer rejected`);
+  // A diagnosed mistake is never accepted as correct, however close it lands to the answer,
+  // unless both agree to three significant digits.
   for (const m of task.mistakes || []) {
-    if (Math.abs(m.value - task.answer) > 0.015 * Math.abs(task.answer) + 1e-9) {
-      assert.ok(!SL.ui.isClose(m.value, task.answer, task.tol),
-        `${where}: mistake value ${m.value} would count as correct (${task.answer})`);
+    if (Number(m.value.toPrecision(3)) !== Number(task.answer.toPrecision(3))) {
+      assert.ok(!SL.ui.isCorrect(m.value, task), `${where}: mistake value ${m.value} would count as correct (${task.answer})`);
     }
   }
 }
@@ -255,25 +314,52 @@ function checkCard(card, where) {
   if (card.type === 'sim') assert.equal(typeof card.widget, 'function', where + ': sim needs a widget');
 }
 
-test('every card of the card lessons is well-formed', () => {
-  for (const id of Object.keys(SL.cardLessons)) {
+// Each lesson and level gets its own tests, so authors can filter by lesson or level id.
+for (const id of Object.keys(SL.cardLessons)) {
+  test(`cards of ${id} are well-formed`, () => {
     const lesson = SL.cardLessons[id];
+    assert.ok(typeof lesson.title === 'string' && lesson.minutes > 0, id + ': title and minutes');
     assert.ok(lesson.cards.length >= 8 && lesson.cards.length <= 14, id + ': ' + lesson.cards.length + ' cards');
     lesson.cards.forEach((card, i) => checkCard(card, id + ' card ' + (i + 1)));
     assert.ok(lesson.cards.some((c) => c.noHelp), id + ': ends with tasks without help');
     const graded = lesson.cards.filter((c) => ['choice', 'number', 'select'].includes(c.type)).length;
     assert.ok(graded >= lesson.cards.length / 2, id + ': mostly interactive cards');
-  }
-});
-
-test('practice tasks of Wahrscheinlichkeit level 1 cover three difficulties and are well-formed', () => {
-  const gens = SL.practiceGenerators(SL.levelOf('wahrscheinlichkeit', 1));
-  for (const d of [1, 2, 3]) assert.ok(gens.some((g) => g.difficulty === d), 'difficulty ' + d);
-  gens.forEach((g, gi) => {
-    for (let seed = 1; seed <= 300; seed += 1) checkTask(g.gen(SL.random.createRng(seed)), 'practice ' + gi + ' seed ' + seed);
   });
-  // Legacy levels reuse their lessons' calculation tasks.
-  assert.ok(SL.practiceGenerators(SL.levelOf('prozesse', 3)).length >= 15);
+}
+
+const cardLevels = (app) => app.areas.reduce((all, a) => all.concat(a.levels), []).filter((l) => l.lessons.length);
+
+for (const level of cardLevels(SL)) {
+  test(`level ${level.id}: lessons and practice tasks`, () => {
+    assert.ok(level.lessons.length >= 5, level.id + ': at least five lessons, has ' + level.lessons.length);
+    for (const d of [1, 2, 3]) {
+      assert.ok(level.practice.filter((g) => g.difficulty === d).length >= 3, level.id + ': at least three practice generators of difficulty ' + d);
+    }
+    level.practice.forEach((g, gi) => {
+      for (let seed = 1; seed <= 200; seed += 1) checkTask(g.gen(SL.random.createRng(seed)), level.id + ' practice ' + gi + ' seed ' + seed);
+    });
+  });
+}
+
+const BRIDGE_FIELDS = ['title', 'summary', 'situation', 'contributes', 'later'];
+
+for (const level of cardLevels(SL)) {
+  test(`level ${level.id}: market-making link`, () => {
+    const b = level.bridge;
+    assert.ok(b, level.id + ': SL.registerBridge missing');
+    for (const f of BRIDGE_FIELDS) assert.ok(typeof b[f] === 'string' && b[f].trim().length > 0, level.id + ': bridge ' + f);
+    assert.ok(!/[<\\]/.test(b.title), level.id + ': bridge title is plain text');
+    assert.ok(!/undefined|NaN/.test(BRIDGE_FIELDS.map((f) => b[f]).join(' ')), level.id + ': bridge text');
+    assert.ok(Array.isArray(b.tasks) && b.tasks.length >= 2 && b.tasks.length <= 3, level.id + ': bridge needs 2–3 market-making tasks');
+    b.tasks.forEach((gen, gi) => {
+      for (let seed = 1; seed <= 200; seed += 1) checkTask(gen(SL.random.createRng(seed)), level.id + ' bridge task ' + gi + ' seed ' + seed);
+    });
+  });
+}
+
+test('levels with only five-phase lessons reuse their calculation tasks for practice', () => {
+  const p3 = SL.levelOf('prozesse', 3);
+  if (!p3.lessons.length) assert.ok(SL.practiceGenerators(p3).length >= 15);
 });
 
 test('levels and lessons unlock in order; a passed test completes a level', () => {
@@ -290,21 +376,34 @@ test('levels and lessons unlock in order; a passed test completes a level', () =
 
   const p1 = SL.levelOf('prozesse', 1);
   const p2 = SL.levelOf('prozesse', 2);
-  const p4 = SL.levelOf('prozesse', 4);
   assert.equal(SL.levelUnlocked(p2), false);
   SL.store.level(p1.id).testPassed = true;
   assert.equal(SL.levelComplete(p1), true);
   assert.equal(SL.levelUnlocked(p2), true);
-  assert.equal(SL.levelBuilt(p4), false);
   SL.store.resetAll();
 });
 
-test('a fresh learner starts with the first card lesson of Wahrscheinlichkeit', () => {
+test('five-phase lessons become optional deep dives once a level has card lessons', () => {
   SL.store.resetAll();
-  const next = SL.nextUp();
-  assert.equal(next.href, '#/l/w1-zufall');
-  SL.store.cardLesson('w1-zufall').completed = true;
-  assert.equal(SL.nextUp().href, '#/l/w1-ereignisse');
+  const mixed = cardLevels(SL).find((l) => l.legacy.length);
+  if (mixed) {
+    const items = SL.levelItems(mixed);
+    assert.ok(items.filter((it) => it.kind === 'legacy').every((it) => it.optional), mixed.id + ': legacy items optional');
+    mixed.lessons.forEach((id) => { SL.store.cardLesson(id).completed = true; });
+    assert.equal(SL.levelComplete(mixed), true, mixed.id + ': complete without the deep dive');
+  }
+  SL.store.resetAll();
+});
+
+test('a fresh learner starts with the first lesson of the eight-week plan', () => {
+  SL.store.resetAll();
+  const first = SL.studyOrder().find((l) => SL.levelBuilt(l));
+  const items = SL.requiredItems(first);
+  assert.equal(SL.nextUp().href, items[0].href);
+  if (items[0].kind === 'cards' && items.length > 1) {
+    SL.store.cardLesson(items[0].id).completed = true;
+    assert.equal(SL.nextUp().href, items[1].href);
+  }
   SL.store.resetAll();
 });
 
@@ -416,15 +515,29 @@ for (const id of Object.keys(EN.cardLessons)) {
   });
 }
 
-test('English practice tasks of Wahrscheinlichkeit level 1', () => {
-  EN.practiceGenerators(EN.levelOf('wahrscheinlichkeit', 1)).forEach((g, gi) => {
-    for (let seed = 1; seed <= 60; seed += 1) {
-      const task = g.gen(EN.random.createRng(seed));
-      checkTask(task, 'EN practice ' + gi + ' seed ' + seed);
-      assertEnglish(taskTexts(task), 'EN practice ' + gi + ' seed ' + seed);
-    }
+for (const level of cardLevels(EN)) {
+  test(`English market-making link of ${level.id}`, () => {
+    if (!level.bridge) return;
+    assertEnglish(BRIDGE_FIELDS.map((f) => level.bridge[f]), 'EN ' + level.id + ' bridge');
+    (level.bridge.tasks || []).forEach((gen, gi) => {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const task = gen(EN.random.createRng(seed));
+        checkTask(task, 'EN ' + level.id + ' bridge task ' + gi + ' seed ' + seed);
+        assertEnglish(taskTexts(task), 'EN ' + level.id + ' bridge task ' + gi + ' seed ' + seed);
+      }
+    });
   });
-});
+
+  test(`English practice tasks of ${level.id}`, () => {
+    level.practice.forEach((g, gi) => {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const task = g.gen(EN.random.createRng(seed));
+        checkTask(task, 'EN ' + level.id + ' practice ' + gi + ' seed ' + seed);
+        assertEnglish(taskTexts(task), 'EN ' + level.id + ' practice ' + gi + ' seed ' + seed);
+      }
+    });
+  });
+}
 
 for (const id of Object.keys(EN.lessons)) {
   test(`English texts of ${id}`, () => {
@@ -678,4 +791,52 @@ test('tutor helper: malformed requests get an error and the helper keeps running
   } finally {
     server.close();
   }
+});
+
+test('tutor: practice and market-making tasks of every level keep their solution back until solved', () => {
+  for (const level of cardLevels(SL)) {
+    const gens = level.practice.map((g) => g.gen).concat(level.bridge ? level.bridge.tasks : []);
+    gens.forEach((gen, k) => {
+      const task = gen(SL.random.createRng(5));
+      const mode = k < level.practice.length ? 'practice' : 'mm';
+      const text = T.describe(T.taskContext(task, {}, { mode, where: level.id }));
+      const prompt = T.plain(task.prompt);
+      for (const secret of [task.solution].concat(task.hints || []).map(T.plain).filter((s) => s.length > 12 && !prompt.includes(s))) {
+        assert.ok(!text.includes(secret), level.id + ' task ' + k + ' leaks: ' + secret.slice(0, 60));
+      }
+      assert.ok(!/undefined|NaN/.test(text), level.id + ' task ' + k);
+    });
+  }
+});
+
+test('tutor: a "What for?" page is open for discussion, its tasks are locked until solved', () => {
+  const level = SL.levelOf('werkzeuge', 4);
+  const b = level.bridge;
+  const page = Object.assign(T.phaseContext({ where: 'here', phase: 'What for? ' + b.title, lead: b.summary, shown: [b.situation, b.contributes, b.later].join('\n') }), { mode: 'bridge', unlocked: true });
+  const req = T.buildRequest(page, [], 'Was heißt Inventarrisiko?');
+  assert.ok(req.prompt.includes('Discussion unlocked') && req.prompt.includes('market making'));
+  assert.ok(req.prompt.includes(T.plain(b.summary)));
+  assert.equal(T.countsAsHelp(page), false);
+  const task = T.taskContext(b.tasks[0](SL.random.createRng(1)), {}, { mode: 'mm', where: 'here', scenario: b.situation });
+  assert.ok(T.buildRequest(task, [], 'Tipp?').prompt.includes('Discussion locked'));
+  assert.ok(T.describe(task).includes('market-making task'));
+});
+
+test('answer boxes: the preview writes the input as a formula, and only the needed keys appear', () => {
+  const T = String.raw;
+  assert.equal(SL.expr.toTex('5*3^5'), T`5 \cdot {3}^{5}`);
+  assert.equal(SL.expr.toTex('11/36'), T`\frac{11}{36}`);
+  assert.equal(SL.expr.toTex('1-exp(-1,5)'), T`1 - e^{-1{,}5}`);
+  assert.equal(SL.expr.toTex('√(25)/10'), T`\frac{\sqrt{25}}{10}`);
+  assert.equal(SL.expr.toTex('5*3^'), null, 'incomplete input gives no preview');
+  assert.equal(SL.expr.toTex('<b>'), null, 'unknown characters give no preview');
+  const keys = (texts, extra) => JSON.parse(JSON.stringify(SL.ui.keysFor(Object.assign({ answer: 1 }, extra), texts)));
+  const growth = keys([T`\(5 \cdot 3^5 = 1215\)`]);
+  assert.ok(growth.includes('pow') && growth.includes('times') && !growth.includes('sqrt') && !growth.includes('ln'));
+  assert.ok(keys([T`\(\tfrac{11}{36}\)`]).includes('frac'));
+  assert.ok(keys([T`\(e^{-2}\)`]).includes('exp') && !keys([T`\(e^{-2}\)`]).includes('pow'));
+  assert.deepEqual(keys(['Drei Schritte hoch, einer runter: 2.']), [], 'a plain count needs no keys');
+  assert.deepEqual(keys(['−2'], { answer: -2 }), ['minus'], 'negative answers get the minus key');
+  assert.deepEqual(keys([T`\(x^2\)`], { keys: false }), []);
+  assert.deepEqual(keys([], { keys: ['sqrt'] }), ['sqrt']);
 });

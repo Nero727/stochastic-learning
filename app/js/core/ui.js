@@ -40,15 +40,18 @@
 
   const locale = () => (SL.lang === 'en' ? 'en-US' : 'de-DE');
 
+  // Negative numbers get a typographic minus sign (−0,39 rather than -0,39).
+  const minus = (s) => s.replace(/^-/, '−');
+
   function num(x, digits) {
     if (!Number.isFinite(x)) return '–';
     const d = digits === undefined ? 3 : digits;
-    return x.toLocaleString(locale(), { maximumFractionDigits: d, minimumFractionDigits: 0 });
+    return minus(x.toLocaleString(locale(), { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   }
 
   function fixed(x, digits) {
     if (!Number.isFinite(x)) return '–';
-    return x.toLocaleString(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    return minus(x.toLocaleString(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }));
   }
 
   function pct(x, digits) {
@@ -200,9 +203,116 @@
   // Accepts answers rounded to three significant digits, but not typical slips that land a few percent off.
   const DEFAULT_TOL = { rel: 0.01, abs: 0.0001 };
 
+  // Unless the task sets its own relative tolerance, a whole-number answer never accepts a
+  // neighbouring whole number (119 for 5! = 120), and an answer strictly between 0 and 1
+  // never accepts 0 or 1 (0,997 is "almost all", not "all").
   function isClose(given, expected, tol) {
     const t = Object.assign({}, DEFAULT_TOL, tol);
-    return Math.abs(given - expected) <= Math.max(t.abs, t.rel * Math.abs(expected));
+    let margin = Math.max(t.abs, t.rel * Math.abs(expected));
+    if (!(tol && tol.rel !== undefined)) {
+      if (Number.isInteger(expected)) margin = Math.min(margin, 0.5);
+      else if (expected > 0 && expected < 1) margin = Math.min(margin, expected / 2, (1 - expected) / 2);
+    }
+    return Math.abs(given - expected) <= margin;
+  }
+
+  // Correct means close to the answer and not closer to a diagnosed wrong result:
+  // a wrong method can land within rounding distance of the answer (0,81 for 0,815).
+  // A mistake that agrees with the answer to three significant digits cannot be told apart and is ignored.
+  const sameRounded = (a, b) => Number(a.toPrecision(3)) === Number(b.toPrecision(3));
+  function isCorrect(given, item) {
+    if (!isClose(given, item.answer, item.tol)) return false;
+    const gap = Math.abs(given - item.answer);
+    return !(item.mistakes || []).some((m) => !sameRounded(m.value, item.answer) && Math.abs(given - m.value) < gap);
+  }
+
+  // ---------- Answer box helpers: maths keys and the formula preview ----------
+
+  // [label, inserted before the caret, inserted after it, German name, English name]
+  const MATH_KEYS = {
+    pow: ['xʸ', '^', '', 'hoch', 'to the power of'],
+    square: ['x²', '^2', '', 'zum Quadrat', 'squared'],
+    frac: ['a/b', '/', '', 'Bruchstrich', 'fraction bar'],
+    sqrt: ['√', '√(', ')', 'Wurzel', 'square root'],
+    exp: ['eˣ', 'e^(', ')', 'e hoch', 'e to the power of'],
+    ln: ['ln', 'ln(', ')', 'natürlicher Logarithmus', 'natural logarithm'],
+    pi: ['π', 'π', '', 'Pi', 'pi'],
+    times: ['·', '·', '', 'mal', 'times'],
+    open: ['(', '(', '', 'Klammer auf', 'opening bracket'],
+    close: [')', ')', '', 'Klammer zu', 'closing bracket'],
+    minus: ['−', '−', '', 'minus', 'minus']
+  };
+
+  // The keys a task needs, read off its texts (worked solution, hints, explanation); `keys` on the task overrides.
+  function keysFor(item, texts) {
+    if (Array.isArray(item.keys)) return item.keys;
+    if (item.keys === false) return [];
+    const t = texts.filter(Boolean).join(' ');
+    const keys = [];
+    if (/(^|[^e])\^|[²³]/.test(t)) keys.push('pow', 'square');
+    if (/\\[dt]?frac\b|\d\s*\/\s*\d/.test(t)) keys.push('frac');
+    if (/\\sqrt|√/.test(t)) keys.push('sqrt');
+    if (/e\^|\\exp\b|\bexp\s*\(/.test(t)) keys.push('exp');
+    if (/\\ln\b|\\log\b|\bln\s*\(/.test(t)) keys.push('ln');
+    if (/\\pi\b|π/.test(t)) keys.push('pi');
+    if (keys.length) keys.push('times', 'open', 'close');
+    if (keys.length || item.answer < 0) keys.push('minus');
+    return keys;
+  }
+
+  function insertInto(input, before, after) {
+    if (input.disabled) return;
+    const start = input.selectionStart == null ? input.value.length : input.selectionStart;
+    const end = input.selectionEnd == null ? start : input.selectionEnd;
+    const selected = input.value.slice(start, end);
+    input.value = input.value.slice(0, start) + before + selected + after + input.value.slice(end);
+    const caret = start + before.length + selected.length;
+    input.focus();
+    input.setSelectionRange(caret, caret);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // A row of buttons under an answer box; phones' number pads have no ^, brackets or minus.
+  function mathKeys(input, keys) {
+    if (!keys.length) return null;
+    return h('div', { class: 'math-keys', role: 'group', 'aria-label': SL.L('Rechenzeichen einfügen', 'Insert maths symbols') },
+      keys.map((k) => {
+        const [label, before, after, de, en] = MATH_KEYS[k];
+        return h('button', {
+          type: 'button',
+          class: 'math-key',
+          title: SL.L(de, en),
+          'aria-label': SL.L(de, en),
+          onMousedown: (e) => e.preventDefault(),
+          onClick: () => insertInto(input, before, after)
+        }, label);
+      }));
+  }
+
+  // The typed answer as a formula with its value ("5*3^5" → 5 · 3⁵ = 1215); nothing for a plain number.
+  function answerPreview(preview, source) {
+    const r = SL.expr.evaluate(source);
+    if (!r.ok || /^\s*-?[\d.,\s]+%?\s*$/.test(source)) {
+      preview.textContent = '';
+      return;
+    }
+    const formula = SL.expr.toTex(source);
+    if (formula) {
+      preview.innerHTML = '\\(' + formula + ' = ' + tex(r.value, 6) + '\\)';
+      typeset(preview);
+    } else {
+      preview.textContent = '= ' + num(r.value, 6);
+    }
+  }
+
+  // The diagnosed mistake an input matches, the nearest one if several do.
+  function closestMistake(given, item) {
+    let best = null;
+    for (const m of item.mistakes || []) {
+      if (Math.abs(m.value - item.answer) <= 1e-9 || !isClose(given, m.value, item.tol)) continue;
+      if (!best || Math.abs(given - m.value) < Math.abs(given - best.value)) best = m;
+    }
+    return best;
   }
 
   let taskSeq = 0;
@@ -263,20 +373,18 @@
         inputmode: 'decimal',
         autocomplete: 'off',
         spellcheck: 'false',
-        placeholder: task.placeholder || SL.L('z. B. 0,05 · 5 % · 1-exp(-3)', 'e.g. 0.05 · 5% · 1-exp(-3)'),
+        placeholder: task.placeholder || SL.L('z. B. 0,05; 5 %; 1-exp(-3)', 'e.g. 0.05; 5%; 1-exp(-3)'),
         'aria-label': SL.L('Antwort', 'Answer'),
-        onInput: () => {
-          const r = SL.expr.evaluate(input.value);
-          const plain = /^\s*-?[\d.,]+\s*$/.test(input.value);
-          preview.textContent = r.ok && !plain ? '= ' + num(r.value, 6) : '';
-        },
+        onInput: () => answerPreview(preview, input.value),
         onKeydown: (e) => { if (e.key === 'Enter') check(); }
       });
       if (saved.input) input.value = saved.input;
-      inputRow = h('div', { class: 'answer-row' }, input,
-        task.unit ? h('span', { class: 'answer-unit', html: task.unit }) : null,
-        h('button', { type: 'button', class: 'btn btn-primary', onClick: () => check() }, SL.L('Prüfen', 'Check')),
-        preview);
+      inputRow = h('div', null,
+        h('div', { class: 'answer-row' }, input,
+          task.unit ? h('span', { class: 'answer-unit', html: task.unit }) : null,
+          h('button', { type: 'button', class: 'btn btn-primary', onClick: () => check() }, SL.L('Prüfen', 'Check')),
+          preview),
+        mathKeys(input, keysFor(task, [task.prompt, task.solution].concat(task.hints || []))));
       readValue = () => {
         const r = SL.expr.evaluate(input.value);
         return r.ok ? { ok: true, raw: input.value, value: r.value } : r;
@@ -343,7 +451,7 @@
       attempts += 1;
       const correct = task.type === 'choice'
         ? r.value === task.answer
-        : isClose(r.value, task.answer, task.tol);
+        : isCorrect(r.value, task);
       const message = correct
         ? (attempts === 1 ? SL.L('Richtig – beim ersten Versuch.', 'Correct – at the first attempt.') : SL.L('Richtig.', 'Correct.'))
         : diagnose(r.value);
@@ -362,9 +470,8 @@
         const opt = task.options.find((x) => x.value === value);
         return (opt && opt.why) || SL.L('Noch nicht richtig. Versuche es noch einmal.', 'Not quite. Try again.');
       }
-      for (const m of task.mistakes || []) {
-        if (isClose(value, m.value, task.tol)) return SL.L('Noch nicht richtig. ', 'Not quite. ') + m.message;
-      }
+      const mistake = closestMistake(value, task);
+      if (mistake) return SL.L('Noch nicht richtig. ', 'Not quite. ') + mistake.message;
       if (task.percentHint !== false && Math.abs(task.answer) <= 1 && isClose(value / 100, task.answer, task.tol)) {
         return SL.L('Fast: Gib Wahrscheinlichkeiten als Dezimalzahl (z. B. 0,43) oder mit Prozentzeichen (43 %) ein.', 'Almost: enter probabilities as a decimal (e.g. 0.43) or with a percent sign (43%).');
       }
@@ -421,6 +528,11 @@
     statTable,
     copyButton,
     isClose,
+    isCorrect,
+    closestMistake,
+    keysFor,
+    mathKeys,
+    answerPreview,
     taskCard
   };
 })(window.SL = window.SL || {});

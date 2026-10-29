@@ -7,17 +7,22 @@ intuition before formulas.
 
 ## Structure of the course
 
-Three areas with eight levels each. A level has five to six lessons; a lesson
-is a sequence of 10–13 short **cards**.
+Three areas with eight levels each, all complete: 123 lessons with 1,446
+cards (1,198 of them graded) and 310 generators for practice and test tasks.
+A level has five or six lessons; a lesson is a sequence of about a dozen
+short **cards**.
 
-| Area | Levels | Status |
+| Area | Levels | Lessons · cards |
 |---|---|---|
-| Mathematische Werkzeuge | Exponential function, logarithms, sums, derivatives, integrals, combinatorics, vectors and matrices | planned |
-| Wahrscheinlichkeit | Events → conditioning → Bayes → random variables → variance → continuous distributions → several variables → limit theorems | **Level 1 complete** (5 lessons, 57 cards); levels 2–8 planned |
-| Stochastische Prozesse | Poisson ×3 → Markov chains ×2 → random walks and martingales → Brownian motion → SDEs | Levels 1–3: the five original Poisson lessons (five-phase format); levels 4–8 planned |
+| Mathematische Werkzeuge | Functions and the exponential → logarithms → sums and series → derivatives → integrals → combinatorics → vectors and matrices → matrices in action | 40 · 476 |
+| Wahrscheinlichkeit | Chance and events → conditioning → Bayes → random variables → variance and discrete distributions → continuous distributions → several random variables → limit theorems and the bootstrap | 43 · 500 |
+| Stochastische Prozesse | Poisson: counting → waiting times → merging, estimating, testing → Markov chains: transitions → long-run behaviour → random walks and martingales → Brownian motion → SDEs and simulation | 40 · 470 |
 
-Every level maps to a week of the eight-week plan; the home page shows the
-mapping. Planned levels list their lessons on the area page.
+Every level maps to a week of the eight-week plan, and the home page suggests
+the next lesson in that order: the toolkit of week 1 comes first. Levels that
+build on another area show *Empfohlen vorher* (*Recommended first*) with
+links. The five original Poisson lessons (five-phase format) remain in
+Prozesse 1–3 as optional deep dives.
 
 **Inside a lesson** each card carries one idea and one interaction: a
 prediction (every answer counts), a multiple-choice question, a number or
@@ -39,6 +44,11 @@ cards marked *Ohne Hilfe* (no hints; the solution only after two attempts).
   level it works as a placement test that skips the level.
 - Progress distinguishes "independently at the first attempt" from "with help
   or at a second attempt"; a daily streak counts consecutive learning days.
+- *Wozu?* (*What for?*): every level ends with a short link to market making –
+  a situation from a market maker's day, what the level adds, and where it
+  comes back. It opens after the level's last lesson, sits on the level path
+  and is collected at `#/wozu` as one common thread up to Avellaneda–Stoikov
+  (story line in [docs/MARKET_MAKING.md](../docs/MARKET_MAKING.md)).
 
 ## Running it
 
@@ -74,6 +84,8 @@ solution; from then on it explains openly.
 - A tutor reply before the question is solved counts like a hint: the card
   goes to *Fehler wiederholen*, and in level practice the task counts as
   solved but does not raise the stage.
+- On a *Wozu?* page the tutor discusses the text openly; once you work on one
+  of its market-making tasks, that task is in focus and the usual rules apply.
 
 The tutor needs the local helper, which answers through the Claude Code or
 Codex command-line tool, so replies come out of your Claude or ChatGPT plan
@@ -129,10 +141,11 @@ app/
   js/course.js                   areas, levels, planned lessons, card-lesson registry, unlock rules
   js/widgets.js                  coin flipper, dice grid, Venn diagram, tables, repeated trials
   js/player.js                   card player, lesson end screen, review of missed cards
-  js/levels.js                   area page with level path, level practice, level test
+  js/levels.js                   area page with level path, level practice, level test, market-making links
   js/app.js                      router, home page, views of the five-phase lessons
-  js/content/wahrscheinlichkeit-1.js   Wahrscheinlichkeit level 1: lessons and practice tasks
-  js/lessons/poisson-*.js        the five original Poisson lessons (five-phase format)
+  js/content/<area>-<n>.js       one file per level (werkzeuge-, wahrscheinlichkeit-, prozesse-1…8):
+                                 card lessons, their widgets, the practice tasks and the market-making link
+  js/lessons/poisson-*.js        the five original Poisson lessons (five-phase format, optional deep dives)
   tests/core.test.js             Node tests for maths, content, course logic and the tutor
 ../helper/tutor-helper.js        local tutor helper: serves the project, forwards questions to Claude Code or Codex
 ../start-tutor.cmd               starts the helper and opens the app
@@ -169,14 +182,22 @@ fields (TeX inside `\( \)` and `\[ \]`):
 Any question card may add `hint`, `scaffold: { body, options, answer, explain }`
 (shown after the first wrong answer) or `noHelp: true`. Practice and test
 tasks for a level are registered with
-`SL.registerPractice(area, level, [{ difficulty: 1 | 2 | 3, gen: rng => task }])`,
+`SL.registerPractice(area, level, [{ difficulty: 1 | 2 | 3, gen: rng => task }])`
+and its market-making link with
+`SL.registerBridge(area, level, { title, summary, situation, contributes, later })`,
 where a task is `{ prompt, answer, tol?, hints, solution, mistakes? }` or a
 choice task with `type: 'choice'` and `options`. Numeric answers within 1 %
-(or 0.0001 absolute) count as correct.
+(or 0.0001 absolute) count as correct. Unless the task sets its own `rel`, a
+whole-number answer never accepts a neighbouring whole number, and an answer
+strictly between 0 and 1 never accepts 0 or 1. An input closer to a diagnosed
+mistake than to the answer counts as that mistake (`SL.ui.isCorrect`). Typed answers
+may use thousands separators (`13 983 816`, `3.628.800`, `1.234,5`).
 
-To add content: put a file into `js/content/`, add its `<script>` tag to
-`index.html` before `js/player.js`, and list it in `SCRIPTS` in
-`tests/core.test.js`.
+To add a level: write `js/content/<area>-<n>.js` following
+[docs/AUTHORING.md](../docs/AUTHORING.md) and [docs/SYLLABUS.md](../docs/SYLLABUS.md),
+then run `node scripts/sync_content_scripts.js` from the project root to add
+its `<script>` tag to `index.html`. The tests pick up new content files
+automatically.
 
 ## Tests
 
