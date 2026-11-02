@@ -61,6 +61,12 @@
   }
   const tableWidget = (M, labels, o) => (el) => el.appendChild(h('div', { html: matTable(M, labels, o) }));
 
+  // Fixed values for a `given` box: a lead sentence and a small table whose rows start with a header cell.
+  const givenTable = (lead, head, rows) => lead +
+    '<div class="table-scroll"><table class="stat-table"><thead><tr>' + head.map((x) => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table></div>';
+
   // ---------- Shared models ----------
 
   const THIN = L('dünn', 'thin');
@@ -200,6 +206,7 @@
       },
       {
         type: 'number',
+        given: L('Inventar in den Aktien A, B und C, in dieser Reihenfolge, gemessen in Lots.', 'Inventory in the shares A, B and C, in this order, measured in lots.'),
         body: L(T`<p>Um das Risiko zu senken, halbierst du jede Position: \(\tfrac12 \cdot ${vec(EVENING)}\). Wie groß ist danach deine Position in C?</p>`,
           T`<p>To reduce risk, you halve every position: \(\tfrac12 \cdot ${vec(EVENING)}\). What is your position in C afterwards?</p>`),
         answer: HALF[2],
@@ -322,6 +329,13 @@
   const Q2_P = [0.3, 0.7];
   const Q2_NEXT = vecMat(Q2_P, Q2);
   const BOOK_NEXT = vecMat(BOOK_P, BOOK);
+  // Share "calm" after n minutes from the three starts of the stepper (surely calm, 50 : 50, surely hectic).
+  const calmAfter = (p, n) => (n === 0 ? p[0] : calmAfter(vecMat(p, P), n - 1));
+  const SETTLE_TABLE = givenTable(
+    L(T`Berechneter Anteil ruhiger Märkte nach \(n\) Minuten, gerundet; der Anteil hektischer Märkte ergänzt jeweils auf 1:`,
+      T`Computed share of calm markets after \(n\) minutes, rounded; the share of hectic markets always makes up the rest to 1:`),
+    [T`\(n\)`, L('Start ruhig', 'Start calm'), L('Start 50 : 50', 'Start 50 : 50'), L('Start hektisch', 'Start hectic')],
+    [1, 4, 8].map((n) => [String(n)].concat([[1, 0], [0.5, 0.5], [0, 1]].map((p) => num(calmAfter(p, n), 4)))));
 
   // Each click computes p -> pP for the calm/hectic market; lines show both components over the minutes.
   function marketStepper(el, api) {
@@ -408,6 +422,7 @@
       },
       {
         type: 'number',
+        given: L('Nach einer ruhigen Minute folgt mit Wahrscheinlichkeit 10 % eine hektische Minute.', 'After a calm minute, a hectic minute follows with probability 10%.'),
         body: L('<p>Stell dir 1000 solche Märkte vor: 500 sind gerade ruhig, 500 hektisch. Wie viele der 500 <strong>ruhigen</strong> Märkte sind eine Minute später im Mittel hektisch?</p>',
           '<p>Imagine 1000 such markets: 500 are calm right now and 500 hectic. On average, how many of the 500 <strong>calm</strong> markets are hectic one minute later?</p>'),
         answer: 50,
@@ -422,6 +437,8 @@
       },
       {
         type: 'number',
+        given: L('Von den ruhigen Märkten werden im Mittel 50 hektisch. Von den derzeit 500 hektischen Märkten bleiben 60 % hektisch.',
+          'On average, 50 of the calm markets turn hectic. Of the 500 markets that are hectic right now, 60% stay hectic.'),
         body: L('<p>Wie viele der 1000 Märkte sind eine Minute später im Mittel <strong>insgesamt</strong> hektisch?</p>', '<p>On average, how many of the 1000 markets are hectic <strong>in total</strong> one minute later?</p>'),
         answer: 350,
         tol: { abs: 0.01 },
@@ -507,6 +524,7 @@
       },
       {
         type: 'choice',
+        given: SETTLE_TABLE,
         body: L('<p>Was hast du beobachtet?</p>', '<p>What did you observe?</p>'),
         options: [
           { value: 'settle', label: L(T`Die Verteilung pendelt sich bei etwa \(${vec(P_FIX)}\) ein – egal, wo sie startet`, T`The distribution settles at about \(${vec(P_FIX)}\) – wherever it starts`) },
@@ -639,6 +657,7 @@
       },
       {
         type: 'number',
+        given: L('Jetzt ist der Markt sicher ruhig; Komponenten in der Reihenfolge (ruhig; hektisch).', 'Right now the market is certainly calm; components in the order (calm, hectic).'),
         body: L(T`<p>Nach einer Minute ist die Verteilung \(${vec(P[0])}\) – genau die Zeile „ruhig“ von \(P\). Wie wahrscheinlich ist der Markt nach <strong>zwei</strong> Minuten hektisch?</p>`,
           T`<p>After one minute the distribution is \(${vec(P[0])}\) – exactly the row “calm” of \(P\). How likely is the market to be hectic after <strong>two</strong> minutes?</p>`),
         widget: tableWidget(P, MARKET),
@@ -765,6 +784,8 @@
       },
       {
         type: 'number',
+        given: L(T`Zustände in der Reihenfolge ruhig, hektisch: für die Komponenten von \(p\) ebenso wie für Zeilen und Spalten von \(P^2\).`,
+          T`States in the order calm, hectic: for the components of \(p\) as well as for the rows and columns of \(P^2\).`),
         body: L(T`<p>Zwei Minuten auf einmal: Der Markt startet mit \(p = ${vec([0.5, 0.5])}\). Wie wahrscheinlich ist er nach zwei Minuten hektisch? Nutze \(P^2 = ${mat(P2)}\).</p>`,
           T`<p>Two minutes at once: the market starts with \(p = ${vec([0.5, 0.5])}\). How likely is it to be hectic after two minutes? Use \(P^2 = ${mat(P2)}\).</p>`),
         answer: HALF2[1],
@@ -1009,6 +1030,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Zustandsreihenfolge: dünn, normal, tief; Zeile = jetzt, Spalte = nächste Minute: \(P = ${mat(BOOK)}\). Die Tabelle zeigt die beobachteten Übergangsanteile nach „dünn“.`,
+          T`State order: thin, normal, deep; row = now, column = next minute: \(P = ${mat(BOOK)}\). The table shows the observed shares of the transitions after “thin”.`),
         body: L('<p>Wie passen die Anteile in der Tabelle zur Matrix?</p>', '<p>How do the shares in the table relate to the matrix?</p>'),
         options: [
           { value: 'row', label: L(T`Sie liegen nahe bei der Zeile „dünn“: \(${vec(BOOK[0])}\)`, T`They are close to the row “thin”: \(${vec(BOOK[0])}\)`) },
@@ -1130,6 +1154,7 @@
       },
       {
         type: 'choice',
+        given: L('Ein Market Maker hat heute 100 Orders ausgeführt, darunter 20 Käufe mehr als Verkäufe.', 'Today a market maker executed 100 orders, with 20 more buys than sells.'),
         body: L(T`<p>Nenne die Anzahl der Käufe \(x\) und die der Verkäufe \(y\). Welche zwei Gleichungen beschreiben die Situation?</p>`,
           T`<p>Call the number of buys \(x\) and the number of sells \(y\). Which two equations describe the situation?</p>`),
         options: [

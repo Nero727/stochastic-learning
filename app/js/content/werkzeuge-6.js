@@ -678,6 +678,8 @@
       },
       {
         type: 'choice',
+        given: L('Vier Läufer laufen ein Rennen, niemand kommt gleichzeitig an; gezählt werden die möglichen Zieleinläufe (Reihenfolgen von Platz 1 bis 4).',
+          'Four runners run a race and nobody finishes at the same time; we count the possible finishing orders (from 1st to 4th place).'),
         body: L('<p>Nach Platz 1 bleiben immer 3 Läufer übrig – aber <em>welche</em> drei, hängt davon ab, wer gewonnen hat. Darf man trotzdem einfach mit 3 multiplizieren?</p>',
           '<p>After 1st place there are always 3 runners left – but <em>which</em> three depends on who won. May you still simply multiply by 3?</p>'),
         options: [
@@ -706,6 +708,7 @@
       },
       {
         type: 'number',
+        given: L(T`Für 5 Läufer gibt es \(5! = ${fact(5)}\) Reihenfolgen.`, T`For 5 runners there are \(5! = ${fact(5)}\) orders.`),
         body: L(T`<p>Ein sechster Läufer kommt dazu. Er kann an jeder der 6 Stellen einer Reihenfolge stehen, die übrigen 5 ordnen sich wie zuvor. Also ist \(6! = 6 \cdot 5!\). Wie groß ist \(6!\)?</p>`,
           T`<p>A sixth runner joins. This runner can take any of the 6 positions in an order, and the other 5 arrange themselves as before. So \(6! = 6 \cdot 5!\). What is \(6!\)?</p>`),
         answer: 720,
@@ -1065,6 +1068,8 @@
       },
       {
         type: 'number',
+        given: L('In einer Urne liegen 5 Kugeln mit den Nummern 1 bis 5; du ziehst zweimal und notierst die Nummern der Reihe nach.',
+          'An urn holds 5 balls numbered 1 to 5; you draw twice and note the numbers in order.'),
         body: L('<p>Variante B, <strong>ohne Zurücklegen</strong>: Die erste Kugel bleibt draußen. Wie viele Ergebnisse (erste Nummer, zweite Nummer) gibt es jetzt?</p>',
           '<p>Version B, <strong>without replacement</strong>: the first ball stays out. How many outcomes (first number, second number) are there now?</p>'),
         answer: 20,
@@ -1080,6 +1085,8 @@
       },
       {
         type: 'number',
+        given: L(T`In einer Urne liegen 5 Kugeln mit den Nummern 1 bis 5; zieht man zweimal ohne Zurücklegen und notiert die Nummern der Reihe nach (Variante B), gibt es \(5 \cdot 4 = ${falling(5, 2)}\) Ergebnisse.`,
+          T`An urn holds 5 balls numbered 1 to 5; drawing twice without replacement and noting the numbers in order (version B) gives \(5 \cdot 4 = ${falling(5, 2)}\) outcomes.`),
         body: L('<p>Variante C: Du greifst <strong>zwei Kugeln gleichzeitig</strong>. Es gibt keine erste und zweite Kugel, nur ein ungeordnetes Paar, geschrieben mit geschweiften Klammern wie {1, 2}. Wie viele mögliche Paare gibt es?</p>',
           '<p>Version C: you grab <strong>two balls at once</strong>. There is no first and second ball, just an unordered pair, written with curly brackets like {1, 2}. How many possible pairs are there?</p>'),
         answer: 10,
@@ -1136,6 +1143,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Mindestens 300-mal wurden zwei Kugeln aus 1, 2, 3 mit Zurücklegen gezogen; notiert und im Diagramm gezählt wurde nur das ungeordnete Ergebnis: {1, 1}, {2, 2}, {3, 3}, {1, 2}, {1, 3} oder {2, 3}.',
+          'Two balls were drawn from 1, 2, 3 with replacement at least 300 times; only the unordered outcome was noted and counted in the chart: {1, 1}, {2, 2}, {3, 3}, {1, 2}, {1, 3} or {2, 3}.'),
         body: L('<p>Was hast du beobachtet?</p>', '<p>What did you observe?</p>'),
         options: [
           { value: 'mixed', label: L('Ergebnisse wie {1, 2} kommen etwa doppelt so oft wie Ergebnisse wie {1, 1}', 'Outcomes like {1, 2} come up about twice as often as outcomes like {1, 1}') },

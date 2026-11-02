@@ -287,8 +287,9 @@ const CARD_TYPES = ['info', 'choice', 'predict', 'number', 'select', 'estimate',
 
 function checkCard(card, where) {
   assert.ok(CARD_TYPES.includes(card.type), where + ': type ' + card.type);
-  const text = [card.body, card.explain, card.hint, card.title].filter(Boolean).join(' ');
+  const text = [card.given, card.body, card.explain, card.hint, card.title].filter(Boolean).join(' ');
   assert.ok(!/undefined|NaN/.test(text), where + ': text');
+  if (card.given !== undefined) assert.ok(typeof card.given === 'string' && card.given.trim().length > 0, where + ': given must be a non-empty string');
   if (card.type === 'choice' || card.type === 'predict') {
     const values = card.options.map((o) => o.value);
     assert.equal(new Set(values).size, values.length, where + ': duplicate option values');
@@ -321,6 +322,9 @@ for (const id of Object.keys(SL.cardLessons)) {
     assert.ok(typeof lesson.title === 'string' && lesson.minutes > 0, id + ': title and minutes');
     assert.ok(lesson.cards.length >= 8 && lesson.cards.length <= 14, id + ': ' + lesson.cards.length + ' cards');
     lesson.cards.forEach((card, i) => checkCard(card, id + ' card ' + (i + 1)));
+    lesson.cards.forEach((card, i) => {
+      if (card.replay) assert.ok(card.type !== 'sim' && lesson.cards.slice(0, i).some((c) => c.type === 'sim'), id + ' card ' + (i + 1) + ': replay needs an earlier simulation');
+    });
     assert.ok(lesson.cards.some((c) => c.noHelp), id + ': ends with tasks without help');
     const graded = lesson.cards.filter((c) => ['choice', 'number', 'select'].includes(c.type)).length;
     assert.ok(graded >= lesson.cards.length / 2, id + ': mostly interactive cards');
@@ -505,7 +509,7 @@ for (const id of Object.keys(EN.cardLessons)) {
     lesson.cards.forEach((card, i) => {
       const where = id + ' card ' + (i + 1);
       checkCard(card, where);
-      const strings = texts([lesson.title, card.title, card.body, card.explain, card.hint, card.answerText,
+      const strings = texts([lesson.title, card.title, card.given, card.body, card.explain, card.hint, card.answerText,
         (card.options || []).map((o) => [o.label, o.why]),
         card.scaffold ? [card.scaffold.body, card.scaffold.explain, card.scaffold.options.map((o) => [o.label, o.why])] : [],
         (card.mistakes || []).map((m) => m.message),
@@ -686,6 +690,44 @@ test('tutor: replies are escaped before they are shown', () => {
   assert.ok(html.includes('<ul><li>one</li><li>\\(a&lt;b\\)</li></ul>'));
   assert.equal(T.formatReply('What about *those*?'), '<p>What about <em>those</em>?</p>');
   assert.equal(T.formatReply('\\(2*3*4\\) and 2 * 3 * 4'), '<p>\\(2*3*4\\) and 2 * 3 * 4</p>');
+});
+
+test('cards: values from earlier cards are restated, and the tutor reads them too', () => {
+  const card = SL.cardLessons['wz1-zerfall'].cards[2];
+  assert.ok(/100 mg/.test(card.given) && /13 %/.test(card.given), card.given);
+  const text = T.describe(T.cardContext(card, {}, {}));
+  assert.ok(/Given \(from earlier cards[^\n]*: Um 20 Uhr 100 mg/.test(text), text);
+  assert.ok(text.indexOf('Given') < text.indexOf('Question'));
+});
+
+test('tutor: formulas reach KaTeX in one piece and lists may follow a sentence', () => {
+  const S = String.raw;
+  // A displayed formula over several lines stays together and stands as its own block.
+  assert.equal(T.formatReply(S`After 12 months:
+\[
+1 \cdot \left(1 + \tfrac{1}{12}\right)^{12}
+\approx 2.613
+\]
+So €1 becomes about **€2.61**.`),
+    '<p>After 12 months:</p>' +
+    S`<div class="tutor-display">\[1 \cdot \left(1 + \tfrac{1}{12}\right)^{12}` + '\n' + S`\approx 2.613\]</div>` +
+    '<p>So €1 becomes about <strong>€2.61</strong>.</p>');
+  // A list right below a sentence is still a list, and markdown never reaches into TeX.
+  assert.equal(T.formatReply(S`Your attempts were close:
+- \(1 \cdot 2^{12}\) treats each month as *doubling*.
+- \(a**b\) mixes things up.`),
+    '<p>Your attempts were close:</p><ul>' +
+    S`<li>\(1 \cdot 2^{12}\) treats each month as <em>doubling</em>.</li><li>\(a**b\) mixes things up.</li></ul>`);
+  // $…$, $$…$$ and `code` are understood; a price in dollars is not mistaken for math.
+  assert.equal(T.formatReply(S`Use $\frac{1}{2}$ or $$x^2$$ in ` + '`1-exp(-3)`' + ' for $5 and $10.'),
+    S`<p>Use \(\frac{1}{2}\) or </p><div class="tutor-display">\[x^2\]</div><p> in <code>1-exp(-3)</code> for $5 and $10.</p>`);
+  // Loose lists with blank lines stay one list; a displayed formula can belong to an item.
+  assert.equal(T.formatReply(S`1. First
+
+2. Second:
+\[ y \]
+3. Third`),
+    S`<ol><li>First</li><li>Second:<div class="tutor-display">\[y\]</div></li><li>Third</li></ol>`);
 });
 
 test('tutor helper: only the app itself may ask, and only project files are served', () => {

@@ -544,6 +544,8 @@
       },
       {
         type: 'number',
+        given: L('Gauß’ Trick: Die Zahlen 1 bis 100 werden von außen nach innen zu Paaren zusammengefasst – 1 mit 100, 2 mit 99, 3 mit 98, …',
+          'Gauss’s trick: the numbers 1 to 100 are paired from the outside in – 1 with 100, 2 with 99, 3 with 98, …'),
         body: L('<p>Wie viele solcher Paare gibt es bei den Zahlen 1 bis 100?</p>', '<p>How many such pairs are there among the numbers 1 to 100?</p>'),
         answer: 50,
         tol: { abs: 0.01 },
@@ -562,6 +564,8 @@
       },
       {
         type: 'number',
+        given: L('Gauß’ Trick: Die Zahlen 1 bis 100 werden von außen nach innen zu Paaren zusammengefasst (1 mit 100, 2 mit 99, …); jedes Paar ergibt 101, und es gibt 50 solche Paare.',
+          'Gauss’s trick: the numbers 1 to 100 are paired from the outside in (1 with 100, 2 with 99, …); each pair adds up to 101, and there are 50 such pairs.'),
         body: L(T`<p>Wie groß ist damit \(1 + 2 + \dots + 100\)?</p>`, T`<p>So what is \(1 + 2 + \dots + 100\)?</p>`),
         answer: 5050,
         tol: intTol(5050),
@@ -602,6 +606,7 @@
       },
       {
         type: 'number',
+        given: L(T`Gauß’ Ergebnis: \(1 + 2 + \dots + 100 = 5050\).`, T`Gauss’s result: \(1 + 2 + \dots + 100 = 5050\).`),
         body: L('<p>Noch ein Blick auf 1 + 2 + … + 100: Was ist der <strong>Durchschnitt</strong> der 100 Zahlen 1, 2, …, 100?</p>',
           '<p>One more look at 1 + 2 + … + 100: what is the <strong>average</strong> of the 100 numbers 1, 2, …, 100?</p>'),
         answer: 50.5,
@@ -893,6 +898,7 @@
       },
       {
         type: 'number',
+        given: L('Die Wand ist 2 m vom Startpunkt entfernt.', 'The wall is 2 m from the starting point.'),
         body: L(T`<p>Nach drei Schritten bist du bei \(1 + \tfrac12 + \tfrac14 = 1{,}75\) m. Wie viele Meter fehlen noch bis zur Wand?</p>`,
           T`<p>After three steps you are at \(1 + \tfrac12 + \tfrac14 = 1.75\) m. How many metres are still missing to the wall?</p>`),
         widget: (el) => halvingBar(el, 3),
@@ -904,6 +910,7 @@
       },
       {
         type: 'number',
+        given: L('Die Wand ist 2 m vom Startpunkt entfernt.', 'The wall is 2 m from the starting point.'),
         body: L('<p>Jeder Schritt halbiert die verbleibende Lücke. Wie groß ist die Lücke nach <strong>zehn</strong> Schritten?</p>', '<p>Each step halves the remaining gap. How big is the gap after <strong>ten</strong> steps?</p>'),
         answer: 1 / 512,
         answerText: L('1/512 ≈ 0,00195 m', '1/512 ≈ 0.00195 m'),
@@ -929,6 +936,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Teilsumme \(S_n = 1 + q + q^2 + \dots + q^{n-1}\) (die ersten \(n\) Summanden); für \(q = 0{,}5\): \(S_2 = 1{,}5\); \(S_4 = 1{,}875\); \(S_8 \approx 1{,}992\); \(S_{16} \approx 1{,}99997\).`,
+          T`Partial sum \(S_n = 1 + q + q^2 + \dots + q^{n-1}\) (the first \(n\) terms); for \(q = 0.5\): \(S_2 = 1.5\); \(S_4 = 1.875\); \(S_8 \approx 1.992\); \(S_{16} \approx 1.99997\).`),
         body: L(T`<p>Wohin streben die Teilsummen für \(q = 0{,}5\), wenn du immer weiter addierst?</p>`, T`<p>Where do the partial sums for \(q = 0.5\) head if you keep adding?</p>`),
         options: [
           { value: 'two', label: L('gegen 2', 'towards 2') },
@@ -1090,6 +1099,7 @@
       },
       {
         type: 'number',
+        given: T`\(4! = 1 \cdot 2 \cdot 3 \cdot 4 = 24\).`,
         body: L(T`<p>Jede Fakultät ist die vorige mal die nächste Zahl: \(5! = 5 \cdot 4!\). Wie viel ist \(5!\)?</p>`,
           T`<p>Each factorial is the previous one times the next number: \(5! = 5 \cdot 4!\). What is \(5!\)?</p>`),
         answer: 120,

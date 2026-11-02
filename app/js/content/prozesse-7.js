@@ -324,6 +324,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Irrfahrten bis zur Zeit \(t = 1\), Start bei 0: alle \(\Delta t\) Zeiteinheiten ein unabhängiger Schritt nach oben oder unten, je mit Wahrscheinlichkeit \(\tfrac12\), also \(1/\Delta t\) Schritte; „Verfeinern“ heißt, \(\Delta t\) immer kleiner zu machen.`,
+          T`Random walks up to time \(t = 1\), starting at 0: every \(\Delta t\) time units one independent step up or down, each with probability \(\tfrac12\), so \(1/\Delta t\) steps; “refining” means making \(\Delta t\) smaller and smaller.`),
         body: L('<p>Welche Schrittgröße liefert ein Bild, das beim Verfeinern weder explodiert noch flach wird?</p>',
           '<p>Which step size gives a picture that neither explodes nor goes flat as you refine?</p>'),
         options: [
@@ -377,6 +380,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Irrfahrt mit Start bei 0: alle \(\Delta t\) Zeiteinheiten ein unabhängiger Schritt, je mit Wahrscheinlichkeit \(\tfrac12\) nach oben oder unten.`,
+          T`Random walk starting at 0: every \(\Delta t\) time units one independent step, up or down with probability \(\tfrac12\) each.`),
         body: L(T`<p>Mit Schritten \(\pm\sqrt{\Delta t}\): Welche Varianz hat die Position zur Zeit \(t = 4\) – egal, wie klein \(\Delta t\) ist?</p>`,
           T`<p>With steps of \(\pm\sqrt{\Delta t}\): what is the variance of the position at time \(t = 4\) – however small \(\Delta t\) is?</p>`),
         options: [
@@ -399,6 +404,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Gezoomt wird in einen Pfad der Brownschen Bewegung \(W_t\); der Kasten ist der Ausschnitt, den der nächste Zoom bildfüllend zeigt.`,
+          T`The zoom goes into a path of Brownian motion \(W_t\); the box is the window that the next zoom shows filling the whole picture.`),
         body: L('<p>Bei jedem Zoom schrumpft das Zeitfenster auf ein Viertel. Auf welchen Anteil schrumpft die Höhe des Kastens, damit der Pfad danach gleich aussieht?</p>',
           '<p>With every zoom the time window shrinks to a quarter. To what fraction does the height of the box shrink so that the path looks the same afterwards?</p>'),
         options: [
@@ -565,6 +573,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Histogramm der Werte \(W_t\) vieler simulierter Pfade der Brownschen Bewegung (Start bei 0) zur Zeit \(t\), zusammen mit der Dichte von \(N(0, t)\).`,
+          T`Histogram of the values \(W_t\) of many simulated paths of Brownian motion (starting at 0) at time \(t\), together with the density of \(N(0, t)\).`),
         body: L('<p>Wie verändert sich die Breite des Histogramms von t = 1 zu t = 4?</p>', '<p>How does the width of the histogram change from t = 1 to t = 4?</p>'),
         options: [
           { value: 'double', label: L('Es wird etwa doppelt so breit', 'It gets about twice as wide') },
@@ -600,6 +611,8 @@
       },
       {
         type: 'number',
+        given: L(T`Der Mittelkurs bewegt sich wie eine Brownsche Bewegung \(W_t\): Abstand zum Start in Cent, Zeit in Minuten; \(\Phi(1) \approx ${tex(P1)}\).`,
+          T`The mid-price moves like Brownian motion \(W_t\): distance from the start in cents, time in minutes; \(\Phi(1) \approx ${tex(P1)}\).`),
         body: L('<p>Zurück zu deiner Schätzung: Wie wahrscheinlich bewegt sich der Kurs in 4 Minuten um mehr als 2 Cent, <strong>nach oben oder nach unten</strong>?</p>',
           '<p>Back to your estimate: how likely does the price move by more than 2 cents in 4 minutes, <strong>up or down</strong>?</p>'),
         answer: BOTH2,
@@ -857,6 +870,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Ein Kurs steigt in einer Stunde gleichmäßig von 100 auf 103; mit 60 Minutenbewegungen von je \(${tex(0.05)}\) ist die Quadratsumme \(${tex(0.15)}\).`,
+          T`A price rises steadily from 100 to 103 in one hour; with 60 one-minute moves of \(${tex(0.05)}\) each, the sum of squares is \(${tex(0.15)}\).`),
         body: L(T`<p>Mit 3600 Sekundenbewegungen ist die Quadratsumme \(3600 \cdot \left(\tfrac{3}{3600}\right)^2 = \tfrac{9}{3600} = 0{,}0025\). Was passiert also, wenn das Gitter immer feiner wird?</p>`,
           T`<p>With 3600 one-second moves the sum of squares is \(3600 \cdot \left(\tfrac{3}{3600}\right)^2 = \tfrac{9}{3600} = 0.0025\). So what happens as the grid gets finer and finer?</p>`),
         options: [
@@ -903,6 +918,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Ein Brownscher Pfad auf \([0, 1]\) wird in \(n\) gleich lange Stücke zerlegt, mit \(n = 4, 16, 64, \dots\) bis mindestens 1024; die Tabelle zeigt für jedes \(n\) die Summe der Quadrate \(\sum (\Delta W)^2\) und die Summe der Beträge \(\sum |\Delta W|\) der Zuwächse.`,
+          T`A Brownian path on \([0, 1]\) is cut into \(n\) pieces of equal length, with \(n = 4, 16, 64, \dots\) up to at least 1024; for each \(n\) the table shows the sum of the squares \(\sum (\Delta W)^2\) and the sum of the sizes \(\sum |\Delta W|\) of the increments.`),
         body: L('<p>Was zeigt die Tabelle, wenn n wächst?</p>', '<p>What does the table show as n grows?</p>'),
         options: [
           { value: 'sq1', label: L('Quadratsumme nahe 1, die Betragssumme wächst immer weiter', 'Sum of squares close to 1, the sum of sizes keeps growing') },
@@ -1172,6 +1190,8 @@
       },
       {
         type: 'choice',
+        given: L('Der Mittelkurs startet bei 0 und bewegt sich als Brownsche Bewegung (Cent, Minuten); eine Verkaufs-Limit-Order liegt bei 1 Cent.',
+          'The mid-price starts at 0 and moves as Brownian motion (cents, minutes); a sell limit order sits at 1 cent.'),
         body: L('<p>Ein Pfad liegt am Ende der Minute <strong>über</strong> 1 Cent. Hat er die Marke 1 Cent dann sicher irgendwann berührt?</p>',
           '<p>A path is <strong>above</strong> 1 cent at the end of the minute. Has it then certainly touched the 1-cent mark at some point?</p>'),
         options: [
@@ -1185,6 +1205,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Der Mittelkurs \(W_t\) startet bei \(W_0 = 0\) und bewegt sich als Brownsche Bewegung (Cent, Minuten); betrachtet wird die Minute bis \(t = 1\).`,
+          T`The mid-price \(W_t\) starts at \(W_0 = 0\) and moves as Brownian motion (cents, minutes); the minute up to \(t = 1\) is considered.`),
         body: L(T`<p>Ein Pfad berührt die Marke \(a = 1\) zum ersten Mal zur Zeit \(\tau\), mitten in der Minute. Ab da läuft er mit frischen, unabhängigen Zuwächsen weiter. Wie wahrscheinlich liegt er am Ende über \(a\)?</p>`,
           T`<p>A path touches the mark \(a = 1\) for the first time at time \(\tau\), in the middle of the minute. From then on it carries on with fresh, independent increments. How likely is it to end above \(a\)?</p>`),
         options: [
@@ -1220,6 +1242,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Brownsche Pfade mit Start bei 0 bis zur Zeit \(t\); \(\tau\) ist der erste Zeitpunkt, an dem ein Pfad die Höhe \(a \gt 0\) berührt; Spiegeln heißt: Ab \(\tau\) wird jeder Wert \(W_s\) zu \(2a - W_s\).`,
+          T`Brownian paths starting at 0, up to time \(t\); \(\tau\) is the first time a path touches the level \(a \gt 0\); reflecting means: from \(\tau\) on, every value \(W_s\) becomes \(2a - W_s\).`),
         body: L(T`<p>Spiegeln ist umkehrbar und ändert die Wahrscheinlichkeit nicht, denn die Zuwächse nach \(\tau\) sind symmetrisch. Welche zwei Gruppen von Pfaden sind deshalb gleich wahrscheinlich?</p>`,
           T`<p>Reflecting can be undone and does not change probabilities, because the increments after \(\tau\) are symmetric. Which two groups of paths are therefore equally likely?</p>`),
         options: [
@@ -1241,6 +1265,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulierte Brownsche Pfade mit Start bei 0 bis \(t = 1\), für die Höhen \(a = ${tex(HIT_LEVELS[0])}\); \(a = ${tex(HIT_LEVELS[1])}\); \(a = ${tex(HIT_LEVELS[2])}\). Gezählt werden der Anteil der Pfade, die \(a\) berühren, und der Anteil, der am Ende über \(a\) liegt.`,
+          T`Simulated Brownian paths starting at 0, up to \(t = 1\), for the levels \(a = ${tex(HIT_LEVELS[0])}\); \(a = ${tex(HIT_LEVELS[1])}\); \(a = ${tex(HIT_LEVELS[2])}\). Counted are the share of paths that touch \(a\) and the share that end above \(a\).`),
         body: L('<p>Wie verhält sich der Anteil „berührt a“ zum Anteil „endet über a“?</p>', '<p>How does the share “touches a” compare with the share “ends above a”?</p>'),
         options: [
           { value: 'equal', label: L('Etwa gleich groß', 'About the same'), why: L('Schau in die Tabelle: „berührt a“ ist deutlich größer.', 'Look at the table: “touches a” is clearly larger.') },
@@ -1489,6 +1516,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulierte Pfade der Brownschen Bewegung \(W_t\) (Start bei 0, Zeit in Minuten) bis \(t = 16\); das Bild zeigt den Anteil der Pfade, die die Höhe 1 bis zur Zeit \(t\) berührt haben, und die Kurve \(2\,(1 - \Phi(1/\sqrt t))\).`,
+          T`Simulated paths of Brownian motion \(W_t\) (starting at 0, time in minutes) up to \(t = 16\); the picture shows the share of paths that have touched the level 1 by time \(t\), and the curve \(2\,(1 - \Phi(1/\sqrt t))\).`),
         body: L('<p>Lies am Bild ab: Ungefähr ab welcher Zeit hat die Hälfte der Pfade die Höhe 1 berührt?</p>',
           '<p>Read it off the picture: from roughly what time on has half of the paths touched the level 1?</p>'),
         options: [
@@ -1502,6 +1532,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Der Kurs bewegt sich als Brownsche Bewegung \(W_t\) (Cent, Minuten), ohne Trend; \(\tau_a\) ist der erste Zeitpunkt, an dem \(W\) die Höhe \(a\) erreicht.`,
+          T`The price moves as Brownian motion \(W_t\) (cents, minutes), with no trend; \(\tau_a\) is the first time at which \(W\) reaches the level \(a\).`),
         body: L(T`<p>Für \(a = 1\) Cent liegt der Median von \(\tau_1\) bei etwa \(${tex(MED1, 1)}\) Minuten. Nach welcher Zeit wurde eine Order <strong>2 Cent</strong> über dem Kurs mit Wahrscheinlichkeit 50 % berührt?</p>`,
           T`<p>For \(a = 1\) cent the median of \(\tau_1\) is about \(${tex(MED1, 1)}\) minutes. After what time has an order <strong>2 cents</strong> above the price been touched with probability 50%?</p>`),
         options: [
@@ -1556,6 +1588,8 @@
       },
       {
         type: 'number',
+        given: L(T`Du hast 1 Stück gekauft; deine Take-Profit-Order verkauft 3 Cent über dem Kurs, dein Stop-Loss 1 Cent darunter; der Kurs bewegt sich als \(W_t\) (Cent, Minuten).`,
+          T`You have bought 1 unit; your take-profit order sells 3 cents above the price, your stop-loss 1 cent below; the price moves as \(W_t\) (cents, minutes).`),
         body: L('<p>Gleiche Orders: Wie viele Minuten dauert es im Mittel, bis eine der beiden ausgeführt wird?</p>',
           '<p>Same orders: how many minutes does it take on average until one of the two is executed?</p>'),
         answer: 3,

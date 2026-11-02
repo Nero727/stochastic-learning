@@ -834,6 +834,8 @@
       },
       {
         type: 'number',
+        given: L('In dieser Folge von ' + TRADES.length + ' Trades folgt ' + TC[0][0] + '-mal auf einen Kauf direkt wieder ein Kauf.',
+          'In this sequence of ' + TRADES.length + ' trades, a buy is followed directly by another buy ' + TC[0][0] + ' times.'),
         body: L('<p>Schätze damit die Wahrscheinlichkeit, dass auf einen Kauf wieder ein Kauf folgt.</p>', '<p>Use this to estimate the probability that a buy is followed by another buy.</p>'),
         widget: tradeStrip,
         answer: P_BB,
@@ -858,6 +860,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Aus ${TRADES.length} beobachteten Trades (K = Kauf, V = Verkauf): ${BUY_SUCC} Käufe haben einen nachfolgenden Trade, bei ${TC[0][0]} davon ist er wieder ein Kauf; geschätzt wurde \(\tfrac{${TC[0][0]}}{${BUY_SUCC}} ${approx(P_BB)} ${tex(P_BB, 4)}\).`,
+          T`From ${TRADES.length} observed trades (B = buy, S = sell): ${BUY_SUCC} buys have a following trade, and for ${TC[0][0]} of them it is another buy; the estimate was \(\tfrac{${TC[0][0]}}{${BUY_SUCC}} ${approx(P_BB)} ${tex(P_BB, 4)}\).`),
         body: L(T`<p>Schreib \(X_n\) für den \(n\)-ten Trade. Welche bedingte Wahrscheinlichkeit hast du gerade geschätzt?</p>`,
           T`<p>Write \(X_n\) for the \(n\)-th trade. Which conditional probability have you just estimated?</p>`),
         options: [
@@ -1227,6 +1231,8 @@
       },
       {
         type: 'number',
+        given: L('1000 Market Maker folgen unabhängig voneinander dem Inventar-Modell im Diagramm (ein Schritt pro Minute); jetzt sind alle flach.',
+          '1000 market makers follow the inventory model in the diagram independently of each other (one step per minute); right now all of them are flat.'),
         body: L('<p>Zuerst eine Minute: Wie viele der 1000 Market Maker sind dann <strong>im Mittel</strong> long?</p>', '<p>First one minute: how many of the 1000 market makers are long then <strong>on average</strong>?</p>'),
         widget: INV_DIAGRAM,
         answer: Math.round(1000 * INV_P1[2]),
@@ -1333,6 +1339,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: 1000 Market Maker folgen dem Inventar-Modell (short, flach, long; ein Schritt pro Minute), jeder mit eigenem Zufall; Minute für Minute zeigen die Balken die berechnete Wahrscheinlichkeit aus \(p_0 P^n\), die Punkte den simulierten Anteil der 1000 im gewählten Zustand.`,
+          T`Simulation: 1000 market makers follow the inventory model (short, flat, long; one step per minute), each with its own randomness; minute by minute the bars show the probability calculated from \(p_0 P^n\), the dots the simulated share of the 1000 in the chosen state.`),
         body: L('<p>Wie passen die Punkte (Simulation) zu den Balken (Rechnung)?</p>', '<p>How do the dots (simulation) relate to the bars (calculation)?</p>'),
         options: [
           { value: 'close', label: L('Sie liegen nahe an den Balken, aber selten genau darauf', 'They lie close to the bars, but rarely exactly on them') },
@@ -1439,6 +1448,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Eine dünne Phase umfasst aufeinanderfolgende Minuten im Zustand „dünn“. Die Darstellung zeigt die gemessenen Phasendauern in Minuten.',
+          'A thin phase consists of consecutive minutes in the state “thin”. The display shows the measured phase durations in minutes.'),
         body: L('<p>Wie lange dauerte eine dünne Phase in deiner Simulation im Mittel?</p>', '<p>How long did a thin phase last on average in your simulation?</p>'),
         options: [
           { value: 1, label: L('etwa 1 Minute', 'about 1 minute'), why: L('Schau in die Tabelle, Spalte „Ø Phase“, Zeile „dünn“.', 'Look at the table, column “mean phase”, row “thin”.') },

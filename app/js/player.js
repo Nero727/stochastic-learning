@@ -94,7 +94,7 @@
         box.submit();
       }
     });
-    const keys = SL.ui.mathKeys(input, SL.ui.keysFor(card, [card.body, card.explain, card.hint, card.answerText, card.scaffold && card.scaffold.explain]));
+    const keys = SL.ui.mathKeys(input, SL.ui.keysFor(card, [card.given, card.body, card.explain, card.hint, card.answerText, card.scaffold && card.scaffold.explain]));
     box.interaction.appendChild(h('div', { class: 'answer-row' }, input,
       card.unit ? h('span', { class: 'answer-unit', html: card.unit }) : null, preview));
     if (keys) box.interaction.appendChild(keys);
@@ -205,14 +205,20 @@
     const feedback = h('div', { class: 'card-feedback', 'aria-live': 'polite' });
     const tools = h('div', { class: 'card-tools' });
     const scaffoldBox = h('div', { class: 'scaffold-slot' });
+    // A question about an earlier simulation offers that simulation again (Review mistakes shows the card alone).
+    const replayOf = card.replay ? lesson.cards.slice(0, i).reverse().find((c) => c.type === 'sim') : null;
+    const replayBox = replayOf ? h('details', { class: 'card-replay' }, h('summary', null, L('Simulation von vorhin noch einmal ansehen', 'See the earlier simulation again'))) : null;
     const tags = [];
     if (card.noHelp) tags.push(h('span', { class: 'card-tag' }, L('Ohne Hilfe', 'No help')));
     if (card.type === 'predict' || card.type === 'estimate') tags.push(h('span', { class: 'card-tag card-tag-soft' }, L('Schätzen – jede Antwort zählt', 'Estimate – every answer counts')));
     const article = h('article', { class: 'card card-' + card.type },
       h('p', { class: 'eyebrow' }, ctx.eyebrow, tags),
       card.title ? h('h1', { class: 'card-title' }, card.title) : null,
+      // Values from earlier cards that this question needs, so nothing has to be kept in mind.
+      card.given ? h('div', { class: 'card-given' }, h('span', { class: 'card-given-label' }, L('Gegeben', 'Given')), h('div', { html: card.given })) : null,
       h('div', { class: 'prose card-body', html: card.body }),
       widgetBox,
+      replayBox,
       interaction,
       feedback,
       tools,
@@ -235,6 +241,16 @@
       }
     };
     if (card.widget) card.widget(widgetBox, api);
+    // Built on first opening; finishing it again must not reveal anything on this card.
+    if (replayBox) {
+      replayBox.addEventListener('toggle', () => {
+        if (!replayBox.open || replayBox.childElementCount > 1) return;
+        const sim = h('div', { class: 'card-widget' });
+        replayBox.append(h('div', { class: 'prose', html: replayOf.body }), sim);
+        replayOf.widget(sim, { rng: SL.random.createRng(), done() {} });
+        typeset(replayBox);
+      });
+    }
     const ctl = answered ? TYPES[card.type](card, box) : null;
     // What the tutor knows about this card (see tutor.js), filled in as the learner works.
     const tutorLog = { attempts: [], hintShown: false, scaffoldShown: false, scaffoldPicks: [], revealed: false };

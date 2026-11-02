@@ -94,6 +94,32 @@ Every question card may add `title`, `hint`, `scaffold { body, options, answer, 
 or `noHelp: true` (no hint, no scaffold, solution only after two attempts).
 Any card may have a `widget(el, api)` that draws above the interaction.
 
+**Every card must be answerable on its own.** Cards are shown one at a time, and
+"Review mistakes" shows a card without the cards before it. If a question needs
+values or a setup from an earlier card (the 100 mg espresso, the bid and ask
+from the card before, the rule of a game), restate them in `given`: a short line
+of HTML (TeX allowed) shown above the body under the label "Gegeben"/"Given".
+Cards that already stand on their own get no `given`. Rules (agreed with the
+reviewer, see `docs/astra/ASTRA_REVIEW_GEGEBEN_1102.md`):
+
+1. Name the step this card asks for (apply a rule, set up an expression, combine
+   results, interpret an observation) and check only what is on this card,
+   including options and widget.
+2. Add the missing scenario data: quantities, units, conditions, clear references.
+3. Add an earlier card's result when it is an input to the step asked now (the
+   hourly factor 0.87 before the eight-hour calculation, the pair sum 101 before
+   the total). Do not repeat the whole derivation.
+4. Never show this card's answer, not even as an unevaluated expression the
+   checker would accept (no `0,1 · 2^10` when the card asks for the thickness),
+   nor the interpretation or conclusion the card asks for.
+5. If the card asks about an observation, show the observed values. Fixed values
+   go into `given` as text. For random simulation results set `replay: true`:
+   the card then offers the closest earlier `sim` card again behind a collapsed
+   "Simulation von vorhin noch einmal ansehen", so it can be run anew.
+6. One or two short sentences. Leave out what the body already says.
+
+Example: `given: L('Um 20 Uhr 100 mg Koffein im Blut; pro Stunde werden 13 % des Rests abgebaut, also Faktor 0,87 pro Stunde.', '100 mg of caffeine in the blood at 8 pm; each hour 13% of the remainder is broken down, so a factor of 0.87 per hour.')`.
+
 ## Widgets
 
 `widget(el, api)` receives the container and `api = { rng, done() }`. Build with:

@@ -186,6 +186,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Ein fairer Würfel wird immer wieder geworfen; der laufende Mittelwert ist der Durchschnitt aller bisherigen Würfe.',
+          'A fair die is rolled again and again; the running mean is the average of all rolls so far.'),
         body: L('<p>Was passiert mit dem laufenden Mittelwert, wenn die Zahl der Würfe wächst?</p>', '<p>What happens to the running mean as the number of rolls grows?</p>'),
         options: [
           { value: 'closer', label: L('Er bleibt immer näher bei 3,5', 'It stays ever closer to 3.5') },
@@ -216,6 +219,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Eine faire Münze; beobachtet wurden der Anteil von Kopf (Ziel 50 %) und die Anzahl-Differenz, also die Anzahl Kopf minus die Hälfte der Würfe (Ziel 0).',
+          'A fair coin; observed were the share of heads (target 50%) and the count difference, i.e. the number of heads minus half the tosses (target 0).'),
         body: L('<p>Was hast du nach 10 000 Würfen beobachtet?</p>', '<p>What did you observe after 10,000 tosses?</p>'),
         options: [
           { value: 'both', label: L('Anteil und Anzahl-Differenz kommen beide ihrem Ziel näher', 'Share and count difference both get closer to their targets'), why: L('Schau auf das untere Bild: Die Anzahl-Differenz schrumpft nicht gegen 0.', 'Look at the lower chart: the count difference does not shrink towards 0.') },
@@ -248,6 +254,8 @@
       },
       {
         type: 'number',
+        given: L('Eine faire Münze; die Anzahl Kopf hat die Standardabweichung ' + num(SD_COUNT, 0) + '.',
+          'A fair coin; the number of heads has standard deviation ' + num(SD_COUNT, 0) + '.'),
         body: L('<p>Und die Standardabweichung des <strong>Anteils</strong> von Kopf, also der Anzahl geteilt durch 10 000?</p>', '<p>And the standard deviation of the <strong>share</strong> of heads, i.e. the count divided by 10,000?</p>'),
         answer: SD_SHARE,
         answerText: L('50/10 000 = 0,005 = 0,5 %', '50/10,000 = 0.005 = 0.5%'),
@@ -425,6 +433,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Immer wieder wird der Mittelwert von n gleichverteilten Zufallszahlen auf [0, 1] gebildet (n = 1, 2, 3 und 12); das Histogramm zeigt diese Mittelwerte.',
+          'Again and again the average of n uniform random numbers on [0, 1] is taken (n = 1, 2, 3 and 12); the histogram shows these averages.'),
         body: L('<p>Was passiert mit dem Histogramm der Mittelwerte, wenn n wächst?</p>', '<p>What happens to the histogram of the averages as n grows?</p>'),
         options: [
           { value: 'flatNarrow', label: L('Es bleibt flach, wird aber schmaler', 'It stays flat but gets narrower'), why: L('Schau auf n = 3 oder n = 12: Die Mitte ist viel häufiger als die Ränder.', 'Look at n = 3 or n = 12: the middle is much more frequent than the edges.') },
@@ -477,6 +488,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Wartezeiten zwischen Orders sind exponentialverteilt: meist kurz, ab und zu sehr lang; das Histogramm zeigt viele Mittelwerte von je n solchen Wartezeiten.',
+          'Waiting times between orders are exponential: mostly short, now and then very long; the histogram shows many averages of n such waiting times each.'),
         body: L('<p>Wie sieht das Histogramm der Mittelwerte von n = 30 Wartezeiten aus?</p>', '<p>What does the histogram of the averages of n = 30 waiting times look like?</p>'),
         options: [
           { value: 'skewed', label: L('So schief wie eine einzelne Wartezeit', 'As skewed as a single waiting time'), why: L('Vergleiche n = 1 und n = 30: Der lange rechte Ausläufer verschwindet fast.', 'Compare n = 1 and n = 30: the long right tail almost disappears.') },
@@ -529,6 +543,8 @@
       },
       {
         type: 'choice',
+        given: L('Gewinn pro Trade: Standardabweichung 1 €; die Trades sind unabhängig.',
+          'Profit per trade: standard deviation €1; the trades are independent.'),
         noHelp: true,
         body: L('<p>Dieselben Trades, aber 1600 Stück (vier Tage). Der Gesamtgewinn hat den Mittelwert 1600 · 0,05 € = 80 €. Wie wahrscheinlich ist insgesamt ein Verlust, wenn die Normalnäherung gut passt?</p>',
           '<p>The same trades, but 1600 of them (four days). The total profit has mean 1600 · €0.05 = €80. How likely is an overall loss if the normal approximation fits well?</p>'),
@@ -658,6 +674,8 @@
       },
       {
         type: 'choice',
+        given: L('Spread einer Aktie zu 25 zufälligen Zeitpunkten notiert: Durchschnitt 3,0 Cent, Standardabweichung 1,0 Cent; der wahre langfristige Durchschnitt ist unbekannt.',
+          'A stock’s spread recorded at 25 random moments: average 3.0 cents, standard deviation 1.0 cent; the true long-run average is unknown.'),
         body: L('<p>Was würde einen ehrlichen Bereich um deinen Durchschnitt <strong>schmaler</strong> machen?</p>', '<p>What would make an honest range around your average <strong>narrower</strong>?</p>'),
         options: [
           { value: 'fewer', label: L('Weniger Zeitpunkte, etwa 10 statt 25', 'Fewer moments, say 10 instead of 25'), why: L('Weniger Daten machen den Durchschnitt unsicherer.', 'Less data make the average more uncertain.') },
@@ -932,6 +950,7 @@
       },
       {
         type: 'choice',
+        given: L('Daten: Gewinne von 8 Trades in Ticks: 1, 1, 2, 2, 2, 3, 4, 9.', 'Data: profits of 8 trades in ticks: 1, 1, 2, 2, 2, 3, 4, 9.'),
         body: L('<p>Eine <strong>Bootstrap-Stichprobe</strong>: Zieh zufällig eine der 8 Zahlen, notiere sie, <em>leg sie zurück</em> – und wiederhole das, bis du 8 Zahlen hast. Kann die 9 darin zweimal vorkommen?</p>',
           '<p>A <strong>resample</strong>: draw one of the 8 numbers at random, note it, <em>put it back</em> – and repeat until you have 8 numbers. Can the 9 appear twice in it?</p>'),
         options: [
@@ -962,6 +981,8 @@
       },
       {
         type: 'choice',
+        given: L('Daten: Gewinne von 8 Trades in Ticks: 1, 1, 2, 2, 2, 3, 4, 9; eine Bootstrap-Stichprobe zieht 8-mal zufällig eine dieser Zahlen und legt sie jedes Mal zurück.',
+          'Data: profits of 8 trades in ticks: 1, 1, 2, 2, 2, 3, 4, 9; a resample draws one of these numbers at random 8 times and puts it back each time.'),
         body: L('<p>Warum musst du die Zahlen zurücklegen?</p>', '<p>Why do you have to put the numbers back?</p>'),
         options: [
           { value: 'faster', label: L('Es geht einfach schneller', 'It is simply quicker'), why: L('Um Tempo geht es nicht: Ohne Zurücklegen ist jede Stichprobe nur eine Umordnung der Daten.', 'It isn’t about speed: without replacement every sample is just a reordering of the data.') },
@@ -980,6 +1001,8 @@
       },
       {
         type: 'choice',
+        given: L('Das Histogramm zeigt Mittelwerte von Bootstrap-Stichproben mit jeweils acht Trades.',
+          'The histogram shows the means of bootstrap samples of eight trades each.'),
         body: L('<p>Was sagt dir die Breite des Histogramms?</p>', '<p>What does the width of the histogram tell you?</p>'),
         options: [
           { value: 'single', label: L('Wie stark einzelne Trades schwanken', 'How much single trades vary'), why: L('Einzelne Trades reichen von 1 bis 9. Das Histogramm zeigt Mittelwerte von 8 Trades – die schwanken viel weniger.', 'Single trades range from 1 to 9. The histogram shows means of 8 trades – they vary much less.') },
@@ -1012,6 +1035,7 @@
       },
       {
         type: 'choice',
+        given: L('Gewinne der 8 Trades in Ticks: 1, 1, 2, 2, 2, 3, 4, 9.', 'Profits of the 8 trades in ticks: 1, 1, 2, 2, 2, 3, 4, 9.'),
         body: L('<p>Für unsere 8 Trades liegt das Perzentilintervall bei etwa [' + num(EXACT_PI[0], 1) + '; ' + num(EXACT_PI[1], 1) + '] – nicht symmetrisch um 3. Warum?</p>',
           '<p>For our 8 trades the percentile interval is about [' + num(EXACT_PI[0], 1) + ', ' + num(EXACT_PI[1], 1) + '] – not symmetric around 3. Why?</p>'),
         options: [
@@ -1268,6 +1292,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Jede Messreihe hat 100 Werte mit Mittelwert 0 und Standardabweichung 1; \(\rho\) ist die Korrelation benachbarter Werte; verglichen wurde die Streuung der Mittelwerte vieler Reihen mit dem naiven 95-%-Bereich \(\pm 1{,}96\,\sigma/\sqrt n\).`,
+          T`Each series has 100 values with mean 0 and standard deviation 1; \(\rho\) is the correlation of neighbouring values; the scatter of the means of many series was compared with the naive 95% range \(\pm 1.96\,\sigma/\sqrt n\).`),
         body: L(T`<p>Was hast du bei \(\rho = 0{,}9\) gesehen?</p>`, T`<p>What did you see with \(\rho = 0.9\)?</p>`),
         options: [
           { value: 'same', label: L('Dasselbe wie bei unabhängigen Werten', 'The same as with independent values'), why: L('Vergleiche den Anteil außerhalb des Bereichs: Bei ρ = 0,9 liegt er weit über 5 %.', 'Compare the share outside the range: with ρ = 0.9 it is far above 5%.') },
@@ -1301,6 +1328,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die 3600 Werte sind sekündlich notierte Spreads einer Stunde; benachbarte Werte haben die Korrelation \(\rho = 0{,}9\), Werte im Abstand k die Korrelation \(0{,}9^k\); effektive Stichprobengröße \(n_{\text{eff}} \approx ${tex(NEFF, 0)}\).`,
+          T`The 3600 values are spreads recorded every second for an hour; neighbouring values have correlation \(\rho = 0.9\), values k steps apart correlation \(0.9^k\); effective sample size \(n_{\text{eff}} \approx ${tex(NEFF, 0)}\).`),
         body: L(T`<p>Du hast ein 95-%-Intervall mit \(n = 3600\) berechnet: \(\bar x \pm 1{,}96\,\sigma/\sqrt{3600}\). Stimmt es?</p>`,
           T`<p>You computed a 95% interval with \(n = 3600\): \(\bar x \pm 1.96\,\sigma/\sqrt{3600}\). Is it right?</p>`),
         options: [
@@ -1335,6 +1364,8 @@
       },
       {
         type: 'choice',
+        given: L('Jede Strategie macht im ersten Jahr +20 % oder −20 %, je mit Wahrscheinlichkeit ½; wahre erwartete Rendite 0; Strategien mit Verlust werden geschlossen und aus der Datenbank gelöscht.',
+          'Each strategy makes +20% or −20% in its first year, each with probability ½; true expected return 0; strategies with a loss are closed and deleted from the database.'),
         body: L('<p>Die Datenbank wächst von 100 auf 10 000 Strategien. Was passiert mit ihrer Durchschnittsrendite?</p>', '<p>The database grows from 100 to 10,000 strategies. What happens to its average return?</p>'),
         options: [
           { value: 'zero', label: L('Sie nähert sich den wahren 0 % (Gesetz der großen Zahlen)', 'It approaches the true 0% (law of large numbers)'), why: L('Der Durchschnitt konvergiert – aber gegen den Mittelwert dessen, was in den Daten steht: der Überlebenden. Auswahl mittelt sich nicht weg.', 'The average converges – but to the mean of what is in the data: the survivors. Selection does not average out.') },
@@ -1354,6 +1385,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Jede Strategie hat den wahren erwarteten Gewinn 0, ihr Backtest-Ergebnis ist reines Glück; von 200 (oder 20) getesteten Strategien wurde jeweils die beste im Backtest ausgewählt und ein Jahr live gehandelt.',
+          'Every strategy has a true expected profit of 0, its backtest result is pure luck; from 200 (or 20) tested strategies the best in the backtest was picked each time and traded live for a year.'),
         body: L('<p>Was haben die ausgewählten Strategien live im Mittel verdient?</p>', '<p>What did the selected strategies earn live, on average?</p>'),
         options: [
           { value: 'same', label: L('Etwa so viel wie im Backtest', 'About as much as in the backtest'), why: L('Live-Ergebnisse sind neue Zufallszüge – das Glück aus dem Backtest wiederholt sich nicht.', 'Live results are fresh random draws – the luck from the backtest doesn’t repeat.') },

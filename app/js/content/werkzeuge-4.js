@@ -106,6 +106,7 @@
   const fall = (t) => 5 * t * t;
   const S31 = fall(3.1);
   const SLOPE_01 = (S31 - fall(3)) / 0.1;
+  const SECANTS = [1, 0.5, 0.25, 0.125].map((dt) => num((fall(3 + dt) - fall(3)) / dt, 3)).join('; ');
   const TIME = L('Zeit t in s', 'time t in s');
   const DIST = L('Strecke in m', 'distance in m');
 
@@ -275,6 +276,8 @@
       },
       {
         type: 'number',
+        given: L(T`Ein Stein ist nach \(t\) Sekunden \(s(t) = 5t^2\) Meter gefallen, nach 3 s also \(s(3) = 45\) m.`,
+          T`After \(t\) seconds a stone has fallen \(s(t) = 5t^2\) metres, so after 3 s \(s(3) = 45\) m.`),
         body: L(T`<p>Jetzt ein kürzerer Zeitraum: von \(t = 3\) bis \(t = ${tex(3.1)}\). Den Abstand der beiden Zeitpunkte nennen wir \(h\), hier also \(h = ${tex(0.1)}\). Es gilt \(s(${tex(3.1)}) = ${tex(S31)}\). Wie steil ist die Sekante?</p>`,
           T`<p>Now a shorter time span: from \(t = 3\) to \(t = ${tex(3.1)}\). We call the gap between the two times \(h\), so here \(h = ${tex(0.1)}\). We have \(s(${tex(3.1)}) = ${tex(S31)}\). How steep is the secant?</p>`),
         answer: SLOPE_01,
@@ -302,6 +305,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Ein Stein ist nach \(t\) Sekunden \(s(t) = 5t^2\) Meter gefallen; die Sekante verbindet die Punkte bei \(t = 3\) und \(t = 3 + h\). Ihre Steigung für \(h = 1\); ½; ¼; ⅛: ${SECANTS}.`,
+          T`After \(t\) seconds a stone has fallen \(s(t) = 5t^2\) metres; the secant joins the points at \(t = 3\) and \(t = 3 + h\). Its slope for \(h = 1\); ½; ¼; ⅛: ${SECANTS}.`),
         body: L('<p>Welchem Wert nähern sich die Sekantensteigungen, wenn h immer kleiner wird?</p>', '<p>Which value do the slopes of the secants approach as h gets smaller and smaller?</p>'),
         options: [
           { value: 30, label: '30' },
@@ -323,6 +328,7 @@
       },
       {
         type: 'choice',
+        given: L(T`Ein Stein ist nach \(t\) Sekunden \(s(t) = 5t^2\) Meter gefallen.`, T`After \(t\) seconds a stone has fallen \(s(t) = 5t^2\) metres.`),
         body: L(T`<p>Was bedeutet \(s'(3) = 30\) für den Stein?</p>`, T`<p>What does \(s'(3) = 30\) mean for the stone?</p>`),
         options: [
           { value: 'speed', label: L('Genau bei t = 3 fällt er mit 30 m/s', 'At exactly t = 3 it falls at 30 m/s') },
@@ -906,6 +912,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Kette \(u = x^2 + 1\), dann \(y = u^3\), zusammen \(y = (x^2+1)^3\); Start bei \(x = 1\), Schritt \(h\).`,
+          T`Chain \(u = x^2 + 1\), then \(y = u^3\), together \(y = (x^2+1)^3\); start at \(x = 1\), step \(h\).`),
         body: L(T`<p>Die Steigung der ganzen Kette bei \(x = 1\) ist 24. Wie hängt sie mit den beiden anderen Grenzwerten 2 und 12 zusammen?</p>`,
           T`<p>The slope of the whole chain at \(x = 1\) is 24. How is it related to the other two limits, 2 and 12?</p>`),
         widget: (el) => el.appendChild(h('div', { class: 'table-scroll' }, SL.ui.statTable(CHAIN_HEAD, [1, 0.1, 0.01, 0.001].map(chainRow)))),
@@ -1153,6 +1161,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Rechteck mit der Fläche \(A(p) = p\,(1-p)\); ein Bergsteiger startet bei \(p = ${tex(0.1)}\) und geht Schritt für Schritt bergauf, bis er oben ist – je steiler es ist, desto größer der Schritt. Die Steigung an seinen ersten Positionen: 0,8; 0,32; 0,13; …`,
+          T`Rectangle with area \(A(p) = p\,(1-p)\); a climber starts at \(p = ${tex(0.1)}\) and moves uphill step by step until reaching the top – the steeper it is, the bigger the step. The slope at the first positions: 0.8; 0.32; 0.13; …`),
         body: L('<p>Was ist mit der Steigung passiert, als der Bergsteiger sich dem Gipfel näherte?</p>', '<p>What happened to the slope as the climber approached the top?</p>'),
         options: [
           { value: 'zero', label: L('Sie wurde immer kleiner, fast 0', 'It got smaller and smaller, almost 0') },

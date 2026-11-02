@@ -615,6 +615,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Jede Runde startet die Stoppuhr neu und wartet auf die erste Order; Orders kommen als Poisson-Prozess, im Mittel 2 pro Minute.',
+          'Simulation: each round restarts the stopwatch and waits for the first order; orders arrive as a Poisson process, 2 per minute on average.'),
         body: L('<p>In welchem Anteil der Runden kam die erste Order innerhalb von 30 Sekunden?</p>', '<p>In what share of the rounds did the first order come within 30 seconds?</p>'),
         options: [
           { value: 'p50', label: L('etwa 50 %', 'about 50%'), why: L('Schau noch einmal auf den Anteil – er liegt deutlich über der Hälfte.', 'Look at the share again – it is clearly above one half.') },
@@ -824,6 +827,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Die Zeit ist in Abschnitte von 0,06 Sekunden geteilt; in jedem kommt unabhängig mit Wahrscheinlichkeit 0,002 eine Order, im Mittel also 2 pro Minute; gemessen wurden die Abstände zwischen den Orders.',
+          'Time is split into slots of 0.06 seconds; in each one an order arrives independently with probability 0.002, so 2 per minute on average; the gaps between the orders were measured.'),
         body: L('<p>Welche Abstände kamen in deiner Messung am häufigsten vor?</p>', '<p>Which gaps were the most frequent in your measurement?</p>'),
         options: [
           { value: 'short', label: L('Die ganz kurzen, nahe 0', 'The very short ones, near 0') },
@@ -981,6 +987,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`10 000 simulierte Wartezeiten \(T\) bis zum Fill, \(\mathrm{Exp}(0{,}5)\)-verteilt; die Restwartezeit \(T - s\) zählt nur die Fälle mit \(T > s\), also wenn schon \(s\) Minuten ohne Fill vergangen sind.`,
+          T`10,000 simulated waiting times \(T\) until the fill, following \(\mathrm{Exp}(0.5)\); the remaining wait \(T - s\) counts only the cases with \(T > s\), i.e. when \(s\) minutes have already passed without a fill.`),
         body: L(T`<p>Wie sieht die Verteilung der Restwartezeit \(T - s\) im Vergleich zu allen Wartezeiten aus?</p>`,
           T`<p>How does the distribution of the remaining wait \(T - s\) compare with that of all waiting times?</p>`),
         options: [
@@ -1155,6 +1164,8 @@
       },
       {
         type: 'number',
+        given: L('Die beiden Lücken wechseln sich ab; zu einem zufälligen Zeitpunkt landest du mit Wahrscheinlichkeit ' + num(SHARE_LONG, 1) + ' in einer langen Lücke.',
+          'The two gaps alternate; at a random moment you land in a long gap with probability ' + num(SHARE_LONG, 1) + '.'),
         body: L('<p>Zurück zum Bus mit Lücken von 2 und 18 Minuten. Wie lange wartest du im Mittel, wenn du zu einem zufälligen Zeitpunkt kommst?</p>',
           '<p>Back to the bus with gaps of 2 and 18 minutes. How long do you wait on average if you arrive at a random moment?</p>'),
         answer: BUS_WAIT,
@@ -1183,6 +1194,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Orders als Poisson-Prozess mit 2 pro Minute; Beobachter zu zufälligen Zeitpunkten messen ihre Wartezeit bis zur nächsten Order und die Länge ihrer Lücke.',
+          'Simulation: orders as a Poisson process at 2 per minute; observers at random moments measure their wait until the next order and the length of their gap.'),
         body: L('<p>Wie lange haben die Beobachter im Mittel auf die nächste Order gewartet?</p>', '<p>How long did the observers wait for the next order on average?</p>'),
         options: [
           { value: 15, label: L('etwa 15 s', 'about 15 s'), why: L('Schau noch einmal in die Tabelle: Die mittlere Wartezeit liegt deutlich höher.', 'Look at the table again: the mean wait is clearly higher.') },
@@ -1195,6 +1209,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Orders als Poisson-Prozess mit 2 pro Minute; Beobachter zu zufälligen Zeitpunkten; ihre Wartezeit bis zur nächsten Order war im Mittel etwa 30 s.',
+          'Simulation: orders as a Poisson process at 2 per minute; observers at random moments; their wait until the next order was about 30 s on average.'),
         body: L('<p>Und wie lang war im Mittel die Lücke, in der ein Beobachter gelandet ist – verglichen mit der typischen Lücke von 30 Sekunden?</p>',
           '<p>And how long, on average, was the gap an observer landed in – compared with the typical gap of 30 seconds?</p>'),
         options: [
@@ -1358,6 +1375,8 @@
       },
       {
         type: 'number',
+        given: L(T`Die Position ist beim dritten Fill abgebaut; \(N(3)\) zählt die Fills in drei Minuten. Zuvor berechnet: \(P(N(3) \le 2) \approx ${tex(UNW_LE2, 4)}\).`,
+          T`The position is unwound at the third fill; \(N(3)\) counts the fills in three minutes. Calculated earlier: \(P(N(3) \le 2) \approx ${tex(UNW_LE2, 4)}\).`),
         body: L(T`<p>Wie wahrscheinlich ist die Position also nach 3 Minuten vollständig abgebaut, \(P(S_3 \le 3)\)?</p>`,
           T`<p>So how likely is the position fully unwound after 3 minutes, \(P(S_3 \le 3)\)?</p>`),
         answer: UNW_DONE,

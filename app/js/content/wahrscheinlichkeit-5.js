@@ -145,6 +145,12 @@
   const CD_TABLE = pmfTable(L('Auszahlung', 'Payout'), [L('0 €', '€0'), L('5 €', '€5'), L('10 €', '€10')],
     [[L('Spiel C', 'Game C'), GAME_C], [L('Spiel D', 'Game D'), GAME_D]]);
 
+  // Game B restated for cards that come after card 1.
+  const GAME_B_GIVEN = L('Spiel B zahlt 0, 5 oder 10 €, jeden Betrag mit Wahrscheinlichkeit ⅓.',
+    'Game B pays out €0, €5 or €10, each amount with probability ⅓.');
+  const GAME_B_MU_GIVEN = L(T`Spiel B zahlt 0, 5 oder 10 €, jeden Betrag mit Wahrscheinlichkeit ⅓; sein Erwartungswert ist \(\mu = 5\) €.`,
+    T`Game B pays out €0, €5 or €10, each amount with probability ⅓; its expected value is \(\mu = 5\) euros.`);
+
   // ---------- Lesson 1 ----------
 
   SL.registerCardLesson({
@@ -183,6 +189,7 @@
       },
       {
         type: 'number',
+        given: GAME_B_MU_GIVEN,
         body: L(T`<p>Die <strong>Abweichung</strong> einer Auszahlung \(x\) vom Erwartungswert ist \(x - \mu\) – mit Vorzeichen: Liegt \(x\) unter \(\mu\), ist sie negativ.</p><p>Welche Abweichung hat die Auszahlung 0 € in Spiel B?</p>`,
           T`<p>The <strong>deviation</strong> of a payout \(x\) from the expected value is \(x - \mu\) – with a sign: if \(x\) lies below \(\mu\), it is negative.</p><p>What is the deviation of the payout €0 in game B?</p>`),
         answer: -5,
@@ -222,6 +229,7 @@
       },
       {
         type: 'number',
+        given: GAME_B_GIVEN,
         body: L(T`<p>Erster Versuch: den <strong>Abstand</strong> \(|x - \mu|\) nehmen, also die Abweichung ohne Vorzeichen. Wie groß ist der mittlere Abstand von \(\mu = 5\) € in Spiel B?</p>`,
           T`<p>First attempt: take the <strong>distance</strong> \(|x - \mu|\), i.e. the deviation without its sign. What is the average distance from \(\mu = 5\) in game B?</p>`),
         answer: ABS_B,
@@ -246,6 +254,7 @@
       },
       {
         type: 'number',
+        given: GAME_B_MU_GIVEN,
         body: L(T`<p>Die übliche Lösung: Abweichungen <strong>quadrieren</strong>. Quadrate sind nie negativ, und große Abweichungen zählen besonders stark. Wie groß ist in Spiel B der Mittelwert der quadrierten Abweichungen \((x - \mu)^2\)?</p>`,
           T`<p>The usual solution: <strong>square</strong> the deviations. Squares are never negative, and large deviations count especially strongly. In game B, what is the average of the squared deviations \((x - \mu)^2\)?</p>`),
         answer: VAR_B,
@@ -477,6 +486,8 @@
       },
       {
         type: 'number',
+        given: L(T`Augenzahl \(X\) eines fairen Würfels: \(\mu = 3{,}5\) und \(E[X^2] = \tfrac{91}{6} \approx ${tex(DIE.ex2, 2)}\).`,
+          T`Score \(X\) of a fair die: \(\mu = 3.5\) and \(E[X^2] = \tfrac{91}{6} \approx ${tex(DIE.ex2, 2)}\).`),
         body: L(T`<p>Der kürzere Weg lautet \[\operatorname{Var}(X) = E[X^2] - \mu^2.\] Berechne damit die Varianz des Würfels.</p>`,
           T`<p>The shorter route is \[\operatorname{Var}(X) = E[X^2] - \mu^2.\] Use it to calculate the variance of the die.</p>`),
         answer: DIE.v,
@@ -516,6 +527,8 @@
       },
       {
         type: 'number',
+        given: L(T`Varianz eines fairen Würfelwurfs: \(\operatorname{Var}(X) = \tfrac{35}{12} \approx ${tex(DIE.v, 3)}\).`,
+          T`Variance of one roll of a fair die: \(\operatorname{Var}(X) = \tfrac{35}{12} \approx ${tex(DIE.v, 3)}\).`),
         body: L(T`<p>Die Varianz hat quadrierte Einheiten (Augen², €², Fills²). Darum zieht man oft die Wurzel: \(\sigma = \sqrt{\operatorname{Var}(X)}\) heißt <strong>Standardabweichung</strong> und hat wieder die Einheit von \(X\). Wie groß ist sie beim Würfel?</p>`,
           T`<p>The variance has squared units (points², €², fills²). That is why we often take the square root: \(\sigma = \sqrt{\operatorname{Var}(X)}\) is called the <strong>standard deviation</strong> and has the unit of \(X\) again. What is it for the die?</p>`),
         answer: DIE.sd,
@@ -685,6 +698,8 @@
       },
       {
         type: 'number',
+        given: L(T`Eine Order trifft deine Quote mit Wahrscheinlichkeit 0,3: \(X = 1\) bei einem Treffer, sonst \(X = 0\); \(E[X] = 0{,}3\).`,
+          T`An order hits your quote with probability 0.3: \(X = 1\) for a hit, otherwise \(X = 0\); \(E[X] = 0.3\).`),
         body: L(T`<p>Wie groß ist die Varianz dieser Bernoulli-Variable? Nutze \(\operatorname{Var}(X) = E[X^2] - \mu^2\).</p>`,
           T`<p>What is the variance of this Bernoulli variable? Use \(\operatorname{Var}(X) = E[X^2] - \mu^2\).</p>`),
         answer: P_HIT * (1 - P_HIT),
@@ -749,6 +764,9 @@
       },
       {
         type: 'number',
+        given: L('Drei unabhängige Orders, jede trifft deine Quote mit Wahrscheinlichkeit 0,3; die Folgen mit genau einem Treffer sind ',
+          'Three independent orders, each hitting your quote with probability 0.3; the sequences with exactly one hit are ') +
+          hitSeq('100') + ', ' + hitSeq('010') + L(' und ', ' and ') + hitSeq('001') + '.',
         body: L(T`<p>Jede dieser drei Folgen hat dieselbe Wahrscheinlichkeit \(${tex(SEQ_100)}\) – es sind dieselben Faktoren in anderer Reihenfolge. Wie wahrscheinlich ist <strong>genau ein</strong> Treffer bei 3 Orders?</p>`,
           T`<p>Each of these three sequences has the same probability \(${tex(SEQ_100)}\) – the same factors in a different order. How likely is <strong>exactly one</strong> hit among 3 orders?</p>`),
         answer: ONE_OF_3,
@@ -1017,6 +1035,8 @@
       },
       {
         type: 'number',
+        given: L(T`Du würfelst mit einem fairen Würfel, bis die erste 6 fällt; \(T\) ist die Anzahl der Würfe, den Wurf mit der 6 mitgezählt.`,
+          T`You roll a fair die until the first 6 comes up; \(T\) is the number of rolls, counting the roll that shows the 6.`),
         body: L(T`<p>Wie wahrscheinlich ist es, dass du <strong>mehr als 6</strong> Würfe brauchst, also \(T > 6\)?</p>`,
           T`<p>How likely is it that you need <strong>more than 6</strong> rolls, i.e. \(T > 6\)?</p>`),
         answer: MORE6,
@@ -1061,6 +1081,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simuliert wurden mindestens 500 Runden „würfeln bis zur ersten 6“ mit einem fairen Würfel; die Wartezeit einer Runde ist die Anzahl ihrer Würfe, den Wurf mit der 6 mitgezählt.',
+          'At least 500 rounds of “roll until the first 6” with a fair die were simulated; the waiting time of a round is its number of rolls, counting the roll that shows the 6.'),
         body: L('<p>Wo pendelt sich die durchschnittliche Wartezeit in deiner Simulation ein?</p>', '<p>Where does the average waiting time in your simulation settle?</p>'),
         options: [
           { value: 'mean', label: L('Bei etwa 3,5', 'At about 3.5'), why: L('Schau auf die Statistik unter dem Diagramm.', 'Look at the statistics below the chart.') },
@@ -1241,6 +1264,8 @@
       },
       {
         type: 'number',
+        given: L(T`Die Minute ist in 60 Sekunden zerlegt; in jeder Sekunde kommt mit Wahrscheinlichkeit \(p = \tfrac{1}{30}\) eine Order, sonst keine, unabhängig von den anderen Sekunden.`,
+          T`The minute is cut into 60 seconds; in each second an order arrives with probability \(p = \tfrac{1}{30}\), otherwise none, independently of the other seconds.`),
         body: L('<p>Wie wahrscheinlich ist in diesem Modell eine Minute ohne Order – alle 60 Sekunden leer?</p>', '<p>In this model, how likely is a minute without an order – all 60 seconds empty?</p>'),
         answer: EMPTY60,
         answerText: L('(29/30)⁶⁰ ≈ ', '(29/30)⁶⁰ ≈ ') + num(EMPTY60, 3),
@@ -1290,6 +1315,7 @@
       },
       {
         type: 'number',
+        given: L('Die Anzahl der Orders in einer Minute ist Poisson-verteilt.', 'The number of orders in a minute is Poisson distributed.'),
         body: L(T`<p>Und genau 3 Orders bei \(\lambda = 2\)?</p>`, T`<p>And exactly 3 orders with \(\lambda = 2\)?</p>`),
         answer: P3,
         answerText: 'e^(−2) · 8/6 ≈ ' + num(P3, 4),
@@ -1332,6 +1358,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simuliert wurden mindestens 300 Minuten, in denen Orders zufällig und unabhängig voneinander eintreffen, im Mittel 2 pro Minute; die Anzahl pro Minute ist Poisson-verteilt mit \(\lambda = 2\).`,
+          T`At least 300 minutes were simulated in which orders arrive at random and independently of each other, on average 2 per minute; the number per minute is Poisson distributed with \(\lambda = 2\).`),
         body: L('<p>Was fällt dir an Mittelwert und Varianz der simulierten Anzahlen auf?</p>', '<p>What do you notice about the mean and the variance of the simulated counts?</p>'),
         options: [
           { value: 'both', label: L('Beide liegen nahe 2', 'Both are close to 2') },
@@ -1520,6 +1549,8 @@
       },
       {
         type: 'number',
+        given: L(T`Die Anzahl der Orders pro Sekunde wird durch eine Poisson-Verteilung mit \(\lambda = ${LAM}\) angenähert.`,
+          T`The number of orders per second is approximated by a Poisson distribution with \(\lambda = ${LAM}\).`),
         body: L('<p>Wie wahrscheinlich ist mit dieser Näherung eine Sekunde ganz ohne Order?</p>', '<p>Using this approximation, how likely is a second without any order?</p>'),
         answer: P0,
         answerText: 'e^(−2) ≈ ' + num(P0, 4),

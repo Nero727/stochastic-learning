@@ -65,6 +65,12 @@
       '</tbody></table></div>';
   }
 
+  // Fixed values for a `given` box: a lead sentence and a small table whose rows start with a header cell.
+  const givenTable = (lead, head, rows) => lead +
+    '<div class="table-scroll"><table class="stat-table"><thead><tr>' + head.map((x) => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table></div>';
+
   // Keeps only diagnosed mistakes that differ clearly from the answer and from each other.
   function mistakesFor(answer, list) {
     const out = [];
@@ -246,6 +252,9 @@
   const MKT = [0, 1, 2, 3, 4].map((n) => iterate([0, 1], MARKET, n));
   const MARKET_SQ = mulMat(MARKET, MARKET);
   const MARKET_TABLE = matTable(MARKET, [CALM, HECTIC]);
+  // The market model restated in one line on cards that need it.
+  const MARKET_GIVEN = L(T`Markt mit den Zuständen ruhig, hektisch (in dieser Reihenfolge) und \(P = ${matTex(MARKET)}\)`,
+    T`Market with the states calm, hectic (in this order) and \(P = ${matTex(MARKET)}\)`);
   const MARKET_SHOW = T`\[P = ${matTex(MARKET)}\]` + L('<p class="small muted">Zeilen und Spalten in der Reihenfolge ruhig, hektisch.</p>', '<p class="small muted">Rows and columns in the order calm, hectic.</p>');
   const AB = [[0.8, 0.2], [0.4, 0.6]];
   const AB2 = iterate([1, 0], AB, 2);
@@ -338,6 +347,11 @@
       },
       {
         type: 'choice',
+        given: givenTable(
+          L(T`Der Markt startet hektisch; berechnete Anteile ruhiger Märkte nach \(n\) Minuten, gerundet:`,
+            T`The market starts hectic; computed shares of calm markets after \(n\) minutes, rounded:`),
+          [T`\(n\)`, L('Anteil ruhig', 'Calm share')],
+          [0, 1, 2, 4, 8, 12].map((n) => [String(n), num(iterate([0, 1], MARKET, n)[0], 4)])),
         body: L('<p>Bei welchem Wert pendelt sich der Anteil „ruhig“ ein?</p>', '<p>At which value does the “calm” share settle?</p>'),
         options: [
           { value: 'pi', label: L('Bei etwa 0,83', 'At about 0.83') },
@@ -351,6 +365,8 @@
       },
       {
         type: 'choice',
+        given: MARKET_GIVEN + L(`; beim Start „hektisch“ pendelte sich der Anteil „ruhig“ bei etwa ${num(MARKET_PI[0], 2)} ein.`,
+          `; with the start “hectic” the “calm” share settled at about ${num(MARKET_PI[0], 2)}.`),
         body: L('<p>Und wenn es gerade <strong>ruhig</strong> ist? Das Widget startet diesmal mit „ruhig“. Rechne ein paar Schritte: Wo landet der Anteil „ruhig“?</p>',
           '<p>And if it is <strong>calm</strong> right now? This time the widget starts with “calm”. Take a few steps: where does the “calm” share end up?</p>'),
         widget: (el, api) => iterateWidget(el, api, { P: MARKET, labels: [CALM, HECTIC], starts: [{ label: CALM, p: [1, 0] }, { label: HECTIC, p: [0, 1] }] }),
@@ -434,6 +450,9 @@
   const VENUE_PI = [0.75, 0.25];
   const Q6 = [[0.8, 0.2], [0.4, 0.6]];
   const HALF = [0.5, 0.5];
+  // The switching rates of the two venues, restated on cards that need them.
+  const VENUE_RATES = L('jeden Tag wechseln 10 % der Händler von A nach B und 30 % der Händler von B nach A',
+    'every day 10% of the traders at A switch to B and 30% of the traders at B switch to A');
 
   SL.registerCardLesson({
     id: 'wz8-fixvektoren',
@@ -456,6 +475,7 @@
       },
       {
         type: 'number',
+        given: L('1200 Händler an den Handelsplätzen A und B, heute je 600; ', '1200 traders on the venues A and B, 600 on each today; ') + VENUE_RATES + '.',
         body: L('<p>Wie viele Händler wechseln morgen von B nach A?</p>', '<p>How many traders switch from B to A tomorrow?</p>'),
         answer: 180,
         tol: { abs: 0.5 },
@@ -469,6 +489,8 @@
       },
       {
         type: 'number',
+        given: L('Heute sind 600 Händler bei A; davon wechseln morgen 10 % nach B. Aus B kommen morgen 180 Händler hinzu.',
+          'Today there are 600 traders at A; 10% of them switch to B tomorrow. Tomorrow 180 traders come over from B.'),
         body: L('<p>Wie viele Händler sind morgen bei A?</p>', '<p>How many traders are at A tomorrow?</p>'),
         answer: 720,
         tol: { abs: 0.5 },
@@ -487,6 +509,7 @@
       },
       {
         type: 'number',
+        given: L('1200 Händler an den Handelsplätzen A und B; ', '1200 traders on the venues A and B; ') + VENUE_RATES + '.',
         body: L('<p>Verschiebe die heutige Aufteilung mit dem Regler. Bei welcher Zahl von Händlern bei A bleibt alles, wie es ist – morgen genauso viele wie heute?</p>',
           '<p>Shift today’s split with the slider. For which number of traders at A does everything stay as it is – as many tomorrow as today?</p>'),
         widget: balanceWidget,
@@ -544,6 +567,7 @@
       },
       {
         type: 'choice',
+        given: L('Vektoren (Händler bei A; Händler bei B); ', 'Vectors (traders at A, traders at B); ') + VENUE_RATES + '.',
         body: L(T`<p>Auch die Anzahlen \(${vecTex([900, 300])}\) bleiben gleich: 90 wechseln in jede Richtung. Was ist mit \(${vecTex([1800, 600])}\) – doppelt so viele Händler, gleiche Wechselquoten?</p>`,
           T`<p>The counts \(${vecTex([900, 300])}\) stay the same too: 90 switch in each direction. What about \(${vecTex([1800, 600])}\) – twice as many traders, same switching rates?</p>`),
         options: [
@@ -556,6 +580,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Händler wechseln täglich zwischen A und B nach \(P = ${matTex(VENUE)}\) (Reihenfolge A, B): 10 % von A nach B, 30 % von B nach A.`,
+          T`Traders switch daily between A and B according to \(P = ${matTex(VENUE)}\) (order A, B): 10% from A to B, 30% from B to A.`),
         body: L('<p>Was passiert, wenn du bei einer anderen Verteilung startest und immer wieder mit P multiplizierst? Probiere beide Starts aus.</p>', '<p>What happens if you start from a different distribution and keep multiplying by P? Try both starts.</p>'),
         widget: (el, api) => iterateWidget(el, api, { P: VENUE, labels: ['A', 'B'], starts: [{ label: L('je 0,5', '0.5 each'), p: HALF }, { label: L('alle bei B', 'all at B'), p: [0, 1] }], pi: VENUE_PI }),
         options: [
@@ -569,6 +595,7 @@
       },
       {
         type: 'choice',
+        given: L('Handelsplätze A und B; ', 'Venues A and B; ') + VENUE_RATES + '.',
         body: L('<p>Im Gleichgewicht sind 900 Händler bei A und 300 bei B. Wechseln dann überhaupt noch Händler?</p>', '<p>In equilibrium there are 900 traders at A and 300 at B. Do any traders still switch then?</p>'),
         options: [
           { value: 'yes', label: L('Ja – jeden Tag 90 in jede Richtung', 'Yes – 90 in each direction every day') },
@@ -762,6 +789,8 @@
       },
       {
         type: 'choice',
+        given: L(T`\(P = ${matTex(VENUE)}\) hat den Fixvektor \(\pi = ${vecTex(VENUE_PI)}\) (Eigenwert 1) und den Eigenvektor \(${vecTex([1, -1])}\) mit Eigenwert \(${tex(VENUE_L2)}\).`,
+          T`\(P = ${matTex(VENUE)}\) has the fixed vector \(\pi = ${vecTex(VENUE_PI)}\) (eigenvalue 1) and the eigenvector \(${vecTex([1, -1])}\) with eigenvalue \(${tex(VENUE_L2)}\).`),
         body: L(T`<p>Warum ist gerade \(${vecTex([1, -1])}\) wichtig? Der Abstand \(p_n - \pi\) zweier Verteilungen hat Einträge mit Summe 0 – bei zwei Zuständen ist er also ein Vielfaches von \(${vecTex([1, -1])}\). Was macht ein Schritt mit diesem Abstand?</p>`,
           T`<p>Why does \(${vecTex([1, -1])}\) matter so much? The gap \(p_n - \pi\) between two distributions has entries that sum to 0 – with two states it is therefore a multiple of \(${vecTex([1, -1])}\). What does one step do to this gap?</p>`),
         options: [
@@ -833,6 +862,8 @@
       },
       {
         type: 'choice',
+        given: L('Deine Limit-Order steht jede Sekunde vorn (zum besten Preis) oder dahinter; vorn bleibt sie mit 80 % vorn und wird mit 20 % überboten; dahinter holst du sie mit 30 % wieder nach vorn.',
+          'Each second your limit order is at the top (at the best price) or behind; at the top it stays there with 80% and is outbid with 20%; from behind you move it back to the top with 30%.'),
         body: L('<p>Ohne Rechnung: Wo steht deine Order auf lange Sicht öfter?</p>', '<p>Without calculating: where is your order more often in the long run?</p>'),
         options: [
           { value: 'top', label: L('Vorn', 'At the top') },
@@ -941,6 +972,8 @@
       },
       {
         type: 'number',
+        given: L(T`Aus dem vorherigen Schritt gilt \(\pi_2 = ${tex(TICKS[0][1] / TICKS[1][0])}\,\pi_1\).`,
+          T`From the previous step, \(\pi_2 = ${tex(TICKS[0][1] / TICKS[1][0])}\,\pi_1\).`),
         body: L(T`<p>Die dritte Spalte liefert genauso \(${tex(0.2)}\,\pi_2 = ${tex(0.3)}\,\pi_3\), also \(\pi_3 = \tfrac23\,\pi_2 = ${tex(0.4)}\,\pi_1\). Mit \(\pi_1 + \pi_2 + \pi_3 = 1\): Wie groß ist \(\pi_1\)?</p>`,
           T`<p>In the same way the third column gives \(${tex(0.2)}\,\pi_2 = ${tex(0.3)}\,\pi_3\), so \(\pi_3 = \tfrac23\,\pi_2 = ${tex(0.4)}\,\pi_1\). With \(\pi_1 + \pi_2 + \pi_3 = 1\): what is \(\pi_1\)?</p>`),
         answer: 1 / (1 + 0.6 + 0.4),
@@ -954,6 +987,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Spread von 1, 2 oder 3 Ticks, Wechsel jede Sekunde nach \(P = ${matTex(TICKS)}\); jeder Schritt rechnet \(p_{n+1} = p_n P\).`,
+          T`Spread of 1, 2 or 3 ticks, changing every second according to \(P = ${matTex(TICKS)}\); each step computes \(p_{n+1} = p_n P\).`),
         body: L(T`<p>Prüfe das Ergebnis mit der Iteration aus Lektion 1: Rechne etwa zehn Schritte, gern von beiden Starts aus. Wohin läuft \(p_n\)?</p>`, T`<p>Check the result with the iteration from lesson 1: take about ten steps, from both starts if you like. Where does \(p_n\) go?</p>`),
         widget: (el, api) => iterateWidget(el, api, { P: TICKS, labels: TICK_LABELS, starts: [{ label: TICK_LABELS[0], p: [1, 0, 0] }, { label: TICK_LABELS[2], p: [0, 0, 1] }], pi: TICKS_PI }),
         options: [
@@ -1109,6 +1144,11 @@
       },
       {
         type: 'choice',
+        given: givenTable(
+          L(T`Berechnete Verteilungen nach \(n\) Minuten in der Reihenfolge dünn, normal, tief, gerundet:`,
+            T`Computed distributions after \(n\) minutes in the order thin, normal, deep, rounded:`),
+          [T`\(n\)`, L('Start dünn', 'Start thin'), L('Start tief', 'Start deep')],
+          [1, 4, 8].map((n) => [String(n)].concat([[1, 0, 0], [0, 0, 1]].map((p) => T`\(${vecTex(iterate(p, BOOK, n), 4)}\)`)))),
         body: L('<p>Wo pendeln sich die Anteile (dünn, normal, tief) ein?</p>', '<p>Where do the shares (thin, normal, deep) settle?</p>'),
         options: [
           { value: 'pi', label: T`\(\approx ${vecTex(BOOK_PI)}\)` },
@@ -1132,6 +1172,8 @@
       },
       {
         type: 'number',
+        given: L(T`Orderbuch-Modell mit den Zuständen dünn, normal, tief (ein Schritt pro Minute) und dem Fixvektor \(\pi = ${vecTex(BOOK_PI)}\).`,
+          T`Order-book model with the states thin, normal, deep (one step per minute) and the fixed vector \(\pi = ${vecTex(BOOK_PI)}\).`),
         body: L('<p>Ein Fixvektor sagt auch, welchen Anteil der <strong>Zeit</strong> die Kette auf lange Sicht in jedem Zustand verbringt. Die Kette läuft schon lange und hat ihren Start vergessen. Ein Handelstag hat 480 Minuten. In wie vielen davon ist das Buch im Mittel dünn?</p>',
           '<p>A fixed vector also tells you what share of the <strong>time</strong> the chain spends in each state in the long run. The chain has been running for a long time and has forgotten its start. A trading day has 480 minutes. In how many of them is the book thin on average?</p>'),
         answer: 480 * BOOK_PI[0],
@@ -1169,6 +1211,8 @@
       },
       {
         type: 'choice',
+        given: L(T`\(P\) ist das Orderbuch-Modell mit den Zuständen dünn, normal, tief: \(P = ${matTex(BOOK)}\).`,
+          T`\(P\) is the order-book model with the states thin, normal, deep: \(P = ${matTex(BOOK)}\).`),
         body: L(T`<p>Ein trägeres Buch bleibt öfter, wo es ist: Mit Trägheit \(s\) bleibt es in jeder Minute mit Wahrscheinlichkeit \(s\) einfach im selben Zustand, sonst folgt es \(P\). Schieb den Regler. Was ändert sich?</p>`,
           T`<p>A stickier book stays where it is more often: with stickiness \(s\) it simply stays in the same state with probability \(s\) each minute, otherwise it follows \(P\). Move the slider. What changes?</p>`),
         widget: stickyWidget,

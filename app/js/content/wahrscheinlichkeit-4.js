@@ -469,6 +469,8 @@
       },
       {
         type: 'choice',
+        given: L('Spiel: Du wirfst einen roten und einen blauen Würfel; ausgezahlt wird die größere der beiden Augenzahlen in Euro.',
+          'Game: you roll a red and a blue die; you are paid the larger of the two numbers in euros.'),
         body: L('<p>Die Würfel zeigen <span class="dg-red">rot 2</span> und <span class="dg-blue">blau 5</span>. Wie viel bekommst du?</p>',
           '<p>The dice show <span class="dg-red">red 2</span> and <span class="dg-blue">blue 5</span>. How much do you get?</p>'),
         widget: (el) => el.appendChild(W.dice([2, 5], ['die-red', 'die-blue'])),
@@ -484,6 +486,8 @@
       },
       {
         type: 'select',
+        given: L('Spiel: Du wirfst einen roten und einen blauen Würfel; ausgezahlt wird die größere der beiden Augenzahlen in Euro.',
+          'Game: you roll a red and a blue die; you are paid the larger of the two numbers in euros.'),
         body: L('<p>Markiere alle Ergebnisse (rot, blau), bei denen du genau <strong>2 €</strong> bekommst.</p>', '<p>Mark all outcomes (red, blue) that pay exactly <strong>€2</strong>.</p>'),
         cellLabel: 'pair',
         answer: (r, c) => Math.max(r, c) === 2,
@@ -507,6 +511,8 @@
       },
       {
         type: 'select',
+        given: L('M ist die Auszahlung im Würfelspiel: die größere der beiden Augenzahlen (rot, blau) in Euro.',
+          'M is the payout in the dice game: the larger of the two numbers (red, blue) in euros.'),
         body: L(T`<p>Das Ereignis „die Auszahlung ist 4 €“ schreibt man kurz \(\{M = 4\}\): die Menge aller Ergebnisse, bei denen M den Wert 4 annimmt.</p><p>Markiere \(\{M = 4\}\).</p>`,
           T`<p>The event “the payout is €4” is written \(\{M = 4\}\) for short: the set of all outcomes for which M takes the value 4.</p><p>Mark \(\{M = 4\}\).</p>`),
         cellLabel: 'pair',
@@ -517,6 +523,8 @@
       },
       {
         type: 'number',
+        given: L('M ist die Auszahlung im Würfelspiel: die größere der beiden Augenzahlen (rot, blau) in Euro.',
+          'M is the payout in the dice game: the larger of the two numbers (red, blue) in euros.'),
         body: L(T`<p>Wie wahrscheinlich ist \(\{M = 4\}\)? Man schreibt kurz \(P(M = 4)\).</p>`, T`<p>How likely is \(\{M = 4\}\)? For short, we write \(P(M = 4)\).</p>`),
         widget: (el) => W.diceGrid(el, { mode: 'show', label: 'pair', classFor: (r, c) => (Math.max(r, c) === 4 ? 'is-a' : '') }),
         answer: 7 / 36,
@@ -539,6 +547,8 @@
       },
       {
         type: 'number',
+        given: L('M ist die Auszahlung im Würfelspiel: die größere der beiden Augenzahlen (rot, blau) in Euro.',
+          'M is the payout in the dice game: the larger of the two numbers (red, blue) in euros.'),
         body: L(T`<p>Und wie wahrscheinlich ist die höchste Auszahlung, \(P(M = 6)\)?</p>`, T`<p>And how likely is the highest payout, \(P(M = 6)\)?</p>`),
         widget: maxGrid,
         answer: 11 / 36,
@@ -580,6 +590,8 @@
       },
       {
         type: 'number',
+        given: L('Ein Market Maker kauft eine Aktie für 99 €; sein Gewinn G ist der Kurs von morgen minus 99 €.',
+          'A market maker buys a share for €99; his profit G is tomorrow’s price minus €99.'),
         body: L(T`<p>Die Kurse 98 €, 100 € und 103 € haben die Wahrscheinlichkeiten 0,3, 0,5 und 0,2. Wie wahrscheinlich macht der Market Maker Gewinn – wie groß ist also \(P(G > 0)\)?</p>`,
           T`<p>The prices €98, €100 and €103 have probabilities 0.3, 0.5 and 0.2. How likely is the market maker to make a profit – that is, what is \(P(G > 0)\)?</p>`),
         answer: 0.7,
@@ -774,6 +786,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Zwei Würfel werden mindestens 1000-mal geworfen, und jedes Mal wird das Maximum M notiert; verglichen werden die relativen Häufigkeiten der Werte 1 bis 6 mit ihren Wahrscheinlichkeiten.',
+          'Simulation: two dice are rolled at least 1000 times, and the maximum M is noted each time; the relative frequencies of the values 1 to 6 are compared with their probabilities.'),
         body: L('<p>Was hast du in der Simulation beobachtet?</p>', '<p>What did you observe in the simulation?</p>'),
         options: [
           { value: 'match', label: L('Die Häufigkeiten nähern sich der Treppe 1/36, 3/36, …, 11/36', 'The frequencies approach the staircase 1/36, 3/36, …, 11/36') },
@@ -842,6 +857,7 @@
       },
       {
         type: 'number',
+        given: L('Spiel: Du wirfst einen fairen Würfel und bekommst die Augenzahl in Euro.', 'Game: you roll a fair die and get the number shown in euros.'),
         body: L('<p>Angenommen, in 6 Runden kommt jede Augenzahl genau einmal: 1, 2, 3, 4, 5, 6. Wie viel hast du dann im Schnitt pro Runde bekommen?</p>',
           '<p>Suppose that in 6 rounds every number comes up exactly once: 1, 2, 3, 4, 5, 6. How much did you get per round on average?</p>'),
         answer: 3.5,
@@ -862,6 +878,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Spiel: Du wirfst einen fairen Würfel und bekommst die Augenzahl in Euro; die Simulation zeigt deinen bisherigen Durchschnitt pro Runde über viele Runden.',
+          'Game: you roll a fair die and get the number shown in euros; the simulation shows your average per round so far, over many rounds.'),
         body: L('<p>Wo pendelt sich dein Durchschnitt pro Runde ein, wenn du immer weiterspielst?</p>', '<p>Where does your average per round settle if you keep playing?</p>'),
         options: [
           { value: 3.5, label: L('Bei etwa 3,50 €', 'At about €3.50') },
@@ -891,6 +910,8 @@
       },
       {
         type: 'number',
+        given: L('In den betrachteten 100 Runden beträgt die Gesamtauszahlung 250 €.',
+          'In the 100 rounds considered, the total payout is €250.'),
         body: L('<p>Wie viel ist das im Schnitt <strong>pro Runde</strong>?</p>', '<p>How much is that <strong>per round</strong> on average?</p>'),
         answer: 2.5,
         unit: '€',
@@ -1043,6 +1064,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Der Gewinn im neuen Spiel ist \(2X - 3\) Euro; sein zuvor berechneter Erwartungswert beträgt 4 €.`,
+          T`The gain in the new game is \(2X - 3\) euros; its expected value, computed before, is €4.`),
         body: L(T`<p>Vergleiche mit \(E[X] = 3{,}5\). Welche Regel liefert die 4 direkt?</p>`, T`<p>Compare with \(E[X] = 3.5\). Which rule gives the 4 directly?</p>`),
         options: [
           { value: 'lin', label: T`\(E[2X - 3] = 2\,E[X] - 3\)` },
@@ -1117,6 +1140,8 @@
       },
       {
         type: 'choice',
+        given: L(T`X und Y sind die Fills auf deinem Bid und deinem Ask in einer Minute; beide hängen davon ab, wie viel im Markt los ist; aus der Tabelle berechnet: \(E[X + Y] = 1{,}5\).`,
+          T`X and Y are the fills on your bid and on your ask in one minute; both depend on how busy the market is; calculated from the table: \(E[X + Y] = 1.5\).`),
         body: L(T`<p>Aus derselben Tabelle: \(E[X] = 0{,}3 \cdot 2 = 0{,}6\) und \(E[Y] = 0{,}3 \cdot 1 + 0{,}2 \cdot 3 = 0{,}9\). Was fällt dir auf?</p>`,
           T`<p>From the same table: \(E[X] = 0.3 \cdot 2 = 0.6\) and \(E[Y] = 0.3 \cdot 1 + 0.2 \cdot 3 = 0.9\). What do you notice?</p>`),
         widget: scenarioTable,
@@ -1144,6 +1169,8 @@
       },
       {
         type: 'number',
+        given: L(T`Du wirfst einen Würfel dreimal; \(I_1 = 1\), wenn der erste Wurf eine 6 ist, sonst \(I_1 = 0\); \(E[I_1] = \tfrac16\).`,
+          T`You roll a die three times; \(I_1 = 1\) if the first roll is a 6, otherwise \(I_1 = 0\); \(E[I_1] = \tfrac16\).`),
         body: L(T`<p>Ebenso zeigt \(I_2\) an, ob der zweite Wurf eine 6 ist, und \(I_3\), ob der dritte eine 6 ist. Die Anzahl der Sechsen ist dann \(N = I_1 + I_2 + I_3\). Wie groß ist \(E[N]\)?</p>`,
           T`<p>Likewise, \(I_2\) indicates whether the second roll is a 6, and \(I_3\) whether the third is. The number of sixes is then \(N = I_1 + I_2 + I_3\). What is \(E[N]\)?</p>`),
         answer: 0.5,
@@ -1233,6 +1260,7 @@
       },
       {
         type: 'number',
+        given: L('Strategie A bringt an 99 % aller Tage +1 € und verliert an 1 % der Tage 150 €.', 'Strategy A makes +€1 on 99% of all days and loses €150 on 1% of days.'),
         body: L('<p>An wie vielen von 100 Tagen erwartest du einen Verlust?</p>', '<p>On how many of 100 days do you expect a loss?</p>'),
         answer: 1,
         tol: { abs: 0.01 },
@@ -1245,6 +1273,8 @@
       },
       {
         type: 'number',
+        given: L('Strategie A bringt an 99 % aller Tage +1 € und verliert an 1 % der Tage 150 €; in 100 Tagen erwartest du also 99 Gewinntage und 1 Verlusttag.',
+          'Strategy A makes +€1 on 99% of all days and loses €150 on 1% of days; so in 100 days you expect 99 winning days and 1 losing day.'),
         body: L('<p>Wie viel bringt A in diesen 100 Tagen insgesamt?</p>', '<p>How much does A make over these 100 days in total?</p>'),
         answer: -51,
         tol: { abs: 0.01 },
@@ -1260,6 +1290,8 @@
       },
       {
         type: 'number',
+        given: L('Für 100 Tage wurde ein erwarteter Gesamtgewinn von −51 € berechnet.',
+          'For 100 days, an expected total profit of −€51 was calculated.'),
         body: L(T`<p>Und im Schnitt pro Tag: Wie groß ist \(E[X]\) für den Tagesgewinn X?</p>`, T`<p>And per day on average: what is \(E[X]\) for the daily profit X?</p>`),
         answer: -0.51,
         unit: '€',
@@ -1286,6 +1318,7 @@
       },
       {
         type: 'choice',
+        given: L('Strategie A bringt an 99 % aller Tage +1 € und verliert an 1 % der Tage 150 €; X ist der Tagesgewinn.', 'Strategy A makes +€1 on 99% of all days and loses €150 on 1% of days; X is the daily profit.'),
         body: L(T`<p>\(E[X] = -0{,}51\) €. Was zeigt A an einem <strong>typischen</strong> Tag?</p>`, T`<p>\(E[X] = -0.51\) euros. What does A show on a <strong>typical</strong> day?</p>`),
         options: [
           { value: 'plus', label: L('+1 €', '+€1') },
@@ -1307,6 +1340,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Strategie A bringt an 99 % aller Tage +1 € und verliert an 1 % der Tage 150 €; simuliert werden Jahre mit je 250 Handelstagen; die Kurve zeigt den aufgelaufenen Gewinn im Lauf des Jahres.',
+          'Strategy A makes +€1 on 99% of all days and loses €150 on 1% of days; the simulation runs years of 250 trading days each; the curve shows the running total over the year.'),
         body: L('<p>Wie sieht ein typischer simulierter Jahresverlauf aus?</p>', '<p>What does a typical simulated year look like?</p>'),
         options: [
           { value: 'steamroller', label: L('Ein langsamer, stetiger Anstieg, unterbrochen von wenigen tiefen Einbrüchen', 'A slow, steady climb, interrupted by a few deep drops') },

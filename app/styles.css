@@ -519,6 +519,13 @@ body.is-player main { padding-bottom: 96px; }
 .card-tag { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 0.75rem; padding: 2px 9px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
 .card-tag-soft { background: var(--accent-soft); color: var(--accent); }
 .card-title { font-size: 1.4rem; margin: 4px 0 10px; }
+.card-given { margin: 4px 0 12px; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: var(--radius-small); background: var(--surface-2); font-size: 0.95rem; line-height: 1.5; }
+.card-given-label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 2px; }
+.card-given .stat-table { margin: 6px 0 2px; min-width: 0; font-size: 0.88rem; }
+.card-given .stat-table th, .card-given .stat-table td { padding: 3px 10px; }
+.card-replay { margin: 4px 0 14px; border: 1px solid var(--border); border-radius: var(--radius-small); padding: 8px 12px; }
+.card-replay > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.card-replay[open] > summary { margin-bottom: 8px; }
 .card-body { font-size: 1.06rem; }
 .card-body p { margin-bottom: 0.7em; }
 .card-widget:empty, .card-interaction:empty, .card-tools:empty, .scaffold-slot:empty { display: none; }
@@ -697,6 +704,8 @@ body.is-player .tutor-launcher { bottom: 80px; }
 .tutor-msg ul, .tutor-msg ol { margin: 0 0 0.6em; padding-left: 1.2em; }
 .tutor-msg > :last-child { margin-bottom: 0; }
 .tutor-msg .katex-display { overflow-x: auto; overflow-y: hidden; margin: 0.4em 0; }
+.tutor-msg .tutor-display { margin: 0 0 0.6em; }
+.tutor-msg code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; padding: 1px 4px; border-radius: 4px; background: var(--surface); }
 .tutor-msg.is-user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; white-space: pre-wrap; }
 .tutor-msg.is-tutor { align-self: flex-start; background: var(--surface-2); border-bottom-left-radius: 4px; }
 .tutor-msg.is-pending { color: var(--muted); font-style: italic; }

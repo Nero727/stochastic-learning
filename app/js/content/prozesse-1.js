@@ -57,6 +57,12 @@
     return parts.slice(0, -1).join(', ') + L(' und ', ' and ') + parts[parts.length - 1];
   }
 
+  // A small table for a card's `given` box; the first cell of each row is the row label.
+  const givenTable = (head, rows) => '<div class="table-scroll"><table class="stat-table"><thead><tr>'
+    + head.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div>';
+
   // ---------- Widgets ----------
 
   // A light band behind the plot between x = a and x = b (data heights y0 … y1).
@@ -520,10 +526,13 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Ankünfte, die völlig unabhängig voneinander kommen, im Mittel eine pro Sekunde, jeweils 20 Sekunden lang.',
+          'Simulation: arrivals that come completely independently of each other, one per second on average, 20 seconds at a time.'),
         body: L('<p>Wie lagen die Ankünfte in deinen Simulationen?</p>', '<p>How were the arrivals spread in your simulations?</p>'),
         options: [
-          { value: 'clumps', label: L('Mit Häufungen und langen Lücken – wie Zeile B', 'With clusters and long gaps – like row B') },
-          { value: 'even', label: L('Fast gleichmäßig, etwa eine pro Sekunde – wie Zeile A', 'Almost evenly, about one per second – like row A'), why: L('Schau auf die Abstände: Der kürzeste lag meist weit unter einer Sekunde, der längste bei mehreren Sekunden.', 'Look at the gaps: the shortest was usually far below one second, the longest several seconds.') },
+          { value: 'clumps', label: L('Mit Häufungen und langen Lücken', 'With clusters and long gaps') },
+          { value: 'even', label: L('Fast gleichmäßig, etwa eine pro Sekunde', 'Almost evenly, about one per second'), why: L('Schau auf die Abstände: Der kürzeste lag meist weit unter einer Sekunde, der längste bei mehreren Sekunden.', 'Look at the gaps: the shortest was usually far below one second, the longest several seconds.') },
           { value: 'twenty', label: L('Jedes Mal genau 20 Ankünfte', 'Exactly 20 arrivals every time'), why: L('Im Mittel sind es 20, aber die Anzahl schwankt von Lauf zu Lauf.', 'On average there are 20, but the number varies from run to run.') }
         ],
         answer: 'clumps',
@@ -633,6 +642,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: zufällige Ankünfte mit \(\lambda = 3\) pro Minute, gezählt in vielen einminütigen Fenstern; die Balken zeigen, wie oft ein Fenster \(k\) Orders enthielt.`,
+          T`Simulation: random arrivals at \(\lambda = 3\) per minute, counted in many one-minute windows; the bars show how often a window contained \(k\) orders.`),
         body: L('<p>Die orangen Punkte zeigten die Poisson-Verteilung mit Parameter 3 (aus Level 5 im Bereich Wahrscheinlichkeit). Wie passten sie zu deinen Balken?</p>',
           '<p>The orange dots showed the Poisson distribution with parameter 3 (from level 5 of the Probability area). How did they match your bars?</p>'),
         options: [
@@ -1020,6 +1032,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: viele 3-Minuten-Pfade eines Poisson-Prozesses mit \(\lambda = 1\) pro Minute, gruppiert nach \(N(1)\), der Anzahl in der ersten Minute; orange Balken: mittleres \(N(3)\).`,
+          T`Simulation: many 3-minute paths of a Poisson process with \(\lambda = 1\) per minute, grouped by \(N(1)\), the number in the first minute; orange bars: mean \(N(3)\).`),
         body: L('<p>Was zeigten die blauen Balken – die Anzahl zwischen Minute 1 und 3?</p>', '<p>What did the blue bars – the number between minute 1 and 3 – show?</p>'),
         options: [
           { value: 'flat', label: L('Sie waren alle etwa 2 – egal, wie viele Orders in der ersten Minute kamen', 'They were all about 2 – no matter how many orders came in the first minute') },
@@ -1146,6 +1161,15 @@
   const EMPTY60 = Math.pow(0.95, 60);
   const RARE_EXACT = S.binomialPmf(2, 500, 0.004);
   const SLOT_MU = 1200 * 0.002;
+  // Binomial(n, 3/n) for some slot counts of the doubling widget against Poisson(3), at three points k.
+  const LIMIT_NS = [5, 20, 80];
+  const LIMIT_KS = [0, 3, 6];
+  const p4 = (x) => (x === 0 ? '0' : SL.fmt.fixed(x, 4)); // four decimals in every cell; an impossible value stays a plain 0
+  const LIMIT_GIVEN = L(T`Balken: \(\text{Binomial}(n, \tfrac3n)\); orange Punkte: \(\text{Poisson}(3)\). Berechnete Wahrscheinlichkeiten an drei Vergleichsstellen, gerundet:`,
+    T`Bars: \(\text{Binomial}(n, \tfrac3n)\); orange dots: \(\text{Poisson}(3)\). Calculated probabilities at three points of comparison, rounded:`)
+    + givenTable([L('Darstellung', 'Series')].concat(LIMIT_KS.map((k) => T`\(k = ${k}\)`)),
+      LIMIT_NS.map((n) => [L(T`Balken, \(n = ${n}\)`, T`Bars, \(n = ${n}\)`)].concat(LIMIT_KS.map((k) => p4(S.binomialPmf(k, n, 3 / n)))))
+        .concat([[L('Orange Punkte', 'Orange dots')].concat(LIMIT_KS.map((k) => p4(pois(k, 3))))]));
 
   SL.registerCardLesson({
     id: 'sp1-grenzwert',
@@ -1182,6 +1206,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Eine Minute, geteilt in Slots zu je einer Sekunde; in jedem Slot kommt mit Wahrscheinlichkeit \(0{,}05\) eine Order – ein unfairer Münzwurf pro Slot.`,
+          T`A minute split into slots of one second each; in each slot an order arrives with probability \(0.05\) – one biased coin toss per slot.`),
         body: L('<p>Welche Verteilung hat die Anzahl der Orders in den 60 Slots? Die Slots sind unabhängig voneinander.</p>',
           '<p>Which distribution does the number of orders in the 60 slots have? The slots are independent of each other.</p>'),
         options: [
@@ -1195,6 +1221,8 @@
       },
       {
         type: 'number',
+        given: L(T`Eine Minute, geteilt in Slots zu je einer Sekunde; in jedem Slot kommt unabhängig von den anderen mit Wahrscheinlichkeit \(0{,}05\) eine Order.`,
+          T`A minute split into slots of one second each; in each slot an order arrives with probability \(0.05\), independently of the other slots.`),
         body: L('<p>Wie wahrscheinlich bleiben <strong>alle 60 Slots leer</strong>?</p>', '<p>How likely is it that <strong>all 60 slots stay empty</strong>?</p>'),
         answer: EMPTY60,
         answerText: T`\(${tex(0.95)}^{60} \approx ${tex(EMPTY60, 4)}\)`,
@@ -1222,6 +1250,7 @@
       },
       {
         type: 'choice',
+        given: LIMIT_GIVEN,
         body: L(T`<p>Was passierte, als \(n\) wuchs?</p>`, T`<p>What happened as \(n\) grew?</p>`),
         options: [
           { value: 'conv', label: L('Die Balken näherten sich den orangen Punkten', 'The bars approached the orange dots') },

@@ -432,6 +432,7 @@
       },
       {
         type: 'number',
+        given: L('Die Maschine verdoppelt die Eingabe und zählt dann 1 dazu.', 'The machine doubles the input and then adds 1.'),
         body: L('<p>Zurück zum Rätsel vom Anfang: Was macht die Maschine aus <strong>10</strong>?</p>', '<p>Back to the puzzle from the start: what does the machine turn <strong>10</strong> into?</p>'),
         answer: machine(10),
         tol: { abs: 0.01 },
@@ -627,6 +628,7 @@
       },
       {
         type: 'number',
+        given: L('Das Papier ist anfangs 0,1 mm dick; jede Faltung verdoppelt seine Dicke.', 'The paper starts out 0.1 mm thick; each fold doubles its thickness.'),
         body: L('<p>Wie dick ist das Papier also nach 10 Faltungen?</p>', '<p>So how thick is the paper after 10 folds?</p>'),
         answer: PAPER(10),
         unit: 'mm',
@@ -666,6 +668,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Angebot A: nach \(n\) Tagen \(100 \cdot n\) Euro; Angebot B: nach \(n\) Tagen \(2^n\) Euro.`,
+          T`Offer A: \(100 \cdot n\) euros after \(n\) days; offer B: \(2^n\) euros after \(n\) days.`),
         body: L('<p>Was unterscheidet die beiden Angebote grundsätzlich?</p>', '<p>What is the basic difference between the two offers?</p>'),
         options: [
           { value: 'right', label: L('A zählt jeden Tag denselben Betrag dazu, B multipliziert jeden Tag mit demselben Faktor.', 'A adds the same amount every day, B multiplies by the same factor every day.') },
@@ -756,6 +760,7 @@
       {
         type: 'number',
         noHelp: true,
+        given: L('Jede Faltung in der Mitte verdoppelt die Dicke des Papiers.', 'Each fold in half doubles the thickness of the paper.'),
         body: L('<p>Zurück zum Papier (0,1 mm dick): Nach wie vielen Faltungen wäre es zum ersten Mal dicker als 1 m, also 1000 mm?</p>',
           '<p>Back to the paper (0.1 mm thick): after how many folds would it first be thicker than 1 m, that is 1000 mm?</p>'),
         answer: 14,
@@ -840,6 +845,7 @@
       },
       {
         type: 'number',
+        given: L('Startguthaben 1 €.', 'Starting balance €1.'),
         body: L('<p>Jetzt vier Portionen: jedes Vierteljahr 25 %. Pro Vierteljahr wird das Guthaben also mit 1,25 multipliziert. Wie viel ist es am Jahresende?</p>',
           '<p>Now four portions: 25% every quarter. So each quarter the balance is multiplied by 1.25. How much is it at the end of the year?</p>'),
         answer: compound(4),
@@ -865,6 +871,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Startguthaben 1 €; die Bank zahlt 100 % Zinsen pro Jahr, verteilt auf \(n\) Portionen, und jede Portion bringt sofort selbst wieder Zinsen.`,
+          T`Starting balance €1; the bank pays 100% interest per year, split into \(n\) portions, and each portion immediately earns interest itself.`),
         body: L(T`<p>Mit \(n\) Portionen gibt es pro Portion den Zinssatz \(\tfrac1n\) – bei \(n = 4\) also \(\tfrac14 = 25\,\%\). Welcher Ausdruck gibt den Betrag am Jahresende?</p>`,
           T`<p>With \(n\) portions, each portion pays the interest rate \(\tfrac1n\) – for \(n = 4\) that is \(\tfrac14 = 25\%\). Which expression gives the amount at the end of the year?</p>`),
         options: [
@@ -890,6 +898,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Bei 100 % Zinsen pro Jahr, verteilt auf \(n\) Portionen mit Zinseszins, werden aus 1 € am Jahresende \(\left(1 + \tfrac1n\right)^n\) Euro: jährlich ${eur(compound(1))}; halbjährlich ${eur(compound(2))}; vierteljährlich ≈ ${eur(compound(4))}; täglich ≈ ${eur(compound(365))}.`,
+          T`At 100% interest per year, split into \(n\) portions with compounding, €1 becomes \(\left(1 + \tfrac1n\right)^n\) euros by the end of the year: yearly ${eur(compound(1))}; half-yearly ${eur(compound(2))}; quarterly ≈ ${eur(compound(4))}; daily ≈ ${eur(compound(365))}.`),
         body: L('<p>Was passiert, wenn du das Jahr immer weiter aufteilst?</p>', '<p>What happens as you keep splitting the year further?</p>'),
         options: [
           { value: 'limit', label: L('Der Betrag nähert sich einer Grenze knapp über 2,7 €.', 'The amount approaches a limit just above €2.70.') },
@@ -1047,6 +1057,8 @@
       },
       {
         type: 'number',
+        given: L('Um 20 Uhr 100 mg Koffein im Blut; pro Stunde werden 13 % des Rests abgebaut, also Faktor 0,87 pro Stunde.',
+          '100 mg of caffeine in the blood at 8 pm; each hour 13% of the remainder is broken down, so a factor of 0.87 per hour.'),
         body: L('<p>Wie viel Koffein ist nach 8 Stunden noch übrig?</p>', '<p>How much caffeine is left after 8 hours?</p>'),
         answer: CAF8,
         unit: 'mg',
@@ -1072,6 +1084,8 @@
       },
       {
         type: 'choice',
+        given: L('Um 20 Uhr 100 mg Koffein im Blut; pro Stunde werden 13 % des Rests abgebaut, also Faktor 0,87 pro Stunde.',
+          '100 mg of caffeine in the blood at 8 pm; each hour 13% of the remainder is broken down, so a factor of 0.87 per hour.'),
         body: L('<p>Der Graph zeigt das Koffein über anderthalb Tage. Wird es in diesem Modell irgendwann <strong>genau 0</strong>?</p>',
           '<p>The graph shows the caffeine over a day and a half. Does it ever reach <strong>exactly 0</strong> in this model?</p>'),
         widget: (el) => graphPoint(el, {

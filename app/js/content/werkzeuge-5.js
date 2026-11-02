@@ -115,6 +115,7 @@
   const sqRects = (n) => (el) => graph(el, Object.assign({}, SQ, { rects: { n, a: 0, b: 2, side: 'right' } }));
   const R2 = riemannSum(sq, 0, 2, 2, 'right');
   const R4 = riemannSum(sq, 0, 2, 4, 'right');
+  const RIGHT_SUMS = [4, 8, 16, 32].map((n) => num(riemannSum(sq, 0, 2, n, 'right'), 2)).join('; ');
   const ORDER_RATES = [2, 6];
   const ORDER_TOTAL = 5 * ORDER_RATES[0] + 5 * ORDER_RATES[1];
 
@@ -224,6 +225,7 @@
       },
       {
         type: 'number',
+        given: L('Ein Auto beschleunigt gleichmäßig in 10 Sekunden von 0 auf 20 m/s.', 'A car speeds up evenly from 0 to 20 m/s in 10 seconds.'),
         body: L('<p>Wie weit kommt das beschleunigende Auto also? Berechne die Fläche des blauen Dreiecks.</p>',
           '<p>So how far does the accelerating car get? Work out the area of the blue triangle.</p>'),
         widget: speedChart({ shade: [0, 10], rules: [TOP_RULE] }),
@@ -304,6 +306,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Fläche unter \(f(x) = x^2\) von 0 bis 2 wird durch gleich breite Rechtecke angenähert, jedes so hoch wie die Kurve an seinem rechten Rand. Summe der Rechteckflächen bei 4; 8; 16; 32 Rechtecken: ${RIGHT_SUMS}.`,
+          T`The area under \(f(x) = x^2\) from 0 to 2 is approximated by rectangles of equal width, each as high as the curve at its right edge. Sum of the rectangle areas with 4; 8; 16; 32 rectangles: ${RIGHT_SUMS}.`),
         body: L('<p>Was passiert mit der Summe der Rechteckflächen, wenn die Zahl der Rechtecke immer weiter wächst?</p>',
           '<p>What happens to the sum of the rectangle areas as the number of rectangles keeps growing?</p>'),
         options: [
@@ -945,6 +949,8 @@
       },
       {
         type: 'number',
+        given: L(T`Der Bus kommt irgendwann in den nächsten 10 Minuten, jeder Zeitpunkt gleich wahrscheinlich; Wahrscheinlichkeit = Fläche unter der flachen Linie der Höhe \(c = \tfrac{1}{10}\) über der Strecke von 0 bis 10 Minuten.`,
+          T`The bus comes at some point in the next 10 minutes, every moment equally likely; probability = area under the flat line of height \(c = \tfrac{1}{10}\) over the stretch from 0 to 10 minutes.`),
         body: L('<p>Wie wahrscheinlich wartest du also weniger als 3 Minuten? Berechne die blaue Fläche.</p>',
           '<p>So how likely is it that you wait less than 3 minutes? Work out the blue area.</p>'),
         widget: busChart({ shadeTo: 3 }),
@@ -1009,6 +1015,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Die App hat mindestens 3000 Zufallszahlen mit der Dichte \(f(x) = \tfrac{x}{2}\) zwischen 0 und 2 gezogen.`,
+          T`The app drew at least 3000 random numbers with the density \(f(x) = \tfrac{x}{2}\) between 0 and 2.`),
         body: L('<p>Welcher Anteil der gezogenen Zahlen lag unter 1?</p>', '<p>What share of the numbers drawn was below 1?</p>'),
         options: [
           { value: 25, label: L('Etwa 25 %', 'About 25%') },
@@ -1315,6 +1324,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Bei einer Rate von \(\lambda\) Ankünften pro Sekunde ist die mittlere Wartezeit auf die erste Ankunft \(\int_0^\infty t \cdot \lambda e^{-\lambda t}\,dt = \tfrac1\lambda\) Sekunden.`,
+          T`At a rate of \(\lambda\) arrivals per second, the average waiting time for the first arrival is \(\int_0^\infty t \cdot \lambda e^{-\lambda t}\,dt = \tfrac1\lambda\) seconds.`),
         body: L('<p>Bei welcher Rate war die mittlere Wartezeit am längsten?</p>', '<p>At which rate was the average waiting time longest?</p>'),
         options: [
           { value: 0.5, label: T`\(\lambda = ${tex(0.5)}\)` },

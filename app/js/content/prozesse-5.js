@@ -110,6 +110,12 @@
   const setTex = (states) => T`\{` + states.map((s) => s + 1).join(', ') + T`\}`;
   const COLS = ['c-emp', 'c-theory', 'c-alt'];
 
+  // A small table for a card's `given` box; the first cell of each row is the row label.
+  const givenTable = (head, rows) => '<div class="table-scroll"><table class="stat-table"><thead><tr>'
+    + head.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div>';
+
   // Transition table with state names: rows = now (from), columns = next step (to).
   function matTable(M, labels, o) {
     const opt = o || {};
@@ -493,6 +499,8 @@
       },
       {
         type: 'choice',
+        given: L('Verbindungen: Orderbuch dünn ↔ normal ↔ tief; Inventar short ↔ flach ↔ long, zusätzlich short → Stopp und long → Stopp; Limit-Order wartet → ausgeführt oder storniert. Aus Stopp, ausgeführt und storniert führt kein Weg zurück.',
+          'Connections: order book thin ↔ normal ↔ deep; inventory short ↔ flat ↔ long, plus short → stop and long → stop; limit order waiting → filled or cancelled. From stop, filled and cancelled there is no way back.'),
         body: L('<p>Eine Kette, deren Zustände alle in einer einzigen Klasse liegen, heißt <strong>irreduzibel</strong>. Welche Kette dieser Lektion ist irreduzibel?</p>',
           '<p>A chain whose states all lie in a single class is called <strong>irreducible</strong>. Which chain of this lesson is irreducible?</p>'),
         options: [
@@ -700,6 +708,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Rückkehrwahrscheinlichkeit beträgt für „hektisch“ im Markt \(f = 1\) und für „wartet“ bei der Limit-Order \(f = ${tex(ORDER[0][0])}\).`,
+          T`The return probability is \(f = 1\) for “hectic” in the market and \(f = ${tex(ORDER[0][0])}\) for “waiting” with the limit order.`),
         body: L(T`<p>Ein Zustand mit \(f = 1\) heißt <strong>rekurrent</strong>, einer mit \(f < 1\) <strong>transient</strong>. Was sind „hektisch“ im Markt und „wartet“ bei der Order?</p>`,
           T`<p>A state with \(f = 1\) is called <strong>recurrent</strong>, one with \(f < 1\) <strong>transient</strong>. What are “hectic” in the market and “waiting” for the order?</p>`),
         options: [
@@ -740,6 +750,8 @@
       },
       {
         type: 'number',
+        given: L(T`Von short oder long aus erreicht das Inventar flach, bevor der Stopp greift, mit \(\tfrac{${tex(0.5)}}{${tex(0.5)} + ${tex(0.1)}} = \tfrac56\).`,
+          T`From short or long the inventory reaches flat before the stop hits with \(\tfrac{${tex(0.5)}}{${tex(0.5)} + ${tex(0.1)}} = \tfrac56\).`),
         body: L(T`<p>Von flach aus bleibt das Inventar mit ${num(0.4)} flach und geht mit ${num(0.6)} nach short oder long. Wie groß ist die Rückkehrwahrscheinlichkeit \(f\) für flach?</p>`,
           T`<p>From flat the inventory stays flat with ${num(0.4)} and moves to short or long with ${num(0.6)}. What is the return probability \(f\) of flat?</p>`),
         widget: invDiagram,
@@ -788,6 +800,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: Jede Runde startet das Inventar flach und läuft, bis der Stopp greift; gezählt wurden die Besuche in flach, der Start mitgezählt; die Rückkehrwahrscheinlichkeit für flach ist \(f = ${tex(F_FLAT)}\), im Mittel also \(\tfrac{1}{1 - f} = ${VISITS}\) Besuche.`,
+          T`Simulation: every round starts the inventory flat and runs until the stop hits; the visits to flat were counted, the start included; the return probability of flat is \(f = ${tex(F_FLAT)}\), so \(\tfrac{1}{1 - f} = ${VISITS}\) visits on average.`),
         body: L('<p>Was zeigt die Simulation?</p>', '<p>What does the simulation show?</p>'),
         options: [
           { value: 'spread', label: L('Die Anzahl schwankt stark, im Mittel sind es etwa 10', 'The number varies a lot; on average it is about 10') },
@@ -946,6 +961,8 @@
       },
       {
         type: 'choice',
+        given: L('Etwa ' + PI_COUNTS[1] + ' Bücher sind normal; davon werden pro Minute im Mittel ' + pct(BOOK[1][0], 0) + ' dünn. Aus tief gibt es keinen direkten Übergang nach dünn.',
+          'About ' + PI_COUNTS[1] + ' books are normal; of these, on average ' + pct(BOOK[1][0], 0) + ' turn thin each minute. There is no direct transition from deep to thin.'),
         body: L('<p>Jede Minute verlassen im Mittel ' + PI_FLOW.tn + ' Bücher den Zustand dünn. Warum sind es trotzdem immer etwa ' + PI_COUNTS[0] + ' dünne Bücher?</p>',
           '<p>Every minute ' + PI_FLOW.tn + ' books leave the state thin on average. Why are there still always about ' + PI_COUNTS[0] + ' thin books?</p>'),
         options: [
@@ -1049,6 +1066,8 @@
       },
       {
         type: 'choice',
+        given: L('Limit-Order mit den Zuständen wartet, ausgeführt, storniert: pro Sekunde wartet sie mit ' + num(ORDER[0][0]) + ' weiter, wird mit ' + num(ORDER[0][1]) + ' ausgeführt oder mit ' + num(ORDER[0][2]) + ' storniert; ausgeführt oder storniert bleibt sie für immer.',
+          'Limit order with the states waiting, filled, cancelled: each second it keeps waiting with ' + num(ORDER[0][0]) + ', is filled with ' + num(ORDER[0][1]) + ' or is cancelled with ' + num(ORDER[0][2]) + '; once filled or cancelled, it stays that way for ever.'),
         body: L(T`<p>In jeder stationären Verteilung der Order ist \(\pi_1 = 0\), der Anteil für „wartet“. Warum?</p>`,
           T`<p>In every stationary distribution of the order, \(\pi_1 = 0\), the share of “waiting”. Why?</p>`),
         options: [
@@ -1269,6 +1288,15 @@
     reset();
   }
 
+  // Fixed values of the rhythm widget with a fill every minute, start flat: P(flat in minute n) and,
+  // like its green curve, the expected share of flat minutes 0 to n.
+  const FLIP_FLAT = (n) => iterate([0, 1, 0], FLIP, n)[1];
+  const FLIP_SHARE = (n) => Array.from({ length: n + 1 }, (_, k) => FLIP_FLAT(k)).reduce((a, b) => a + b, 0) / (n + 1);
+  const FLIP_GIVEN = L(T`Start flach, genau ein Fill pro Minute; berechnete Werte, gerundet, wobei der Zeitanteil die Minuten 0 bis \(n\) umfasst:`,
+    T`Start flat, exactly one fill per minute; calculated values, rounded, where the share of time covers minutes 0 to \(n\):`)
+    + givenTable([T`\(n\)`, L(T`\(P(\text{flach in Minute } n)\)`, T`\(P(\text{flat in minute } n)\)`), L('Anteil flacher Minuten', 'Share of flat minutes')],
+      [1, 2, 3, 4, 7, 8].map((n) => [String(n), num(FLIP_FLAT(n), 4), num(FLIP_SHARE(n), 4)]));
+
   SL.registerCardLesson({
     id: 'sp5-konvergenz',
     area: AREA,
@@ -1298,6 +1326,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: ein einzelnes Orderbuch (dünn, normal, tief) wechselt Minute für Minute nach der Kette mit \(\pi = ${vecTex(BOOK_PI)}\), mindestens 3000 Minuten lang und von verschiedenen Starts aus; verfolgt wurde der Anteil der bisherigen Minuten in jedem Zustand.`,
+          T`Simulation: a single order book (thin, normal, deep) switches minute by minute according to the chain with \(\pi = ${vecTex(BOOK_PI)}\), for at least 3000 minutes and from different starts; the share of the minutes so far in each state was tracked.`),
         body: L('<p>Was hast du beobachtet?</p>', '<p>What did you observe?</p>'),
         options: [
           { value: 'pi', label: L('Die Zeitanteile nähern sich π, egal wo das Buch startet', 'The shares of time approach π, wherever the book starts') },
@@ -1369,6 +1400,7 @@
       },
       {
         type: 'choice',
+        given: FLIP_GIVEN,
         body: L('<p>Was passiert, wenn es jede Minute einen Fill gibt?</p>', '<p>What happens if there is a fill every minute?</p>'),
         options: [
           { value: 'alt', label: L(T`\(P(\text{flach})\) ist abwechselnd 1 und 0 und pendelt sich nie ein – der Zeitanteil flach nähert sich aber \(${tex(0.5)}\)`, T`\(P(\text{flat})\) alternates between 1 and 0 and never settles – but the share of flat time approaches \(${tex(0.5)}\)`) },
@@ -1390,6 +1422,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Ein Market Maker ist short, flach oder long; er bekommt jede Minute genau einen Fill, Kauf oder Verkauf je zur Hälfte; bei short oder long quotet er nur noch die Gegenseite; er startet flach. Dann ist \(P(\text{flach in Minute } n)\) abwechselnd 1 und 0.`,
+          T`A market maker is short, flat or long and gets exactly one fill every minute, a buy or a sell with equal chance; when short or long, the market maker only quotes the other side; the start is flat. Then \(P(\text{flat in minute } n)\) alternates between 1 and 0.`),
         body: L(T`<p>Welche kleine Änderung lässt \(P(\text{flach in Minute } n)\) konvergieren?</p>`, T`<p>Which small change makes \(P(\text{flat in minute } n)\) converge?</p>`),
         options: [
           { value: 'loop', label: L('Ab und zu eine Minute ohne Fill erlauben – eine Schleife', 'Allow a minute without a fill now and then – a loop') },
@@ -1608,6 +1642,7 @@
       },
       {
         type: 'number',
+        given: L('Der Markt ist jetzt hektisch; in der nächsten Minute ist er mit ' + num(H1) + ' hektisch.', 'The market is hectic now; in the next minute it is hectic with ' + num(H1) + '.'),
         body: L('<p>Und in <strong>2</strong> Minuten?</p>', '<p>And in <strong>2</strong> minutes?</p>'),
         widget: tableWidget(REGIME, REGIME_LABELS),
         answer: H2,
@@ -1679,6 +1714,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`1000 Märkte starten unabhängig nach \(\pi = \left(\tfrac23${SEP}\tfrac13\right)\), in der Reihenfolge ruhig, hektisch. Die Darstellung zeigt den Anteil hektischer Märkte und die Zustandswechsel einzelner Märkte im Zeitverlauf.`,
+          T`1000 markets start independently according to \(\pi = \left(\tfrac23${SEP}\tfrac13\right)\), in the order calm, hectic. The display shows the share of hectic markets and the state changes of individual markets over time.`),
         body: L('<p>Was zeigt der Start „zufällig nach π“?</p>', '<p>What does the start “random by π” show?</p>'),
         options: [
           { value: 'flat', label: L('Der Anteil bleibt von Anfang an bei etwa 1/3, obwohl einzelne Märkte ständig wechseln', 'The share stays at about 1/3 from the start, although single markets keep switching') },
@@ -1691,6 +1729,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Der Markt ist jede Minute ruhig oder hektisch: ruhig bleibt mit ${num(REGIME[0][0])} ruhig, hektisch mit ${num(REGIME[1][1])} hektisch; auf lange Sicht ist ein Drittel der Minuten hektisch, \(\pi = \left(\tfrac23${SEP}\tfrac13\right)\).`,
+          T`The market is calm or hectic every minute: calm stays calm with ${num(REGIME[0][0])}, hectic stays hectic with ${num(REGIME[1][1])}; in the long run a third of the minutes are hectic, \(\pi = \left(\tfrac23${SEP}\tfrac13\right)\).`),
         body: L('<p>Ein Market Maker passt seinen Spread daran an, wie wahrscheinlich die nächste Minute hektisch ist. Gerade ist der Markt hektisch. Mit welcher Zahl sollte er rechnen?</p>',
           '<p>A market maker sets the spread according to how likely the next minute is hectic. Right now the market is hectic. Which number should the market maker use?</p>'),
         options: [

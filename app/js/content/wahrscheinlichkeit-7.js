@@ -93,6 +93,10 @@
   const COND = TRADES.map((r, i) => r.map((v) => round6(v / P_DIR[i])));
   const E_COND = COND.map((r) => round6(sum(r.map((p, j) => (j + 1) * p))));
 
+  // What X and Y mean for the trades of market A, restated for cards that use them without saying so.
+  const TRADE_GIVEN = L(T`Trades in Markt A: \(X\) = Größe in Lots (1, 2 oder 3), \(Y\) = Richtung (\(+1\) Kauf, \(-1\) Verkauf).`,
+    T`Trades in market A: \(X\) = size in lots (1, 2 or 3), \(Y\) = direction (\(+1\) buy, \(-1\) sell).`);
+
   const tradeHtml = (data, o) => jointHtml(DIRS, SIZE_HEAD, data, Object.assign({ corner: LOTS }, o));
   const tradeTable = (o) => showHtml(tradeHtml(TRADES, o));
   const countsHtml = (o) => gridHtml(DIRS, SIZE_HEAD, COUNTS.map((r) => r.map(String)), Object.assign({ corner: LOTS }, o));
@@ -557,6 +561,8 @@
       },
       {
         type: 'number',
+        given: L(T`Zwei faire Würfel: \(X\) = Augenzahl des roten, \(Y\) = Augenzahl des blauen Würfels; jedes der 36 Felder hat die Wahrscheinlichkeit \(\tfrac{1}{36}\).`,
+          T`Two fair dice: \(X\) = score of the red die, \(Y\) = score of the blue die; each of the 36 cells has probability \(\tfrac{1}{36}\).`),
         body: L(T`<p>Wie groß ist \(P(X > Y)\)?</p>`, T`<p>What is \(P(X > Y)\)?</p>`),
         widget: (el) => W.diceGrid(el, { mode: 'show', label: 'pair', highlight: (r, c) => r > c }),
         answer: 15 / 36,
@@ -596,6 +602,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simuliert wurden mindestens 500 Trades aus der gemeinsamen Verteilung von Größe und Richtung der 100 gezählten Trades; die Tabelle der Simulation zeigt je Zelle den simulierten Anteil und darunter die Wahrscheinlichkeit der Zelle.',
+          'At least 500 trades were simulated from the joint distribution of size and direction of the 100 counted trades; the simulation table shows, for each cell, the simulated share and, below it, the probability of the cell.'),
         body: L('<p>Was zeigt die Tabelle nach vielen simulierten Trades?</p>', '<p>What does the table show after many simulated trades?</p>'),
         options: [
           { value: 'close', label: L('Jeder Anteil liegt nahe an der Wahrscheinlichkeit seiner Zelle', 'Each share lies close to the probability of its cell') },
@@ -678,6 +687,7 @@
       },
       {
         type: 'number',
+        given: TRADE_GIVEN,
         body: L(T`<p>Und wie groß ist \(P(X = 3)\)?</p>`, T`<p>And what is \(P(X = 3)\)?</p>`),
         widget: tradeTable({}),
         answer: P_SIZE[2],
@@ -708,6 +718,8 @@
       },
       {
         type: 'number',
+        given: L(T`\(X\) ist die Größe eines Trades in Markt A, mit den Werten 1, 2 und 3 Lots.`,
+          T`\(X\) is the size of a trade in market A, with the values 1, 2 and 3 lots.`),
         body: L(T`<p>Mit der Randverteilung von \(X\) – \(${tex(P_SIZE[0])}\), \(${tex(P_SIZE[1])}\), \(${tex(P_SIZE[2])}\) – rechnest du wie in Level 4. Wie groß ist \(E[X]\), die mittlere Größe eines Trades?</p>`,
           T`<p>With the marginal distribution of \(X\) – \(${tex(P_SIZE[0])}\), \(${tex(P_SIZE[1])}\), \(${tex(P_SIZE[2])}\) – you calculate as in level 4. What is \(E[X]\), the mean size of a trade?</p>`),
         answer: E_SIZE,
@@ -855,6 +867,7 @@
       },
       {
         type: 'number',
+        given: TRADE_GIVEN,
         body: L(T`<p>Jetzt Markt A: Wie groß ist \(P(Y = +1 \mid X = 1)\)?</p>`, T`<p>Now market A: what is \(P(Y = +1 \mid X = 1)\)?</p>`),
         widget: tradeTable({ margins: true, hl: (i, j) => j === 0 }),
         answer: round6(TRADES[0][0] / P_SIZE[0]),
@@ -1108,6 +1121,8 @@
       },
       {
         type: 'number',
+        given: L(T`\(X = 1\) bei einem Kauf (sonst 0), \(Y = 1\), wenn der Kurs danach steigt (sonst 0); \(\operatorname{Cov}(X, Y) = ${tex(BU_COV)}\).`,
+          T`\(X = 1\) for a buy (otherwise 0), \(Y = 1\) if the price rises afterwards (otherwise 0); \(\operatorname{Cov}(X, Y) = ${tex(BU_COV)}\).`),
         body: L(T`<p>Die Kovarianz hängt von den Einheiten ab: Misst du \(X\) in Aktien statt in Lots (1 Lot = 100 Aktien), wird sie 100-mal so groß. Die <strong>Korrelation</strong> hat dieses Problem nicht:</p>\[\rho = \frac{\operatorname{Cov}(X, Y)}{\sigma_X\, \sigma_Y}.\]<p>Mit \(\sigma_X = \sigma_Y = ${tex(BU_SD)}\): Wie groß ist \(\rho\)?</p>`,
           T`<p>The covariance depends on the units: measure \(X\) in shares instead of lots (1 lot = 100 shares) and it becomes 100 times as large. The <strong>correlation</strong> does not have this problem:</p>\[\rho = \frac{\operatorname{Cov}(X, Y)}{\sigma_X\, \sigma_Y}.\]<p>With \(\sigma_X = \sigma_Y = ${tex(BU_SD)}\): what is \(\rho\)?</p>`),
         answer: BU_RHO,
@@ -1128,6 +1143,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Die Punktwolke zeigt 150 zufällige Paare \((X, Y)\), \(X\) waagerecht und \(Y\) senkrecht; ihre Korrelation \(\rho\) wird mit dem Regler eingestellt.`,
+          T`The cloud shows 150 random pairs \((X, Y)\), \(X\) horizontally and \(Y\) vertically; their correlation \(\rho\) is set with the slider.`),
         body: L(T`<p>Wie sieht die Punktwolke bei \(\rho = ${tex(-0.9)}\) aus?</p>`, T`<p>What does the cloud look like at \(\rho = ${tex(-0.9)}\)?</p>`),
         options: [
           { value: 'down', label: L('Schmal, von links oben nach rechts unten', 'Narrow, from top left to bottom right') },
@@ -1258,6 +1276,7 @@
       },
       {
         type: 'number',
+        given: TRADE_GIVEN,
         body: L(T`<p>Rechnen wir es nach. Gegeben ein Kauf: Wie groß ist \(P(X = 1 \mid Y = +1)\)?</p>`, T`<p>Let’s check it. Given a buy: what is \(P(X = 1 \mid Y = +1)\)?</p>`),
         widget: tradeTable({ margins: true, hl: (i) => i === 0 }),
         answer: COND[0][0],
@@ -1349,6 +1368,8 @@
       },
       {
         type: 'number',
+        given: L(T`Zwei faire Würfel: \(R\) = Augenzahl des roten Würfels, \(S\) = Augensumme.`,
+          T`Two fair dice: \(R\) = score of the red die, \(S\) = the sum.`),
         body: L(T`<p>Wie groß ist \(E[R \mid S = 10]\), die mittlere Augenzahl des roten Würfels?</p>`, T`<p>What is \(E[R \mid S = 10]\), the mean score of the red die?</p>`),
         widget: (el) => W.diceGrid(el, { mode: 'show', label: 'pair', highlight: (r, c) => r + c === 10 }),
         answer: (4 + 5 + 6) / 3,
@@ -1519,6 +1540,8 @@
       },
       {
         type: 'choice',
+        given: L('Jeder Fill ändert das Inventar unabhängig um +1 oder −1 Lot, je mit Wahrscheinlichkeit ½; das Inventar am Abend ist die Summe der Fills.',
+          'Each fill changes the inventory independently by +1 or −1 lot, each with probability ½; the inventory in the evening is the sum of the fills.'),
         body: L('<p>Von 100 auf 400 Fills – viermal so viele. Was passiert mit der Standardabweichung des Inventars?</p>',
           '<p>From 100 to 400 fills – four times as many. What happens to the standard deviation of the inventory?</p>'),
         options: [

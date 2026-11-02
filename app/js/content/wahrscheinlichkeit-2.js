@@ -343,6 +343,8 @@
       },
       {
         type: 'number',
+        given: L('Zwei Würfel (rot, blau); bekannt ist: Die Augensumme ist mindestens 10.',
+          'Two dice (red, blue); you know: the sum is at least 10.'),
         body: L('<p>Wie wahrscheinlich ist es jetzt, dass der <span class="dg-red">rote</span> Würfel eine <strong>6</strong> zeigt?</p>',
           '<p>Now how likely is it that the <span class="dg-red">red</span> die shows a <strong>6</strong>?</p>'),
         widget: markedGrid((r, c) => r + c >= 10),
@@ -371,6 +373,8 @@
       },
       {
         type: 'choice',
+        given: L('Simulation mit zwei Würfeln (rot, blau), viele Runden: Die obere Leiste zeigt den Anteil „Rot zeigt 6“ unter allen Runden; die untere zeigt denselben Anteil nur unter den Runden mit Augensumme ≥ 10.',
+          'Simulation with two dice (red, blue), many rounds: the upper bar shows the share of “red shows 6” among all rounds; the lower bar shows the same share only among the rounds with sum ≥ 10.'),
         body: L('<p>Warum liegen die beiden Anteile in der Simulation so weit auseinander?</p>', '<p>Why are the two shares in the simulation so far apart?</p>'),
         options: [
           { value: 'space', label: L('Unten zählen nur die Runden mit Summe ≥ 10 – ein kleinerer Ergebnisraum', 'Below, only rounds with sum ≥ 10 count – a smaller sample space') },
@@ -439,6 +443,7 @@
       },
       {
         type: 'number',
+        given: L('Laut Börse sind 40 % aller Orders groß.', 'According to the exchange, 40% of all orders are large.'),
         body: L('<p>Stell dir 1000 Orders vor. Wie viele davon sind <strong>groß</strong>?</p>', '<p>Imagine 1000 orders. How many of them are <strong>large</strong>?</p>'),
         answer: 400,
         tol: { abs: 0.01 },
@@ -448,6 +453,7 @@
       },
       {
         type: 'number',
+        given: L('Laut Börse sind 10 % aller Orders große Käufe.', 'According to the exchange, 10% of all orders are large buys.'),
         body: L('<p>Wie viele der 1000 Orders sind <strong>große Käufe</strong>?</p>', '<p>How many of the 1000 orders are <strong>large buys</strong>?</p>'),
         answer: 100,
         tol: { abs: 0.01 },
@@ -457,6 +463,8 @@
       },
       {
         type: 'number',
+        given: L('Von 1000 Orders sind 400 groß; darunter sind 100 Käufe.',
+          'Of 1000 orders, 400 are large; among them are 100 buys.'),
         body: L('<p>Eine der großen Orders kommt herein. Wie wahrscheinlich ist sie ein <strong>Kauf</strong>?</p>', '<p>One of the large orders comes in. How likely is it to be a <strong>buy</strong>?</p>'),
         answer: 0.25,
         answerText: L('100/400 = 0,25', '100/400 = 0.25'),
@@ -532,6 +540,8 @@
       },
       {
         type: 'choice',
+        given: L('In 300 von 1000 Minuten bekommt eine deiner Quotes einen Fill; in 40 % dieser Fill-Minuten bewegt sich der Preis danach gegen dich; du hast ausgerechnet, in wie vielen der 1000 Minuten beides passiert.',
+          'In 300 of 1000 minutes one of your quotes gets a fill; in 40% of these fill minutes the price then moves against you; you worked out in how many of the 1000 minutes both happen.'),
         body: L('<p>Was hast du eben gerechnet – in Wahrscheinlichkeiten geschrieben?</p>', '<p>What did you just calculate – written in probabilities?</p>'),
         options: [
           { value: 'mult', label: L(T`\(P(\text{Fill}) \cdot P(\text{gegen dich} \mid \text{Fill}) = 0{,}3 \cdot 0{,}4\)`, T`\(P(\text{fill}) \cdot P(\text{adverse} \mid \text{fill}) = 0.3 \cdot 0.4\)`) },
@@ -642,6 +652,8 @@
       },
       {
         type: 'number',
+        given: L(T`\(P(\text{groß}) = 0{,}2\); zuvor berechnet: \(P(\text{Kauf} \cap \text{groß}) = 0{,}12\).`,
+          T`\(P(\text{large}) = 0.2\); computed before: \(P(\text{buy} \cap \text{large}) = 0.12\).`),
         body: L(T`<p>Zweiter Schritt, jetzt umgedreht: Wie groß ist \(P(\text{Kauf} \mid \text{groß})\)?</p>`, T`<p>Second step, now reversed: what is \(P(\text{buy} \mid \text{large})\)?</p>`),
         answer: 0.6,
         mistakes: [
@@ -802,6 +814,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Ohne Zusatzinformation gilt \(P(\text{Summe } 7) = P(\text{Summe} \ge 10) = \tfrac16\). Zuvor berechnet: \(P(\text{Summe } 7 \mid \text{Rot gerade}) = \tfrac16\) und \(P(\text{Summe} \ge 10 \mid \text{Rot } 6) = \tfrac12\).`,
+          T`Without extra information, \(P(\text{sum } 7) = P(\text{sum} \ge 10) = \tfrac16\). Computed before: \(P(\text{sum } 7 \mid \text{red even}) = \tfrac16\) and \(P(\text{sum} \ge 10 \mid \text{red } 6) = \tfrac12\).`),
         body: L(T`<p>Zwei Ereignisse heißen <strong>unabhängig</strong>, wenn die Information über das eine die Wahrscheinlichkeit des anderen nicht ändert:</p>\[P(A \mid B) = P(A).\]<p>Welches Paar von eben ist unabhängig?</p>`,
           T`<p>Two events are called <strong>independent</strong> if information about one does not change the probability of the other:</p>\[P(A \mid B) = P(A).\]<p>Which pair from before is independent?</p>`),
         options: [
@@ -960,6 +974,8 @@
       },
       {
         type: 'choice',
+        given: L('Anfangs liegen in der Schale 3 rote und 2 blaue Kugeln; du ziehst zwei Kugeln nacheinander ohne Zurücklegen.',
+          'At the start the bowl holds 3 red and 2 blue balls; you draw two balls one after the other without replacement.'),
         body: L('<p>Die erste Kugel war rot und bleibt draußen. Was liegt jetzt noch in der Schale?</p>', '<p>The first ball was red and stays out. What is left in the bowl now?</p>'),
         options: [
           { value: '2r2b', label: L('2 rote und 2 blaue', '2 red and 2 blue') },
@@ -972,6 +988,8 @@
       },
       {
         type: 'number',
+        given: L(T`Schale mit 3 roten und 2 blauen Kugeln; zwei Züge nacheinander ohne Zurücklegen; die erste Kugel ist mit Wahrscheinlichkeit \(\tfrac35\) rot; danach liegen noch 2 rote und 2 blaue Kugeln in der Schale.`,
+          T`A bowl with 3 red and 2 blue balls; two draws one after the other without replacement; the first ball is red with probability \(\tfrac35\); after that, 2 red and 2 blue balls are left in the bowl.`),
         body: L('<p>Wie wahrscheinlich sind also <strong>beide</strong> Kugeln rot?</p>', '<p>So how likely are <strong>both</strong> balls red?</p>'),
         answer: 0.3,
         answerText: L('3/5 · 2/4 = 0,3', '3/5 · 2/4 = 0.3'),
@@ -1011,6 +1029,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Schale mit 3 roten und 2 blauen Kugeln; zwei Züge nacheinander ohne Zurücklegen; berechnet: \(P(\text{beide rot}) = 0{,}3\).`,
+          T`A bowl with 3 red and 2 blue balls; two draws one after the other without replacement; calculated: \(P(\text{both red}) = 0.3\).`),
         body: L(T`<p>Warum sind es weniger als \(\tfrac35 \cdot \tfrac35 = 36\,\%\)?</p>`, T`<p>Why is it less than \(\tfrac35 \cdot \tfrac35 = 36\%\)?</p>`),
         options: [
           { value: 'fewer', label: L('Nach einer roten Kugel ist Rot seltener geworden: 2 von 4 statt 3 von 5', 'After a red ball, red has become rarer: 2 of 4 instead of 3 of 5') },
@@ -1036,6 +1056,7 @@
       },
       {
         type: 'number',
+        given: L('In der Schale liegen 3 rote und 2 blaue Kugeln.', 'The bowl holds 3 red and 2 blue balls.'),
         body: L('<p>Jetzt <strong>drei</strong> Züge ohne Zurücklegen. Wie wahrscheinlich ist genau die Folge rot, rot, blau?</p>', '<p>Now <strong>three</strong> draws without replacement. How likely is exactly the sequence red, red, blue?</p>'),
         widget: (el) => el.appendChild(balls('rrb')),
         answer: 0.2,
@@ -1060,6 +1081,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Schale mit 3 roten und 2 blauen Kugeln; drei Züge ohne Zurücklegen; deine Rechnung für die Folge rot, rot, blau: \(\tfrac35 \cdot \tfrac24 \cdot \tfrac23 = 0{,}2\).`,
+          T`A bowl with 3 red and 2 blue balls; three draws without replacement; your calculation for the sequence red, red, blue: \(\tfrac35 \cdot \tfrac24 \cdot \tfrac23 = 0.2\).`),
         body: L('<p>Welche Formel beschreibt deine Rechnung für drei Züge A, B, C allgemein?</p>', '<p>Which formula describes your calculation for three draws A, B, C in general?</p>'),
         options: [
           { value: 'chain', label: T`\(P(A) \cdot P(B \mid A) \cdot P(C \mid A \cap B)\)` },

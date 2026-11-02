@@ -752,6 +752,8 @@
       },
       {
         type: 'number',
+        given: L(T`Faire Irrfahrt: \(S_{100}\) ist die Position nach 100 unabhängigen Schritten \(\pm 1\); \(E[S_{100}] = 0\) und \(\operatorname{Var}(S_{100}) = 100\).`,
+          T`Fair random walk: \(S_{100}\) is the position after 100 independent steps \(\pm 1\); \(E[S_{100}] = 0\) and \(\operatorname{Var}(S_{100}) = 100\).`),
         body: L(T`<p>Die Standardabweichung misst den typischen Abstand vom Mittelwert. Wie groß ist sie für \(S_{100}\)?</p>`,
           T`<p>The standard deviation measures the typical distance from the mean. What is it for \(S_{100}\)?</p>`),
         answer: 10,
@@ -774,6 +776,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Das Band reicht nach \(n\) Schritten von \(-\sqrt n\) bis \(+\sqrt n\).`,
+          T`After \(n\) steps the band reaches from \(-\sqrt n\) to \(+\sqrt n\).`),
         body: L(T`<p>Nach 25 Schritten reicht das Band bis \(\pm 5\), nach 100 Schritten bis \(\pm 10\). Nach wie vielen Schritten reicht es bis \(\pm 20\)?</p>`,
           T`<p>After 25 steps the band reaches \(\pm 5\), after 100 steps \(\pm 10\). After how many steps does it reach \(\pm 20\)?</p>`),
         options: [
@@ -804,6 +808,8 @@
       {
         type: 'number',
         noHelp: true,
+        given: L(T`Faire Irrfahrt: Start bei \(S_0 = 0\), jeder Schritt unabhängig \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\).`,
+          T`Fair random walk: start at \(S_0 = 0\), each step independently \(+1\) or \(-1\), each with probability \(\tfrac12\).`),
         body: L(T`<p>Wie wahrscheinlich steht die Irrfahrt nach 6 Schritten wieder bei 0, also wie groß ist \(P(S_6 = 0)\)?</p>`,
           T`<p>How likely is the walk to be back at 0 after 6 steps – that is, what is \(P(S_6 = 0)\)?</p>`),
         answer: ZERO6,
@@ -898,6 +904,8 @@
       },
       {
         type: 'number',
+        given: L(T`Faire Irrfahrt: jeder Schritt unabhängig \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\).`,
+          T`Fair random walk: each step independently \(+1\) or \(-1\), each with probability \(\tfrac12\).`),
         body: L(T`<p>Zurück zum Anfang: \(S_4 = 2\). Wie wahrscheinlich ist \(S_6 = 4\)?</p>`, T`<p>Back to the start: \(S_4 = 2\). How likely is \(S_6 = 4\)?</p>`),
         widget: (el) => pathChart(el, HOOK_PATH, 6),
         answer: P_UP2,
@@ -918,6 +926,8 @@
       },
       {
         type: 'number',
+        given: L(T`Faire Irrfahrt: jeder Schritt unabhängig \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\).`,
+          T`Fair random walk: each step independently \(+1\) or \(-1\), each with probability \(\tfrac12\).`),
         body: L(T`<p>Und wie wahrscheinlich ist \(S_6 = 2\), gegeben \(S_4 = 2\)?</p>`, T`<p>And how likely is \(S_6 = 2\), given \(S_4 = 2\)?</p>`),
         answer: P_STAY2,
         answerText: L('1/2 = 0,5', '1/2 = 0.5'),
@@ -1043,6 +1053,8 @@
       },
       {
         type: 'number',
+        given: L(T`Münzspiel mit fairer Münze: Kopf +1 €, Zahl −1 €; \(S_n\) ist dein Gewinn nach n Runden; nach 20 Runden liegst du 4 € vorne.`,
+          T`Coin game with a fair coin: heads +€1, tails −€1; \(S_n\) is your gain after n rounds; after 20 rounds you are €4 up.`),
         body: L(T`<p>Nach der nächsten Runde hast du 5 € oder 3 € gewonnen, je mit Wahrscheinlichkeit \(\tfrac12\). Wie groß ist \(E[S_{21} \mid \mathcal F_{20}]\), in Euro?</p>`,
           T`<p>After the next round your gain is €5 or €3, each with probability \(\tfrac12\). What is \(E[S_{21} \mid \mathcal F_{20}]\), in euros?</p>`),
         answer: 0.5 * 5 + 0.5 * 3,
@@ -1057,6 +1069,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Münzspiel mit fairer Münze: Kopf +1 €, Zahl −1 €; \(S_n\) ist dein Gewinn nach n Runden; nach 20 Runden liegst du 4 € vorne.`,
+          T`Coin game with a fair coin: heads +€1, tails −€1; \(S_n\) is your gain after n rounds; after 20 rounds you are €4 up.`),
         body: L(T`<p>\(S_n\) ist ein Martingal. Heißt das, dass dein Gewinn bei 4 € bleibt?</p>`, T`<p>\(S_n\) is a martingale. Does that mean your gain stays at €4?</p>`),
         options: [
           { value: 'no', label: L('Nein – er schwankt weiter um ±1 € pro Runde, nur die Vorhersage bleibt bei 4 €', 'No – it keeps moving by ±€1 per round; only the forecast stays at €4') },
@@ -1095,6 +1109,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Gezinkte Irrfahrt: Schritt \(+1\) mit Wahrscheinlichkeit \(${tex(P_BIAS)}\), Schritt \(-1\) mit \(${tex(1 - P_BIAS)}\); erwarteter Schritt \(${tex(DRIFT)}\).`,
+          T`Biased walk: step \(+1\) with probability \(${tex(P_BIAS)}\), step \(-1\) with \(${tex(1 - P_BIAS)}\); expected step \(${tex(DRIFT)}\).`),
         body: L('<p>Kann man die gezinkte Irrfahrt „fair machen“? Welcher Prozess ist ein Martingal?</p>', '<p>Can the biased walk be “made fair”? Which process is a martingale?</p>'),
         options: [
           { value: 'minus', label: L(T`\(S_n - 0{,}2\,n\)`, T`\(S_n - 0.2\,n\)`) },
@@ -1131,6 +1147,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Faire Irrfahrt: jeder Schritt \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\).`,
+          T`Fair random walk: each step \(+1\) or \(-1\), each with probability \(\tfrac12\).`),
         body: L(T`<p>Von \(S_n = 3\) aus stieg \(S_n^2\) im Mittel um 1. Und von einer beliebigen Position s? Es gilt \((s \pm 1)^2 = s^2 \pm 2s + 1\). Um wie viel steigt \(S_n^2\) im Mittel pro Schritt?</p>`,
           T`<p>From \(S_n = 3\), \(S_n^2\) rose by 1 on average. And from any position s? We have \((s \pm 1)^2 = s^2 \pm 2s + 1\). By how much does \(S_n^2\) rise per step on average?</p>`),
         options: [
@@ -1152,6 +1170,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Fair-Spiel-Probe: viele faire Irrfahrten (Schritte \(\pm 1\), je mit Wahrscheinlichkeit \(\tfrac12\)) mit 20 Schritten; geprüft wurden \(S_n\), \(S_n^2\) und \(S_n^2 - n\); bestanden hat ein Prozess, dessen mittlerer Zuwachs im nächsten Schritt in jeder Lage etwa 0 ist.`,
+          T`Fair-game check: many fair walks (steps \(\pm 1\), each with probability \(\tfrac12\)) of 20 steps; \(S_n\), \(S_n^2\) and \(S_n^2 - n\) were checked; a process passed if its average change in the next step is about 0 in every position.`),
         body: L('<p>Welche Prozesse haben die Fair-Spiel-Probe bestanden?</p>', '<p>Which processes passed the fair-game check?</p>'),
         options: [
           { value: 'two', label: L(T`\(S_n\) und \(S_n^2 - n\)`, T`\(S_n\) and \(S_n^2 - n\)`) },
@@ -1259,6 +1280,8 @@
       },
       {
         type: 'choice',
+        given: L('Erlaubt: bei 3 € Gewinn oder nach genau zehn Runden aufhören. Verboten: eine Runde vor dem ersten Verlust aufhören.',
+          'Allowed: stopping at €3 of winnings or after exactly ten rounds. Forbidden: stopping one round before the first loss.'),
         body: L(T`<p>Den Zeitpunkt, zu dem eine Regel stoppt, nennen wir \(\tau\) (tau). Was haben alle erlaubten Regeln gemeinsam?</p>`,
           T`<p>We call the time at which a rule stops \(\tau\) (tau). What do all the allowed rules have in common?</p>`),
         options: [
@@ -1274,6 +1297,8 @@
       },
       {
         type: 'number',
+        given: L(T`Faires Münzspiel: Kopf +1 €, Zahl −1 €, je mit Wahrscheinlichkeit \(\tfrac12\); du startest bei 0 €.`,
+          T`Fair coin game: heads +€1, tails −€1, each with probability \(\tfrac12\); you start at €0.`),
         body: L('<p>Eine kleine Version der Strategie vom Anfang: Hör auf, sobald du 1 € vorne liegst – spätestens nach <strong>3</strong> Runden. Wie wahrscheinlich endest du mit +1 €?</p>',
           '<p>A small version of the strategy from the start: stop as soon as you are €1 up – after <strong>3</strong> rounds at the latest. How likely do you end €1 up?</p>'),
         answer: STOP3_WIN,
@@ -1298,6 +1323,8 @@
       },
       {
         type: 'number',
+        given: L('Faires Münzspiel (Kopf +1 €, Zahl −1 €), Start bei 0 €; Strategie: aufhören, sobald du 1 € vorne liegst, spätestens nach 3 Runden.',
+          'Fair coin game (heads +€1, tails −€1), starting at €0; strategy: stop as soon as you are €1 up, after 3 rounds at the latest.'),
         body: L('<p>Hier sind alle Ausgänge dieser Strategie. Wie groß ist dein erwarteter Gewinn in Euro?</p>', '<p>Here are all outcomes of this strategy. What is your expected gain in euros?</p>'),
         widget: stop3Table,
         answer: STOP3_MEAN,
@@ -1330,6 +1357,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Faires Münzspiel (±1 € pro Runde), Start bei 0 €; Strategie: aufhören, sobald du 1 € vorne liegst, spätestens nach N Runden; viele Spiele für verschiedene N.',
+          'Fair coin game (±€1 per round), starting at €0; strategy: stop as soon as you are €1 up, after N rounds at the latest; many plays for different values of N.'),
         body: L('<p>Was hast du beobachtet, als du N vergrößert hast?</p>', '<p>What did you observe as you increased N?</p>'),
         options: [
           { value: 'balance', label: L('Mehr Spiele mit +1 €, aber größere Verluste – im Mittel bleibt es bei 0', 'More plays end at +€1, but the losses get bigger – on average it stays at 0') },
@@ -1342,6 +1372,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Im fairen Münzspiel startet der Gewinn bei \(S_0 = 0\). Der hier verwendete Satz vom optionalen Stoppen besagt: Für eine Stoppzeit \(\tau\) mit fester endlicher Obergrenze gilt \(E[S_\tau] = 0\).`,
+          T`In the fair coin game the winnings start at \(S_0 = 0\). The optional stopping theorem used here says: for a stopping time \(\tau\) with a fixed finite upper bound, \(E[S_\tau] = 0\).`),
         body: L('<p>Ganz ohne Obergrenze erreichst du +1 € mit Wahrscheinlichkeit 1 – irgendwann. Warum widerspricht das dem Satz nicht?</p>',
           '<p>With no limit at all you reach +€1 with probability 1 – eventually. Why does this not contradict the theorem?</p>'),
         options: [
@@ -1371,6 +1403,8 @@
       {
         type: 'number',
         noHelp: true,
+        given: L(T`Faires Münzspiel: Jede Runde gewinnst oder verlierst du deinen Einsatz, je mit Wahrscheinlichkeit \(\tfrac12\), unabhängig von den anderen Runden.`,
+          T`Fair coin game: each round you win or lose your stake, each with probability \(\tfrac12\), independently of the other rounds.`),
         body: L('<p>Die Verdopplungsstrategie: Du setzt 1 €; nach jedem Verlust verdoppelst du den Einsatz (2 €, 4 €, …), beim ersten Gewinn hörst du auf. Du hast Geld für höchstens ' + DOUBLE_ROUNDS + ' Runden. Wie wahrscheinlich verlierst du alle ' + DOUBLE_ROUNDS + '?</p>',
           '<p>The doubling strategy: you stake €1; after each loss you double the stake (€2, €4, …), and you stop at the first win. You have money for at most ' + DOUBLE_ROUNDS + ' rounds. How likely are you to lose all ' + DOUBLE_ROUNDS + '?</p>'),
         answer: DOUBLE_LOSE,
@@ -1385,6 +1419,8 @@
       {
         type: 'number',
         noHelp: true,
+        given: L('Du verlierst ' + DOUBLE_ROUNDS + ' Runden hintereinander. Der erste Einsatz beträgt 1 € und wird nach jedem Verlust verdoppelt.',
+          'You lose ' + DOUBLE_ROUNDS + ' rounds in a row. The first stake is €1 and is doubled after each loss.'),
         body: L('<p>Wie viel Euro verlierst du in diesem seltenen Fall insgesamt?</p>', '<p>How many euros do you lose in total in this rare case?</p>'),
         answer: DOUBLE_LOSS,
         tol: INT,
@@ -1426,6 +1462,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Faire Irrfahrt: Start bei 0, jeder Schritt \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\); sie stoppt, sobald sie eine der beiden Grenzen erreicht.`,
+          T`Fair random walk: start at 0, each step \(+1\) or \(-1\), each with probability \(\tfrac12\); it stops as soon as it reaches one of the two bounds.`),
         body: L('<p>Zum Aufwärmen: Grenzen bei <strong>+3</strong> und <strong>−3</strong>. Wie wahrscheinlich erreicht die Irrfahrt zuerst +3?</p>',
           '<p>To warm up: bounds at <strong>+3</strong> and <strong>−3</strong>. How likely is the walk to reach +3 first?</p>'),
         options: [
@@ -1483,6 +1521,8 @@
       },
       {
         type: 'number',
+        given: L(T`Faire Irrfahrt: Start bei 0, jeder Schritt \(+1\) oder \(-1\), je mit Wahrscheinlichkeit \(\tfrac12\); sie stoppt, sobald sie eine der beiden Grenzen erreicht.`,
+          T`Fair random walk: start at 0, each step \(+1\) or \(-1\), each with probability \(\tfrac12\); it stops as soon as it reaches one of the two bounds.`),
         body: L(T`<p>Zurück zur Schätzung vom Anfang: Grenzen +9 und −1, also \(b = 9\) und \(a = 1\). Wie wahrscheinlich erreicht die Irrfahrt zuerst +9? (Du kannst es im Simulator einstellen.)</p>`,
           T`<p>Back to the estimate from the start: bounds +9 and −1, so \(b = 9\) and \(a = 1\). How likely is the walk to reach +9 first? (You can set it in the simulator.)</p>`),
         answer: ruinP(1, 9),
@@ -1550,6 +1590,8 @@
       },
       {
         type: 'number',
+        given: L('Jeder Fill ändert das Inventar des Market Makers um ±1 Stück, Käufe und Verkäufe gleich wahrscheinlich; an einem Limit hört er auf, diese Seite zu quoten.',
+          'Each fill changes the market maker’s inventory by ±1 unit, buys and sells equally likely; at a limit he stops quoting that side.'),
         body: L('<p>Derselbe Market Maker steht schon bei Inventar <strong>+' + START + '</strong>. Wie wahrscheinlich erreicht er das Limit +' + LIMIT + ' vor dem Limit −' + LIMIT + '?</p>',
           '<p>The same market maker is already at inventory <strong>+' + START + '</strong>. How likely does he hit the limit +' + LIMIT + ' before the limit −' + LIMIT + '?</p>'),
         answer: ruinP(LIMIT + START, LIMIT - START),
@@ -1587,6 +1629,8 @@
       {
         type: 'number',
         noHelp: true,
+        given: L('Du hast 4 € und spielst das faire Münzspiel (±1 € pro Runde), bis du 6 € gewonnen hast oder pleite bist.',
+          'You have €4 and play the fair coin game (±€1 per round) until you have won €6 or gone broke.'),
         body: L('<p>Wie viele Runden dauert dieses Spiel im Mittel?</p>', '<p>How many rounds does this game last on average?</p>'),
         answer: 4 * 6,
         tol: INT,

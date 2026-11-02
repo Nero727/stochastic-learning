@@ -116,7 +116,7 @@
         state: 'is-extra',
         icon: '∞',
         title: L('Level-Übung', 'Level practice'),
-        meta: L('Aufgaben in drei Stufen', 'Tasks in three stages') + (ls.practiceSolved ? ' · ' + ls.practiceSolved + L(' gelöst', ' solved') : '')
+        meta: L('Freies Training in drei Stufen', 'Free practice in three stages') + (ls.practiceSolved ? ' · ' + ls.practiceSolved + L(' gelöst', ' solved') : '')
       }));
       nodes.push(pathNode({
         href: '#/test/' + level.id,
@@ -177,7 +177,8 @@
     el.appendChild(h('header', { class: 'page-head' },
       h('p', { class: 'eyebrow' }, 'Level ' + level.n + L(' · Übung', ' · Practice')),
       h('h1', null, level.title),
-      h('p', { class: 'lead' }, L('Aufgaben in drei Stufen. Zwei richtige Antworten in Folge heben die Stufe, zwei falsche senken sie. Es zählt jeweils der erste Versuch.', 'Tasks in three stages. Two right answers in a row move you up a stage, two wrong ones move you down. Only the first attempt counts.'))));
+      h('p', { class: 'lead' }, L('Freies Training ohne festes Ende, mit Aufgaben in drei Stufen. Zwei richtige Antworten in Folge heben die Stufe, zwei falsche senken sie; es zählt jeweils der erste Versuch. Sitzt Stufe 3, sagen wir dir Bescheid – abgeschlossen wird das Level mit dem Level-Test.',
+        'Free practice without a fixed end, with tasks in three stages. Two right answers in a row move you up a stage, two wrong ones move you down; only the first attempt counts. Once stage 3 is solid, we let you know – the level test completes the level.'))));
     if (!gens.length) {
       el.appendChild(callout('info', L('Für dieses Level gibt es noch keine Übungsaufgaben.', 'There are no practice tasks for this level yet.')));
       return;
@@ -190,6 +191,25 @@
     let session = 0;
     const status = h('div', { class: 'practice-status' });
     const slot = h('div', { class: 'calc-slot' });
+    const goal = h('div', { 'aria-live': 'polite' });
+
+    // Enough practice: shown once the hardest stage sits, pointing to what comes next.
+    function drawGoal() {
+      if (goal.firstChild) return;
+      const next = !ls.testPassed ? null : SL.studyOrder().filter(SL.levelBuilt).find((l, i, all) => i > 0 && all[i - 1] === level);
+      const nextArea = next && SL.areaById(next.area);
+      goal.appendChild(callout('ok', ls.testPassed
+        ? L('<strong>Stufe 3 sitzt</strong>, und den Level-Test hast du schon bestanden. Mehr Übung braucht dieses Level nicht.',
+          '<strong>Stage 3 is solid</strong>, and you have already passed the level test. This level needs no more practice.')
+        : L('<strong>Stufe 3 sitzt:</strong> drei Aufgaben der schwersten Stufe in Folge richtig. Du bist bereit für den Level-Test. Weiterüben kannst du natürlich trotzdem.',
+          '<strong>Stage 3 is solid:</strong> three tasks of the hardest stage right in a row. You are ready for the level test. You can of course keep practising.')));
+      goal.appendChild(h('div', { class: 'actions' }, !ls.testPassed
+        ? h('a', { class: 'btn btn-primary', href: '#/test/' + level.id }, L('Zum Level-Test', 'To the level test'))
+        : next
+          ? h('a', { class: 'btn btn-primary', href: levelHref(next) }, L('Weiter mit ', 'On to ') + nextArea.short + ' ' + next.n + ': ' + next.title)
+          : h('a', { class: 'btn btn-primary', href: '#/' }, L('Zur Startseite', 'To the home page'))));
+      nextBtn.classList.remove('btn-primary');
+    }
 
     function drawStatus(note) {
       clear(status);
@@ -225,6 +245,7 @@
             up = 0;
             note = L('Stufe ' + stage + ' erreicht!', 'Stage ' + stage + ' reached!');
           }
+          if (stage === 3 && up >= 3) drawGoal();
         } else {
           down += 1;
           up = 0;
@@ -249,8 +270,9 @@
       typeset(slot);
     }
 
-    el.append(status, slot, h('div', { class: 'actions' },
-      SL.ui.button(L('Nächste Aufgabe', 'Next task'), next, 'btn-primary'),
+    const nextBtn = SL.ui.button(L('Nächste Aufgabe', 'Next task'), next, 'btn-primary');
+    el.append(status, slot, goal, h('div', { class: 'actions' },
+      nextBtn,
       h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path'))));
     drawStatus();
     next();

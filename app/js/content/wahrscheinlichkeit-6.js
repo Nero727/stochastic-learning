@@ -15,6 +15,11 @@
   const eqSign = (x, d) => (Math.abs(x - Number(x.toFixed(d))) < 1e-9 ? '=' : '\\approx');
   // Typical mistakes that differ clearly from the answer (relative gap `gap`, default 2 %).
   const keep = (answer, list, gap) => list.filter((m) => Number.isFinite(m.value) && Math.abs(m.value - answer) > (gap || 0.02) * Math.abs(answer) + 1e-9);
+  // A small table for a card's `given` box; the first cell of each row is the row label.
+  const givenTable = (head, rows) => '<div class="table-scroll"><table class="stat-table"><thead><tr>'
+    + head.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div>';
 
   // Standard normal distribution function at a few points, given to learners instead of a table.
   const PHI = { 0.5: 0.6915, 1: 0.8413, 1.5: 0.9332, 2: 0.9772 };
@@ -118,6 +123,12 @@
   const binStart = (w) => Math.floor(1 / w) * w;
   const binShare = (w) => fillCdf(binStart(w) + w) - fillCdf(binStart(w));
   const F1 = fillDensity(1);
+
+  // The uniform waiting time of cards 1–4 and the binning simulation, restated for later cards.
+  const TEN_MIN_GIVEN = L('Eine Order wird irgendwann in den nächsten 10 Minuten ausgeführt, jeder Zeitpunkt gleich wahrscheinlich.',
+    'An order is filled at some point in the next 10 minutes, every moment equally likely.');
+  const BINS_GIVEN = L('20 000 gemessene Zeiten bis zur vollständigen Ausführung einer Limit-Order, in Klassen der Breite w eingeteilt; die Breite wurde mehrmals halbiert, von 2 s über 1 s und 0,5 s bis 0,25 s.',
+    '20,000 measured times until a limit order was completely filled, sorted into bins of width w; the width was halved several times, from 2 s via 1 s and 0.5 s to 0.25 s.');
 
   const MINUTES = L('Wartezeit (Minuten)', 'waiting time (minutes)');
   const slotChart = (w) => (el) => densityChart(el, {
@@ -237,6 +248,7 @@
       },
       {
         type: 'number',
+        given: TEN_MIN_GIVEN,
         body: L('<p>Jetzt messen wir auf Zehntelminuten genau, in Stücken wie 3,0–3,1. Wie wahrscheinlich ist das Stück <strong>3,0–3,1</strong>?</p>',
           '<p>Now we measure to a tenth of a minute, in pieces such as 3.0–3.1. How likely is the piece <strong>3.0–3.1</strong>?</p>'),
         widget: slotChart(0.1),
@@ -258,6 +270,8 @@
       },
       {
         type: 'choice',
+        given: TEN_MIN_GIVEN + ' ' + L('Auf Zehntelminuten genau gibt es 100 gleich wahrscheinliche Stücke; das Stück 3,0–3,1 hat also die Wahrscheinlichkeit 1/100.',
+          'To a tenth of a minute there are 100 equally likely pieces; so the piece 3.0–3.1 has probability 1/100.'),
         body: L('<p>Auf Tausendstel genau sind es 10 000 Stücke, auf Millionstel 10 000 000. Was passiert mit der Wahrscheinlichkeit des Stücks bei 3, wenn du immer genauer misst?</p>',
           '<p>To a thousandth there are 10,000 pieces, to a millionth 10,000,000. What happens to the probability of the piece at 3 as you measure ever more precisely?</p>'),
         options: [
@@ -278,6 +292,8 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: BINS_GIVEN,
         body: L('<p>Was passierte mit dem <strong>Anteil</strong> der Klasse, in der 1 s liegt, jedes Mal, wenn du die Breite halbiert hast?</p>',
           '<p>What happened to the <strong>share</strong> of the bin that contains 1 s each time you halved the width?</p>'),
         options: [
@@ -291,6 +307,8 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: BINS_GIVEN,
         body: L('<p>Und was passierte mit <strong>Anteil ÷ Breite</strong>?</p>', '<p>And what happened to <strong>share ÷ width</strong>?</p>'),
         options: [
           { value: 'settles', label: L('Es näherte sich einem festen Wert, etwa ' + num(F1, 2), 'It approached a fixed value, about ' + num(F1, 2)) },
@@ -401,9 +419,18 @@
   const triF = (x) => (x <= 0 ? 0 : x <= 1 ? (x * x) / 2 : x < 2 ? 1 - ((2 - x) * (2 - x)) / 2 : 1);
   const TRI = { f: tri, x: [0, 2], y: [0, 1.15], height: 170, xLabel: 'x', xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [0, 0.5, 1] };
   const triChart = (shade) => (el) => densityChart(el, Object.assign({}, TRI, { shade }));
+  // The triangle density restated for later cards (without the final full stop).
+  const TRI_GIVEN = L(T`\(X\) hat eine Dreiecksdichte zwischen 0 und 2: Sie steigt von 0 bei \(x = 0\) geradlinig auf 1 bei \(x = 1\) und fällt bis \(x = 2\) wieder auf 0`,
+    T`\(X\) has a triangle density between 0 and 2: it rises in a straight line from 0 at \(x = 0\) to 1 at \(x = 1\) and falls back to 0 at \(x = 2\)`);
   // Spread in cents with F(x) = x²/16 on [0, 4].
   const spreadF = (x) => (x * x) / 16;
   const SPREAD_MEDIAN = Math.sqrt(8);
+  // F at the edges of three equally wide windows (start, peak, end), for the card that asks where F rose most steeply.
+  const TRI_WINDOWS = [[0, 0.1], [0.95, 1.05], [1.9, 2]];
+  const TRI_STEEP_GIVEN = L(T`Für die Dreiecksdichte auf \([0;2]\) ergeben sich diese Werte von \(F\) an den Grenzen gleich breiter Ausschnitte:`,
+    T`For the triangle density on \([0, 2]\), these are the values of \(F\) at the edges of equally wide windows:`)
+    + givenTable([L('Ausschnitt', 'Window'), L(T`\(F\) am linken Rand`, T`\(F\) at the left edge`), L(T`\(F\) am rechten Rand`, T`\(F\) at the right edge`)],
+      TRI_WINDOWS.map(([a, b]) => [num(a, 2) + L(' bis ', ' to ') + num(b, 2), num(triF(a), 5), num(triF(b), 5)]));
 
   // Density with the area left of x shaded, and the distribution function with a dot at (x, F(x)).
   function cdfExplorer(el, api) {
@@ -488,6 +515,7 @@
       },
       {
         type: 'number',
+        given: TRI_GIVEN + '.',
         body: L(T`<p>Rechne nach: Die blaue Fläche ist ein Dreieck. Wie groß ist sie, also \(P(X \le 0{,}5)\)?</p>`,
           T`<p>Work it out: the blue area is a triangle. How large is it, that is, \(P(X \le 0.5)\)?</p>`),
         widget: triChart([0, 0.5]),
@@ -519,6 +547,7 @@
       },
       {
         type: 'choice',
+        given: TRI_STEEP_GIVEN,
         body: L('<p>Wo stieg F am steilsten?</p>', '<p>Where did F rise most steeply?</p>'),
         options: [
           { value: 'peak', label: L('Bei x = 1, wo die Dichte am höchsten ist', 'At x = 1, where the density is highest') },
@@ -567,6 +596,7 @@
       },
       {
         type: 'choice',
+        given: TRI_GIVEN + '.',
         body: L(T`<p>Ist \(P(X < 1{,}5)\) – mit „echt kleiner“ – kleiner als \(F(1{,}5) = P(X \le 1{,}5)\)?</p>`,
           T`<p>Is \(P(X < 1.5)\) – with “strictly less” – smaller than \(F(1.5) = P(X \le 1.5)\)?</p>`),
         options: [
@@ -580,6 +610,7 @@
       },
       {
         type: 'number',
+        given: L(T`Zuvor berechnet: \(F(1{,}5) = P(X \le 1{,}5) = ${tex(triF(1.5))}\).`, T`Calculated earlier: \(F(1.5) = P(X \le 1.5) = ${tex(triF(1.5))}\).`),
         body: L(T`<p>Wie wahrscheinlich ist \(X > 1{,}5\)?</p>`, T`<p>How likely is \(X > 1.5\)?</p>`),
         widget: triChart([1.5, 2]),
         answer: 1 - triF(1.5),
@@ -737,6 +768,8 @@
       },
       {
         type: 'choice',
+        given: L('Eine Börse hält genau einmal pro Minute eine Auktion ab; deine Order kommt zu einem rein zufälligen Zeitpunkt an, und W ist ihre Wartezeit bis zur nächsten Auktion (zwischen 0 und 60 Sekunden).',
+          'An exchange holds an auction exactly once a minute; your order arrives at a purely random moment, and W is its waiting time until the next auction (between 0 and 60 seconds).'),
         body: L('<p>Was ist wahrscheinlicher: W zwischen 0 und 10 Sekunden oder W zwischen 40 und 50 Sekunden?</p>',
           '<p>Which is more likely: W between 0 and 10 seconds, or W between 40 and 50 seconds?</p>'),
         options: [
@@ -764,6 +797,8 @@
       },
       {
         type: 'number',
+        given: L(T`Genau einmal pro Minute findet eine Auktion statt, und deine Order kommt zu einem rein zufälligen Zeitpunkt an; ihre Wartezeit W bis zur nächsten Auktion liegt zwischen 0 und 60 Sekunden, mit der flachen Dichte \(\tfrac{1}{60}\).`,
+          T`An auction takes place exactly once a minute, and your order arrives at a purely random moment; its waiting time W until the next auction lies between 0 and 60 seconds, with the flat density \(\tfrac{1}{60}\).`),
         body: L('<p>Wie wahrscheinlich wartet deine Order <strong>höchstens 15 Sekunden</strong>?</p>', '<p>How likely is it that your order waits <strong>at most 15 seconds</strong>?</p>'),
         widget: auctionChart({ shade: [0, 15] }),
         answer: 15 / AUCTION,
@@ -813,6 +848,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simuliert wurden mindestens 3000 Wartezeiten \(W = 60 \cdot U\) auf die nächste Auktion, wobei \(U\) gleichverteilt zwischen 0 und 1 ist.`,
+          T`At least 3000 waiting times \(W = 60 \cdot U\) for the next auction were simulated, where \(U\) is uniform between 0 and 1.`),
         body: L('<p>Wo pendelte sich der Mittelwert der Wartezeiten ein?</p>', '<p>Where did the mean of the waiting times settle?</p>'),
         options: [
           { value: 30, label: L('Bei etwa 30 s', 'At about 30 s') },
@@ -1001,6 +1039,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simuliert wurden mindestens 2000 Wartezeiten zwischen Fills, die unabhängig voneinander mit fester Rate \(\lambda\) kommen (1, 2 oder 4 pro Minute).`,
+          T`At least 2000 waiting times between fills were simulated, with fills arriving independently of each other at a fixed rate \(\lambda\) (1, 2 or 4 per minute).`),
         body: L('<p>Welche Wartezeiten kamen am häufigsten vor?</p>', '<p>Which waiting times came up most often?</p>'),
         options: [
           { value: 'short', label: L('Die ganz kurzen, nahe 0', 'The very short ones, near 0') },
@@ -1052,6 +1093,8 @@
       },
       {
         type: 'number',
+        given: L('Die Wartezeit bis zum nächsten Fill ist exponentialverteilt: Fills kommen unabhängig voneinander mit fester Rate.',
+          'The waiting time until the next fill is exponentially distributed: fills arrive independently of each other at a fixed rate.'),
         body: L(T`<p>Jetzt ist die Rate \(\lambda = 3\) pro Minute. Wie wahrscheinlich kommt in den nächsten <strong>20 Sekunden kein</strong> Fill?</p>`,
           T`<p>Now the rate is \(\lambda = 3\) per minute. How likely is it that <strong>no</strong> fill arrives in the next <strong>20 seconds</strong>?</p>`),
         answer: E1,
@@ -1075,6 +1118,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Wartezeiten \(T\) zwischen Fills sind exponentialverteilt mit Rate \(\lambda\).`,
+          T`The waiting times \(T\) between fills are exponentially distributed with rate \(\lambda\).`),
         body: L(T`<p>Welcher Anteil aller Wartezeiten ist kürzer als der Mittelwert \(\tfrac1\lambda\)?</p>`,
           T`<p>What share of all waiting times is shorter than the mean \(\tfrac1\lambda\)?</p>`),
         options: [
@@ -1088,6 +1133,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Wartezeit \(T\) bis zum nächsten Fill ist exponentialverteilt (Fills kommen unabhängig mit fester Rate); direkt nach einem Fill kommt der nächste mit Wahrscheinlichkeit \(1 - e^{-1}\), also etwa ${pct(P63, 0)}, innerhalb von 30 Sekunden.`,
+          T`The waiting time \(T\) until the next fill is exponentially distributed (fills arrive independently at a fixed rate); right after a fill, the next one arrives within 30 seconds with probability \(1 - e^{-1}\), about ${pct(P63, 0)}.`),
         body: L(T`<p>Du wartest schon 1 Minute ohne Fill, bei \(\lambda = 2\) pro Minute. Wie wahrscheinlich kommt jetzt einer in den nächsten 30 Sekunden?</p>`,
           T`<p>You have already waited 1 minute without a fill, at \(\lambda = 2\) per minute. How likely is it that one arrives in the next 30 seconds?</p>`),
         options: [
@@ -1301,6 +1348,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simuliert wurden mindestens 3000 Minuten; die Preisänderung einer Minute ist die Summe von 12 kleinen, unabhängigen Bewegungen, jede gleichverteilt zwischen −1 und +1 Cent.',
+          'At least 3000 minutes were simulated; the price change of a minute is the sum of 12 small, independent moves, each uniform between −1 and +1 cent.'),
         body: L('<p>Ungefähr welcher Anteil der Minuten lag zwischen −2 und 2 Cent?</p>', '<p>Roughly what share of the minutes landed between −2 and 2 cents?</p>'),
         options: [
           { value: 'two3', label: L('Etwa zwei Drittel (68 %)', 'About two thirds (68%)') },
@@ -1356,6 +1406,8 @@
       },
       {
         type: 'number',
+        given: L(T`Preisänderungen pro Minute sind \(N(0, 2^2)\) Cent: Mitte 0, Standardabweichung 2 Cent.`,
+          T`Price changes per minute are \(N(0, 2^2)\) cents: centre 0, standard deviation 2 cents.`),
         body: L('<p>Wie wahrscheinlich steigt der Preis in einer Minute um <strong>mehr als 2 Cent</strong>?</p>', '<p>How likely is it that the price rises by <strong>more than 2 cents</strong> in a minute?</p>'),
         widget: priceNormal([[2, 7]]),
         answer: (1 - RULE[0]) / 2,
@@ -1550,6 +1602,9 @@
 
   const HALF_T = Math.LN2 / 2;
   const SIM_T = -Math.log(0.2) / 0.5;
+  // The random numbers U of card 1, restated for later cards (without the final full stop).
+  const U_GIVEN = L(T`Der Rechner erzeugt Zufallszahlen \(U\), gleichverteilt zwischen 0 und 1`,
+    T`The computer produces random numbers \(U\), uniform between 0 and 1`);
 
   SL.registerCardLesson({
     id: 'w6-simulieren',
@@ -1572,6 +1627,7 @@
       },
       {
         type: 'choice',
+        given: U_GIVEN + '.',
         body: L('<p>Du willst eine Order simulieren, die mit 30 % ein Kauf und mit 70 % ein Verkauf ist. Welche Regel passt?</p>',
           '<p>You want to simulate an order that is a buy with 30% and a sell with 70%. Which rule fits?</p>'),
         options: [
@@ -1606,6 +1662,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simuliert wurden mindestens 2000 Wartezeiten mit \(\lambda = 1\): eine Zufallszahl \(U\), gleichverteilt zwischen 0 und 1, auf der Höhe \(U\) waagerecht zur Kurve \(F(t) = 1 - e^{-t}\), dann senkrecht hinunter zur Wartezeit \(t\).`,
+          T`At least 2000 waiting times with \(\lambda = 1\) were simulated: a random number \(U\), uniform between 0 and 1, across at height \(U\) to the curve \(F(t) = 1 - e^{-t}\), then straight down to the waiting time \(t\).`),
         body: L('<p>Wo landeten die meisten t-Werte?</p>', '<p>Where did most of the t values land?</p>'),
         options: [
           { value: 'near0', label: L('Nahe 0, wo F steil ist', 'Near 0, where F is steep') },
@@ -1655,6 +1714,8 @@
       },
       {
         type: 'choice',
+        given: U_GIVEN + L(T`; die Inversionsmethode macht daraus die exponentielle Wartezeit \(T = -\ln(1 - U)/\lambda\).`,
+          T`; inversion sampling turns them into the exponential waiting time \(T = -\ln(1 - U)/\lambda\).`),
         body: L(T`<p>Oft nimmt man gleich \(U\) statt \(1 - U\): \(T = -\ln(U) / \lambda\). Warum ist das erlaubt?</p>`,
           T`<p>Often U is used directly instead of \(1 - U\): \(T = -\ln(U) / \lambda\). Why is that allowed?</p>`),
         options: [
@@ -1668,6 +1729,7 @@
       },
       {
         type: 'number',
+        given: U_GIVEN + '.',
         body: L(T`<p>Warum ist \(T = -\ln U\) (mit \(\lambda = 1\)) exponentialverteilt? Es ist \(T \le 1\) genau dann, wenn \(U \ge e^{-1} \approx ${tex(E1, 3)}\). Wie wahrscheinlich ist das?</p>`,
           T`<p>Why is \(T = -\ln U\) (with \(\lambda = 1\)) exponentially distributed? \(T \le 1\) holds exactly when \(U \ge e^{-1} \approx ${tex(E1, 3)}\). How likely is that?</p>`),
         answer: P63,
@@ -1688,6 +1750,7 @@
       },
       {
         type: 'choice',
+        given: U_GIVEN + '.',
         body: L(T`<p>Für die Normalverteilung gibt es keine einfache Formel für \(\Phi^{-1}\). Welche Idee aus Lektion 5 liefert trotzdem ungefähr \(N(0, 1)\)-verteilte Zahlen aus U?</p>`,
           T`<p>For the normal distribution there is no simple formula for \(\Phi^{-1}\). Which idea from lesson 5 still turns U into roughly \(N(0, 1)\) numbers?</p>`),
         options: [

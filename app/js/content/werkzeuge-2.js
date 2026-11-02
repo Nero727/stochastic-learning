@@ -363,6 +363,7 @@
       },
       {
         type: 'choice',
+        given: L('Jede Faltung verdoppelt die Dicke des Stapels.', 'Each fold doubles the thickness of the stack.'),
         body: L('<p>Nach 10 Faltungen ist der Stapel gut 10 cm dick. Wie dick ist er nach <strong>20</strong> Faltungen?</p>',
           '<p>After 10 folds the stack is just over 10 cm thick. How thick is it after <strong>20</strong> folds?</p>'),
         options: [
@@ -1112,6 +1113,8 @@
       },
       {
         type: 'number',
+        given: L('Um 16 Uhr ein Kaffee mit 100 mg Koffein; etwa alle 5 Stunden halbiert sich das Koffein, das noch im Blut ist.',
+          'A coffee with 100 mg of caffeine at 4 pm; about every 5 hours, the caffeine still in the blood halves.'),
         body: L('<p>Wie viel Koffein ist nach 15 Stunden, also um 7 Uhr morgens, noch übrig?</p>', '<p>How much caffeine is left after 15 hours, at 7 am?</p>'),
         answer: 100 / 8,
         percentHint: false,
@@ -1233,6 +1236,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simuliert wurden mindestens 500 Wartezeiten auf die nächste Order; Orders kommen mit \(\lambda = ${WAIT_RATE}\) pro Minute, die Wahrscheinlichkeit, nach \(t\) Minuten noch zu warten, ist \(e^{-${WAIT_RATE}t}\).`,
+          T`At least 500 waiting times for the next order were simulated; orders arrive at \(\lambda = ${WAIT_RATE}\) per minute, and the probability of still waiting after \(t\) minutes is \(e^{-${WAIT_RATE}t}\).`),
         body: L(T`<p>Welcher Anteil der simulierten Wartezeiten war kürzer als \(\tfrac{\ln 2}{\lambda} \approx ${tex(LN2 / WAIT_RATE, 2)}\) Minuten?</p>`,
           T`<p>What share of the simulated waiting times was shorter than \(\tfrac{\ln 2}{\lambda} \approx ${tex(LN2 / WAIT_RATE, 2)}\) minutes?</p>`),
         options: [

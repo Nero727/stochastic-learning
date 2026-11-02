@@ -399,6 +399,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Jede Order ist mit Wahrscheinlichkeit 0,6 ein Kauf, sonst ein Verkauf; danach ist ein Kauf mit 0,3 groß, ein Verkauf mit 0,2.',
+          'Simulation: each order is a buy with probability 0.6, otherwise a sell; then a buy is large with probability 0.3, a sell with 0.2.'),
         body: L('<p>Welcher Anteil deiner simulierten Orders war <strong>groß</strong>?</p>', '<p>What share of your simulated orders was <strong>large</strong>?</p>'),
         options: [
           { value: 18, label: L('etwa 18 %', 'about 18%'), why: L('Das sind nur die großen Käufe. Zähle die großen Verkäufe dazu.', 'Those are only the large buys. Add the large sells.') },
@@ -549,6 +552,8 @@
       },
       {
         type: 'choice',
+        given: L('Bei Sonne kommst du zu 90 % pünktlich zur Arbeit, bei Regen zu 50 %; es regnet an 20 % der Tage.',
+          'When it is sunny you get to work on time 90% of the time, when it rains 50% of the time; it rains on 20% of days.'),
         body: L('<p>Der einfache Mittelwert von 90 % und 50 % ist 70 %. Wann wäre <strong>er</strong> die richtige Antwort?</p>', '<p>The simple average of 90% and 50% is 70%. When would <strong>it</strong> be the right answer?</p>'),
         options: [
           { value: 'half', label: L('Wenn es an der Hälfte der Tage regnet', 'If it rains on half of all days') },
@@ -1008,6 +1013,8 @@
       },
       {
         type: 'choice',
+        given: L('Eine Krankheit betrifft 1 % der Menschen; der Test schlägt bei 10 % der Gesunden fälschlich an.',
+          'A disease affects 1% of people; the test wrongly goes off for 10% of healthy people.'),
         body: L('<p>Der Test erkennt doch 90 % der Kranken. Warum ist ein positives Ergebnis trotzdem meistens ein Fehlalarm?</p>', '<p>The test does detect 90% of those who are ill. So why is a positive result still mostly a false alarm?</p>'),
         options: [
           { value: 'base', label: L('Weil Gesunde viel häufiger sind: 10 % von 990 sind mehr als 90 % von 10', 'Because healthy people are far more common: 10% of 990 is more than 90% of 10') },
@@ -1033,6 +1040,8 @@
       },
       {
         type: 'number',
+        given: L('Der Test erkennt 90 % der Kranken und schlägt bei 10 % der Gesunden fälschlich an.',
+          'The test detects 90% of those who are ill and wrongly goes off for 10% of healthy people.'),
         body: L(T`<p>Nach einem positiven Test bist du mit Wahrscheinlichkeit \(\tfrac{9}{108} = \tfrac{1}{12}\) krank. Ein zweiter Test mit denselben Quoten ist <strong>auch positiv</strong>. Bei Kranken wie bei Gesunden hängt sein Ergebnis nicht vom ersten Test ab. Wie wahrscheinlich bist du jetzt krank?</p>`,
           T`<p>After one positive test you are ill with probability \(\tfrac{9}{108} = \tfrac{1}{12}\). A second test with the same rates is <strong>also positive</strong>. Among the ill as among the healthy, its result does not depend on the first test. How likely are you to be ill now?</p>`),
         answer: P_TWO,
@@ -1070,6 +1079,8 @@
       },
       {
         type: 'choice',
+        given: L('Eine Börse überwacht Trades auf Marktmanipulation: 1 von 1000 Trades ist manipulativ; das System markiert 99 % davon, aber auch 1 % der normalen Trades; dadurch ist nur etwa jeder elfte markierte Trade wirklich manipulativ.',
+          'An exchange monitors trades for market manipulation: 1 in 1000 trades is manipulative; the system flags 99% of them, but also 1% of normal trades; as a result, only about one in eleven flagged trades is really manipulative.'),
         body: L('<p>Wie verbessert die Börse ihre Überwachung am wirksamsten?</p>', '<p>What is the most effective way for the exchange to improve its monitoring?</p>'),
         options: [
           { value: 'fp', label: L('Die Fehlalarmquote senken, etwa von 1 % auf 0,1 %', 'Lower the false-alarm rate, say from 1% to 0.1%') },
@@ -1301,6 +1312,7 @@
       },
       {
         type: 'choice',
+        given: L('Nach der Nachricht ist die Aktie 110 oder 90 wert.', 'After the news the stock is worth 110 or 90.'),
         body: L('<p>Genauso für Verkäufer: Nach einem Verkauf wird die Aktie nur mit 40 % 110 wert. Zu welchem Preis, dem <strong>Bid</strong>, kannst du Verkäufern die Aktie abkaufen, ohne im Mittel zu verlieren?</p>',
           '<p>The same for sellers: after a sell, the stock is worth 110 with only 40% probability. At which price, the <strong>bid</strong>, can you buy the stock from sellers without losing on average?</p>'),
         options: [
@@ -1328,6 +1340,8 @@
       },
       {
         type: 'choice',
+        given: L('Eine Aktie wird nach einer Nachricht 110 oder 90 wert, je mit 50 %; 20 % der Händler sind informiert und kaufen, wenn die Aktie 110 wert wird, sonst verkaufen sie; die übrigen 80 % kaufen oder verkaufen zufällig, je zur Hälfte.',
+          'After some news a stock will be worth 110 or 90, each with 50%; 20% of traders are informed and buy if the stock will be worth 110, otherwise they sell; the other 80% buy or sell at random, half and half.'),
         body: L('<p>Bei Bid 98 und Ask 102 macht der Market Maker im Mittel weder Gewinn noch Verlust. Wer bezahlt dann eigentlich den Spread?</p>', '<p>With a bid of 98 and an ask of 102, the market maker makes neither profit nor loss on average. So who actually pays the spread?</p>'),
         options: [
           { value: 'uninf', label: L('Die Uninformierten – sie handeln im Mittel mit Verlust', 'The uninformed traders – they trade at a loss on average') },

@@ -31,6 +31,12 @@
   const SUB = '₀₁₂₃₄₅₆₇₈₉';
   const sub = (k) => String(k).split('').map((c) => SUB[Number(c)]).join('');
 
+  // A small table for a card's `given` box; the first cell of each row is the row label.
+  const givenTable = (head, rows) => '<div class="table-scroll"><table class="stat-table"><thead><tr>'
+    + head.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map((r) => '<tr><th>' + r[0] + '</th>' + r.slice(1).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div>';
+
   // Keeps diagnosed mistakes that differ from the answer and from each other.
   function mistakesFor(answer, tol, list) {
     const out = [];
@@ -429,16 +435,21 @@
     render();
   }
 
-  // Lesson 4: Ornstein–Uhlenbeck paths from x0 = 3 with sliders for θ, μ and σ; mean curve, half-life and long-run band.
+  // Lesson 4: start and slider defaults of the Ornstein–Uhlenbeck fan; its green band is μ ± band · σ/√(2θ).
+  const OU = { x0: 3, theta: 1, mu: 0, sigma: 0.5, band: 2 };
+  const ouFanMean = (theta, t) => OU.mu + (OU.x0 - OU.mu) * Math.exp(-theta * t);
+  const ouFanHalfBand = (theta) => OU.band * OU.sigma / Math.sqrt(2 * theta);
+
+  // Ornstein–Uhlenbeck paths from x0 = 3 with sliders for θ, μ and σ; mean curve, half-life and long-run band.
   function ouFan(el, api) {
     const N = 12;
     const STEPS = 100;
     const HOR = 5;
     const DT = HOR / STEPS;
-    const X0 = 3;
-    let theta = 1;
-    let mu = 0;
-    let sigma = 0.5;
+    const X0 = OU.x0;
+    let theta = OU.theta;
+    let mu = OU.mu;
+    let sigma = OU.sigma;
     let changes = 0;
     let finished = false;
     let Z = normals(api.rng, N, STEPS);
@@ -483,8 +494,8 @@
       lines(c, paths, 'c-emp', THIN);
       const sd = sigma / Math.sqrt(2 * theta);
       if (sigma > 0) {
-        c.hline(mu + 2 * sd, { cls: 'c-alt' });
-        c.hline(mu - 2 * sd, { cls: 'c-alt' });
+        c.hline(mu + OU.band * sd, { cls: 'c-alt' });
+        c.hline(mu - OU.band * sd, { cls: 'c-alt' });
       }
       const mean = [];
       for (let j = 0; j <= 60; j += 1) {
@@ -667,6 +678,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Fächer aus vielen Pfaden von \(X_t = \mu t + \sigma W_t\) mit Start bei 0 (\(W_t\): Brownsche Bewegung); die orange Gerade ist \(\mu t\).`,
+          T`Fan of many paths of \(X_t = \mu t + \sigma W_t\) starting at 0 (\(W_t\): Brownian motion); the orange line is \(\mu t\).`),
         body: L('<p>Was passiert mit dem Fächer, wenn σ = 0 ist?</p>', '<p>What happens to the fan when σ = 0?</p>'),
         options: [
           { value: 'line', label: L('Alle Pfade fallen auf die orange Gerade μt', 'All paths fall onto the orange line μt') },
@@ -699,6 +712,8 @@
       },
       {
         type: 'number',
+        given: L(T`Kurs \(X_t = X_0 + \mu t + \sigma W_t\) mit Start \(X_0 = ${L1.x0}\) und Drift \(\mu = ${tex(L1.mu)}\) pro Tag; \(W_t\) ist eine Brownsche Bewegung.`,
+          T`Price \(X_t = X_0 + \mu t + \sigma W_t\) with start \(X_0 = ${L1.x0}\) and drift \(\mu = ${tex(L1.mu)}\) per day; \(W_t\) is a Brownian motion.`),
         body: L(T`<p>Derselbe Kurs: \(\sigma = ${L1.sig}\) pro \(\sqrt{\text{Tag}}\). Welche Standardabweichung hat \(X_t\) nach \(t = ${L1.t}\) Tagen?</p>`,
           T`<p>The same price: \(\sigma = ${L1.sig}\) per \(\sqrt{\text{day}}\). What is the standard deviation of \(X_t\) after \(t = ${L1.t}\) days?</p>`),
         answer: L1_SD,
@@ -718,6 +733,8 @@
       },
       {
         type: 'choice',
+        given: L(`Nach ${L1.t} Tagen beträgt der Erwartungswert ${num(L1_MEAN)} und die Standardabweichung ${num(L1_SD)}.`,
+          `After ${L1.t} days the expected value is ${num(L1_MEAN)} and the standard deviation is ${num(L1_SD)}.`),
         body: L(`<p>Wo liegen nach ${L1.t} Tagen etwa 95 % aller Pfade? (Faustregel: Mittelwert ± 2 Standardabweichungen.)</p>`,
           `<p>Where do about 95% of all paths lie after ${L1.t} days? (Rule of thumb: mean ± 2 standard deviations.)</p>`),
         options: [
@@ -877,6 +894,8 @@
       },
       {
         type: 'number',
+        given: L(T`Euler–Maruyama für \(dX = \mu\,dt + \sigma\,dW\): vier Schritte mit \(X_0 = 1\); \(\mu = ${tex(0.4)}\); \(\sigma = 1\); \(\Delta t = ${tex(0.25)}\).`,
+          T`Euler–Maruyama for \(dX = \mu\,dt + \sigma\,dW\): four steps with \(X_0 = 1\); \(\mu = ${tex(0.4)}\); \(\sigma = 1\); \(\Delta t = ${tex(0.25)}\).`),
         body: L(T`<p>Nach vier Schritten stand der Pfad bei \(X_4 = ${tex(1.6)}\), also \(${tex(0.6)}\) über dem Start. Wie viel davon stammt aus der Drift?</p>`,
           T`<p>After four steps the path stood at \(X_4 = ${tex(1.6)}\), that is \(${tex(0.6)}\) above the start. How much of this comes from the drift?</p>`),
         answer: 0.4,
@@ -1014,6 +1033,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Beide Gitter zeigen denselben Brownschen Pfad auf \([0, 1]\). Das grobe Gitter verwendet jeden 64., 16. oder 4. Punkt des feinen Gitters mit 256 gleich langen Schritten.`,
+          T`Both grids show the same Brownian path on \([0, 1]\). The coarse grid uses every 64th, 16th or 4th point of the fine grid with 256 equal steps.`),
         body: L('<p>Was gilt für das Maximum auf dem groben Gitter, verglichen mit dem feinen?</p>', '<p>What holds for the maximum on the coarse grid, compared with the fine one?</p>'),
         options: [
           { value: 'le', label: L('Es ist nie größer', 'It is never larger') },
@@ -1056,6 +1077,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Viele simulierte Tage mit Brownschen Pfaden auf \([0, 1]\); jeder Pfad wird an 4, 16, 64 und 256 Gitterpunkten darauf geprüft, ob er die Schranke \(a = 1\) erreicht; die orange Linie zeigt den exakten Wert für stetige Pfade, \(${tex(100 * HIT_EXACT, 1)}\,\%\).`,
+          T`Many simulated days with Brownian paths on \([0, 1]\); each path is checked at 4, 16, 64 and 256 grid points for whether it reaches the barrier \(a = 1\); the orange line shows the exact value for continuous paths, \(${tex(100 * HIT_EXACT, 1)}\%\).`),
         body: L('<p>Was hast du beobachtet, als das Gitter feiner wurde?</p>', '<p>What did you observe as the grid got finer?</p>'),
         options: [
           { value: 'rise', label: L('Der Anteil steigt mit jedem feineren Gitter und rückt an die orange Linie heran', 'The share rises with every finer grid and moves towards the orange line') },
@@ -1158,6 +1182,12 @@
   const OU10_ANS = OU10.x + OU10_DRIFT + OU10_KICK;
   const OU12 = { gap: 12, half: 3, t: 6 };
   const OU12_ANS = OU12.gap * Math.pow(0.5, OU12.t / OU12.half);
+
+  // Fixed values of the fan with its default μ and σ, start 3, for three values of θ.
+  const OU_GIVEN = L(T`Feste Vergleichswerte für \(\mu = ${tex(OU.mu)}\); \(\sigma = ${tex(OU.sigma)}\); Start bei ${num(OU.x0)}. Nur \(\theta\) wird verändert:`,
+    T`Fixed comparison values for \(\mu = ${tex(OU.mu)}\); \(\sigma = ${tex(OU.sigma)}\); start at ${num(OU.x0)}. Only \(\theta\) is changed:`)
+    + givenTable([T`\(\theta\)`, L(T`Mittelwert bei \(t = 1\)`, T`Mean at \(t = 1\)`), L('Halbe Breite des langfristigen 95-%-Bandes (grün)', 'Half width of the long-run 95% band (green)')],
+      [0.5, 1, 2].map((th) => [num(th), num(ouFanMean(th, 1), 4), num(ouFanHalfBand(th), 4)]));
 
   SL.registerCardLesson({
     id: 'sp8-ou',
@@ -1267,6 +1297,7 @@
       },
       {
         type: 'choice',
+        given: OU_GIVEN,
         body: L('<p>Was passiert, wenn du θ vergrößerst?</p>', '<p>What happens when you increase θ?</p>'),
         options: [
           { value: 'both', label: L('Die Pfade kehren schneller zurück, und das grüne Band wird schmaler', 'The paths return faster, and the green band gets narrower') },
@@ -1391,6 +1422,8 @@
       },
       {
         type: 'number',
+        given: L(T`Fills kommen als Poisson-Strom mit der Intensität \(\lambda(\delta) = A e^{-\kappa\delta}\); \(\delta\) ist der Abstand der Quote zum Mittelkurs.`,
+          T`Fills arrive as a Poisson stream with intensity \(\lambda(\delta) = A e^{-\kappa\delta}\); \(\delta\) is the distance of the quote from the mid-price.`),
         body: L(T`<p>Mit \(A = ${AS3.A}\) Fill pro Sekunde und \(\kappa = ${tex(AS3.k)}\) pro Cent: Welche Fill-Intensität hat eine Quote im Abstand \(\delta = ${AS3.d}\) Cent?</p>`,
           T`<p>With \(A = ${AS3.A}\) fill per second and \(\kappa = ${tex(AS3.k)}\) per cent: what is the fill intensity of a quote at distance \(\delta = ${AS3.d}\) cents?</p>`),
         answer: AS3_ANS,
@@ -1476,6 +1509,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Verglichen werden Inventarverläufe \(q(t)\) über 60 Sekunden bei \(\gamma = 0\) und \(\gamma \gt 0\), mit sonst gleichen Einstellungen. Ein Bid-Fill erhöht \(q\) um 1, ein Ask-Fill senkt \(q\) um 1.`,
+          T`Inventory paths \(q(t)\) over 60 seconds are compared for \(\gamma = 0\) and \(\gamma \gt 0\), with otherwise identical settings. A bid fill raises \(q\) by 1, an ask fill lowers \(q\) by 1.`),
         body: L('<p>Was hast du mit γ > 0 beim Inventar gesehen, verglichen mit γ = 0?</p>', '<p>What did you see in the inventory with γ > 0, compared with γ = 0?</p>'),
         options: [
           { value: 'revert', label: L('Es wird zu 0 zurückgezogen – wie ein Ornstein–Uhlenbeck-Prozess', 'It is pulled back to 0 – like an Ornstein–Uhlenbeck process') },

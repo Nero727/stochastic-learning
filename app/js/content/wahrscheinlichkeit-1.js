@@ -80,6 +80,7 @@
       },
       {
         type: 'choice',
+        given: L('Eine faire Münze (Kopf und Zahl gleich wahrscheinlich) wird zweimal geworfen; die Würfe sind unabhängig.', 'A fair coin (heads and tails equally likely) is tossed twice; the tosses are independent.'),
         body: L('<p>Welche der vier Folgen ist am wahrscheinlichsten?</p><p>', '<p>Which of the four sequences is the most likely?</p><p>') + coinHtml('KK') + ' ' + coinHtml('KZ') + ' ' + coinHtml('ZK') + ' ' + coinHtml('ZZ') + '</p>',
         options: [
           { value: 'KK', label: coinHtml('KK'), why: L('Nein – auch KK entsteht auf genau eine Weise: erst K, dann K.', 'No – HH also arises in exactly one way: first H, then H.') },
@@ -92,6 +93,7 @@
       },
       {
         type: 'number',
+        given: L('Eine Münze zeigt bei jedem Wurf Kopf (K) oder Zahl (Z); bei zwei Würfen gibt es 4 verschiedene Folgen.', 'Each toss of a coin shows heads (H) or tails (T); with two tosses there are 4 different sequences.'),
         body: L('<p>Jetzt <strong>drei</strong> Würfe. Wie viele verschiedene Folgen gibt es?</p>', '<p>Now <strong>three</strong> tosses. How many different sequences are there?</p>'),
         answer: 8,
         tol: { abs: 0.01 },
@@ -109,6 +111,7 @@
       },
       {
         type: 'number',
+        given: L('Eine faire Münze (Kopf und Zahl gleich wahrscheinlich), unabhängige Würfe; bei drei Würfen gibt es 8 verschiedene Folgen.', 'A fair coin (heads and tails equally likely), independent tosses; with three tosses there are 8 different sequences.'),
         body: L('<p>Wie wahrscheinlich ist bei drei Würfen genau die Folge ', '<p>With three tosses, how likely is exactly the sequence ') + coinHtml('KZK') + '?</p>',
         answer: 1 / 8,
         answerText: L('1/8 = 0,125', '1/8 = 0.125'),
@@ -130,6 +133,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Eine faire Münze (Kopf und Zahl gleich wahrscheinlich) wird zehnmal geworfen; die Würfe sind unabhängig; es gibt \(2^{10} = 1024\) mögliche Folgen.`,
+          T`A fair coin (heads and tails equally likely) is tossed ten times; the tosses are independent; there are \(2^{10} = 1024\) possible sequences.`),
         body: L('<p>Zurück zur Frage vom Anfang: Welche Folge ist wahrscheinlicher?</p>', '<p>Back to the question from the start: which sequence is more likely?</p>'),
         widget: compareSequences,
         options: [
@@ -150,6 +155,8 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Eine faire Münze wird immer wieder geworfen; die Kurve zeigte den Anteil von Kopf unter allen bisherigen Würfen.', 'A fair coin is tossed again and again; the curve showed the share of heads among all tosses so far.'),
         body: L('<p>Wo pendelt sich der Anteil von Kopf ein, wenn du immer weiter wirfst?</p>', '<p>Where does the share of heads settle if you keep tossing?</p>'),
         options: [
           { value: 'half', label: L('In der Nähe von 50 %', 'Close to 50%') },
@@ -174,6 +181,7 @@
       },
       {
         type: 'choice',
+        given: L('Die Würfe der fairen Münze sind voneinander unabhängig.', 'The tosses of the fair coin are independent of each other.'),
         body: L('<p>Gerade kam fünfmal hintereinander Kopf. Was ist beim nächsten Wurf wahrscheinlicher?</p><p>', '<p>Heads has just come up five times in a row. What is more likely on the next toss?</p><p>') + coinHtml('KKKKK') + ' ?</p>',
         options: [
           { value: 'z', label: L('Zahl – sie ist jetzt „dran“', 'Tails – it’s “due” now'), why: L('Die Münze weiß nichts von den letzten Würfen. Unabhängig heißt: Die Vergangenheit ändert die Wahrscheinlichkeit nicht.', 'The coin knows nothing about the last tosses. Independent means: the past doesn’t change the probability.') },
@@ -274,6 +282,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Augensumme 7 entsteht bei den sechs Paaren \((1,6)\), \((2,5)\), \((3,4)\), \((4,3)\), \((5,2)\) und \((6,1)\).`,
+          T`The sum 7 arises from the six pairs \((1,6)\), \((2,5)\), \((3,4)\), \((4,3)\), \((5,2)\) and \((6,1)\).`),
         body: L('<p>Bei fairen Würfeln sind alle 36 Ergebnisse gleich wahrscheinlich. Wie wahrscheinlich ist dann die Augensumme 7?</p>',
           '<p>With fair dice, all 36 outcomes are equally likely. So how likely is a sum of 7?</p>'),
         options: [
@@ -294,6 +304,8 @@
       },
       {
         type: 'number',
+        given: L('Zwei faire Würfel (rot und blau) mit 36 gleich wahrscheinlichen Ergebnissen (rot, blau); Pasch heißt: Beide Würfel zeigen dieselbe Zahl.',
+          'Two fair dice (red and blue) with 36 equally likely outcomes (red, blue); doubles means: both dice show the same number.'),
         body: L('<p>Wie wahrscheinlich ist ein Pasch?</p>', '<p>How likely are doubles?</p>'),
         answer: 6 / 36,
         answerText: L('6/36 = 1/6 ≈ 0,167', '6/36 = 1/6 ≈ 0.167'),
@@ -401,6 +413,7 @@
       },
       {
         type: 'number',
+        given: L('Ein fairer Würfel wird zweimal geworfen (rot und blau): 36 gleich wahrscheinliche Ergebnisse, davon 25 ohne 6.', 'A fair die is rolled twice (red and blue): 36 equally likely outcomes, 25 of them without a 6.'),
         body: L('<p>Wie wahrscheinlich ist also <strong>mindestens eine 6</strong> bei zwei Würfen?</p>', '<p>So how likely is <strong>at least one 6</strong> with two rolls?</p>'),
         answer: 11 / 36,
         answerText: L('11/36 ≈ 0,306', '11/36 ≈ 0.306'),
@@ -420,6 +433,7 @@
       },
       {
         type: 'choice',
+        given: L('Ein Würfel zeigt bei jedem Wurf eine der Augenzahlen 1 bis 6; bei zwei Würfen gibt es 36 Ergebnisse.', 'Each roll of a die shows one of the numbers 1 to 6; with two rolls there are 36 outcomes.'),
         body: L('<p>Jetzt <strong>drei</strong> Würfe. Wie viele Ergebnisse gibt es?</p>', '<p>Now <strong>three</strong> rolls. How many outcomes are there?</p>'),
         options: [
           { value: 18, label: '18', why: L('6 + 6 + 6 addiert – aber die Würfe kombinieren sich.', '6 + 6 + 6 adds them up – but the rolls combine.') },
@@ -433,6 +447,7 @@
       },
       {
         type: 'number',
+        given: L('Ein Würfel (Augenzahlen 1 bis 6) wird dreimal geworfen; bei zwei Würfen hatten 25 der 36 Ergebnisse keine 6.', 'A die (numbers 1 to 6) is rolled three times; with two rolls, 25 of the 36 outcomes had no 6.'),
         body: L('<p>Wie viele der 216 Ergebnisse enthalten <strong>keine</strong> 6?</p>', '<p>How many of the 216 outcomes contain <strong>no</strong> 6?</p>'),
         answer: 125,
         tol: { abs: 0.01 },
@@ -449,6 +464,7 @@
       },
       {
         type: 'number',
+        given: L('Ein fairer Würfel wird dreimal geworfen: 216 gleich wahrscheinliche Ergebnisse, davon 125 ohne 6.', 'A fair die is rolled three times: 216 equally likely outcomes, 125 of them without a 6.'),
         body: L('<p>Wie wahrscheinlich ist <strong>mindestens eine 6</strong> bei drei Würfen?</p>', '<p>How likely is <strong>at least one 6</strong> with three rolls?</p>'),
         answer: 91 / 216,
         answerText: L('1 − 125/216 = 91/216 ≈ 0,421', '1 − 125/216 = 91/216 ≈ 0.421'),
@@ -461,6 +477,8 @@
       },
       {
         type: 'number',
+        given: L('Ein fairer Würfel wird viermal geworfen; alle Ergebnisse sind gleich wahrscheinlich; betrachtet wird das Ereignis „mindestens eine 6“.',
+          'A fair die is rolled four times; all outcomes are equally likely; the event in question is “at least one 6”.'),
         body: L(T`<p>Und bei <strong>vier</strong> Würfen? Es gibt \(6^4 = 1296\) Ergebnisse, davon \(5^4 = 625\) ohne 6.</p>`,
           T`<p>And with <strong>four</strong> rolls? There are \(6^4 = 1296\) outcomes, \(5^4 = 625\) of them without a 6.</p>`),
         answer: SIX_TRUTH,
@@ -522,6 +540,9 @@
 
   const isA = (r) => r % 2 === 0;
   const isB = (r, c) => r + c >= 10;
+  // The two events, restated on cards that build on them.
+  const AB_GIVEN = L('Zwei Würfel, rot (Zeile) und blau (Spalte); A: „Der rote Würfel zeigt eine gerade Zahl“; B: „Die Augensumme ist mindestens 10“.',
+    'Two dice, red (row) and blue (column); A: “The red die shows an even number”; B: “The sum is at least 10”.');
 
   SL.registerCardLesson({
     id: 'w1-und-oder',
@@ -548,6 +569,7 @@
       },
       {
         type: 'select',
+        given: AB_GIVEN,
         body: L('<p>Markiere jetzt alle Ergebnisse, die zu A <strong>und</strong> zu B gehören.</p>', '<p>Now mark all outcomes that belong to A <strong>and</strong> to B.</p>'),
         cellLabel: 'pair',
         answer: (r, c) => isA(r) && isB(r, c),
@@ -557,6 +579,7 @@
       },
       {
         type: 'number',
+        given: AB_GIVEN,
         body: L('<p>Wie viele Ergebnisse gehören zu A <strong>oder</strong> zu B – also zu mindestens einem der beiden, beide eingeschlossen?</p><p class="small"><span class="legend-chip is-a">nur A</span> <span class="legend-chip is-b">nur B</span> <span class="legend-chip is-both">A und B</span></p>',
           '<p>How many outcomes belong to A <strong>or</strong> to B – that is, to at least one of the two, both included?</p><p class="small"><span class="legend-chip is-a">only A</span> <span class="legend-chip is-b">only B</span> <span class="legend-chip is-both">A and B</span></p>'),
         widget: (el) => W.diceGrid(el, {
@@ -576,6 +599,7 @@
       },
       {
         type: 'choice',
+        given: AB_GIVEN,
         body: L(T`<p>A hat 18 Felder, B hat 6. Warum hat \(A \cup B\) nicht \(18 + 6 = 24\) Felder?</p>`, T`<p>A has 18 cells, B has 6. Why does \(A \cup B\) not have \(18 + 6 = 24\) cells?</p>`),
         options: [
           { value: 'double', label: L(T`Weil die 4 Felder von \(A \cap B\) sonst doppelt gezählt würden`, T`Because the 4 cells of \(A \cap B\) would otherwise be counted twice`) },
@@ -638,6 +662,7 @@
       },
       {
         type: 'number',
+        given: L(T`Zuvor berechnet: \(P(A \cup B) = 0{,}7\).`, T`Computed before: \(P(A \cup B) = 0.7\).`),
         noHelp: true,
         body: L('<p>Mit denselben Zahlen: Wie wahrscheinlich ist „<strong>weder A noch B</strong>“?</p>', '<p>Same numbers: how likely is “<strong>neither A nor B</strong>”?</p>'),
         answer: 0.3,
@@ -654,6 +679,8 @@
   // ---------- Lesson 5 ----------
 
   const table = (extra) => (el) => W.twoWayTable(el, Object.assign({}, ORDERS, extra));
+  // The random draw, restated on every card that asks for a probability.
+  const DRAW = L('Eine der 200 Orders aus der Tabelle wird zufällig gezogen, jede mit derselben Wahrscheinlichkeit.', 'One of the 200 orders in the table is drawn at random, each with the same probability.');
 
   SL.registerCardLesson({
     id: 'w1-orderbuch',
@@ -705,6 +732,7 @@
       },
       {
         type: 'number',
+        given: DRAW,
         body: L('<p>Wie wahrscheinlich ist eine <strong>große</strong> Order?</p>', '<p>How likely is a <strong>large</strong> order?</p>'),
         widget: table({}),
         answer: 0.25,
@@ -714,6 +742,7 @@
       },
       {
         type: 'number',
+        given: DRAW,
         body: L('<p>Wie wahrscheinlich ist ein <strong>großer Kauf</strong>?</p>', '<p>How likely is a <strong>large buy</strong>?</p>'),
         widget: table({}),
         answer: 0.15,
@@ -735,6 +764,7 @@
       },
       {
         type: 'number',
+        given: DRAW,
         body: L('<p>Wie wahrscheinlich ist ein Kauf <strong>oder</strong> eine große Order?</p>', '<p>How likely is a buy <strong>or</strong> a large order?</p>'),
         widget: table({}),
         answer: 0.6,
@@ -744,6 +774,7 @@
       },
       {
         type: 'number',
+        given: DRAW,
         noHelp: true,
         body: L('<p>Wie wahrscheinlich ist eine Order, die <strong>weder</strong> ein Kauf <strong>noch</strong> groß ist?</p>', '<p>How likely is an order that is <strong>neither</strong> a buy <strong>nor</strong> large?</p>'),
         widget: table({}),
@@ -754,6 +785,7 @@
       },
       {
         type: 'choice',
+        given: DRAW,
         body: L('<p>Jemand verrät dir: Die gezogene Order ist <strong>groß</strong>. Ist sie dann eher ein Kauf oder ein Verkauf?</p>',
           '<p>Someone tells you: the order drawn is <strong>large</strong>. Is it then more likely a buy or a sell?</p>'),
         widget: table({ highlight: { col: 1 } }),

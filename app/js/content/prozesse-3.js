@@ -198,6 +198,8 @@
       },
       {
         type: 'number',
+        given: L('An deiner Quote kommen Kauforders mit im Mittel 2 pro Minute an, unabhängig davon Verkaufsorders mit 3 pro Minute – zwei Poisson-Prozesse.',
+          'At your quote, buy orders arrive at 2 per minute on average and, independently, sell orders at 3 per minute – two Poisson processes.'),
         body: L('<p>Wie viele Orders – Käufe und Verkäufe zusammen – kommen im Mittel pro Minute an?</p>', '<p>How many orders – buys and sells together – arrive per minute on average?</p>'),
         answer: L1_TOTAL,
         tol: COUNT,
@@ -243,6 +245,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Simulation: Kauf- und Verkaufsorders kommen als zwei unabhängige Poisson-Ströme (Raten per Regler, anfangs 2 und 3 pro Minute) und werden zu einem Strom zusammengeführt; das Histogramm zeigt die Abstände zwischen aufeinanderfolgenden Orders in diesem Strom.',
+          'Simulation: buy and sell orders arrive as two independent Poisson streams (rates set by sliders, initially 2 and 3 per minute) and are merged into one stream; the histogram shows the gaps between successive orders in this stream.'),
         body: L('<p>Was zeigt das Histogramm der Abstände im zusammengeführten Strom?</p>', '<p>What does the histogram of the gaps in the merged stream show?</p>'),
         options: [
           { value: 'exp', label: L('Sie sind exponentialverteilt, mit der Summe der beiden Raten', 'They are exponential, with the sum of the two rates') },
@@ -280,6 +285,7 @@
       },
       {
         type: 'number',
+        given: L('Kauf- und Verkaufsorders kommen als zwei unabhängige Poisson-Prozesse.', 'Buy and sell orders arrive as two independent Poisson processes.'),
         body: L('<p>Von den 5 Orders pro Minute sind im Mittel 2 Käufe. Wie wahrscheinlich ist die <strong>nächste</strong> Order ein Kauf?</p>',
           '<p>Of the 5 orders per minute, 2 are buys on average. How likely is the <strong>next</strong> order a buy?</p>'),
         answer: L1_BUY,
@@ -564,6 +570,8 @@
       },
       {
         type: 'number',
+        given: L('Pro Minute kommen im Mittel 10 Marktorders als Poisson-Prozess; jede trifft unabhängig mit Wahrscheinlichkeit 30 % deine Quote (ein Fill), die übrigen gehen an dir vorbei.',
+          'On average 10 market orders arrive per minute as a Poisson process; each one hits your quote independently with probability 30% (a fill), the others pass you by.'),
         body: L('<p>Wie viele Fills bekommst du im Mittel pro Minute?</p>', '<p>How many fills do you get per minute on average?</p>'),
         answer: L2_FILLS,
         tol: COUNT,
@@ -584,6 +592,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: Pro Minute kommen im Mittel 10 Orders als Poisson-Prozess; jede trifft deine Quote unabhängig mit Wahrscheinlichkeit \(p\) (per Regler eingestellt) – ein Fill; gezählt wurden die Fills in jeder Minute.`,
+          T`Simulation: on average 10 orders arrive per minute as a Poisson process; each one hits your quote independently with probability \(p\) (set by the slider) – a fill; the fills in each minute were counted.`),
         body: L('<p>Was hast du über die Zahl der Fills pro Minute gesehen?</p>', '<p>What did you see about the number of fills per minute?</p>'),
         options: [
           { value: 'poisson', label: L(T`Sie ist Poisson-verteilt mit Mittelwert \(10p\); Mittelwert und Varianz sind etwa gleich`, T`It is Poisson distributed with mean \(10p\); mean and variance are about equal`) },
@@ -627,6 +638,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L('Pro Minute kommen im Mittel 10 Poisson-verteilte Orders; jede trifft unabhängig mit 30 % deine Quote. Die Balken zeigen die mittlere Zahl vorbeigegangener Orders, gruppiert nach der Zahl der Fills.',
+          'On average 10 Poisson-distributed orders arrive per minute; each one hits your quote independently with probability 30%. The bars show the mean number of orders that passed you by, grouped by the number of fills.'),
         body: L('<p>Poisson-Welt: Was verrät eine Minute mit vielen Fills über die Zahl der vorbeigegangenen Orders?</p>', '<p>Poisson world: what does a minute with many fills tell you about the number of orders that passed by?</p>'),
         options: [
           { value: 'nothing', label: L('Nichts – die Balken liegen alle bei etwa 7', 'Nothing – the bars all sit at about 7') },
@@ -639,6 +653,8 @@
       },
       {
         type: 'choice',
+        given: L('Orders, die deine Quote treffen, heißen Fills; die übrigen gehen vorbei. Verglichen werden Minuten mit unterschiedlich vielen Fills.',
+          'Orders that hit your quote are called fills; the others pass you by. Minutes with different numbers of fills are compared.'),
         body: L('<p>Und wenn in jeder Minute <strong>genau 10</strong> Orders kommen?</p>', '<p>And if <strong>exactly 10</strong> orders arrive in every minute?</p>'),
         options: [
           { value: 'fewer', label: L('Dann bedeutet jeder zusätzliche Fill eine vorbeigegangene Order weniger', 'Then every extra fill means one missed order fewer') },
@@ -910,6 +926,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: wahre Rate 2,5 Marktorders pro Minute; jede Beobachtung dauert 10 Minuten und liefert die Schätzung \(\hat\lambda = N/10\) aus der gezählten Anzahl \(N\); wiederholt wurde das mindestens 200-mal.`,
+          T`Simulation: true rate 2.5 market orders per minute; each observation lasts 10 minutes and yields the estimate \(\hat\lambda = N/10\) from the counted number \(N\); this was repeated at least 200 times.`),
         body: L(T`<p>Wie groß war ungefähr die Standardabweichung der Schätzungen \(\hat\lambda\)?</p>`, T`<p>Roughly how large was the standard deviation of the estimates \(\hat\lambda\)?</p>`),
         options: [
           { value: 'small', label: L('etwa 0,16', 'about 0.16'), why: L('So eng lagen die Schätzungen nicht. Schau auf die Statistik unter dem Bild.', 'The estimates weren’t that tight. Look at the statistics below the picture.') },
@@ -954,6 +973,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: viele Beobachtungen von je 10 Minuten bei wahrer Rate 2,5 pro Minute; aus jeder wurde das Intervall \(\hat\lambda \pm 1{,}96\,\sqrt N/T\) berechnet und geprüft, ob es 2,5 enthält.`,
+          T`Simulation: many observations of 10 minutes each with true rate 2.5 per minute; from each one the interval \(\hat\lambda \pm 1.96\,\sqrt N/T\) was computed and checked for whether it contains 2.5.`),
         body: L('<p>Welcher Anteil der Intervalle hat die wahre Rate überdeckt?</p>', '<p>What share of the intervals covered the true rate?</p>'),
         options: [
           { value: 'most', label: L('Etwa 95 %', 'About 95%') },
@@ -1212,6 +1234,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: drei Modelle mit derselben mittleren Rate von 3 Orders pro Minute, je 60 Minuten – Poisson, gebündelt und regelmäßig; für jedes wurde der Dispersionsindex \(D = s^2/\bar x\) der 60 Minutenzählungen berechnet; bei Poisson-Daten liegt D fast immer zwischen etwa ${num(1 - D_BAND, 2)} und ${num(1 + D_BAND, 2)} (Poisson-Bereich).`,
+          T`Simulation: three models with the same mean rate of 3 orders per minute, 60 minutes each – Poisson, clustered and regular; for each one the index of dispersion \(D = s^2/\bar x\) of the 60 minute counts was computed; for Poisson data D almost always lies between about ${num(1 - D_BAND, 2)} and ${num(1 + D_BAND, 2)} (the Poisson range).`),
         body: L('<p>Bei welchem Modell lag D deutlich über dem Poisson-Bereich?</p>', '<p>For which model was D clearly above the Poisson range?</p>'),
         options: [
           { value: 'clustered', label: L('gebündelt', 'clustered') },
@@ -1225,6 +1250,9 @@
       },
       {
         type: 'choice',
+        replay: true,
+        given: L(T`Simulation: drei Modelle mit derselben mittleren Rate von 3 Orders pro Minute, je 60 Minuten – Poisson, gebündelt und regelmäßig; für jedes wurde der Dispersionsindex \(D = s^2/\bar x\) der 60 Minutenzählungen berechnet; bei Poisson-Daten liegt D fast immer zwischen etwa ${num(1 - D_BAND, 2)} und ${num(1 + D_BAND, 2)} (Poisson-Bereich).`,
+          T`Simulation: three models with the same mean rate of 3 orders per minute, 60 minutes each – Poisson, clustered and regular; for each one the index of dispersion \(D = s^2/\bar x\) of the 60 minute counts was computed; for Poisson data D almost always lies between about ${num(1 - D_BAND, 2)} and ${num(1 + D_BAND, 2)} (the Poisson range).`),
         body: L('<p>Und was zeigte das regelmäßige Modell?</p>', '<p>And what did the regular model show?</p>'),
         options: [
           { value: 'below', label: L('D lag unter 1 – die Zählungen schwanken weniger als bei Poisson', 'D was below 1 – the counts vary less than for Poisson') },
@@ -1444,6 +1472,8 @@
       },
       {
         type: 'choice',
+        given: L(T`Die Handelstage haben ein U-förmiges Ankunftsmuster. Der Dispersionsindex \(D\) lag bei 30-Minuten- und 2-Stunden-Fenstern deutlich über 1, bei ganzen Tagen nahe 1.`,
+          T`The trading days have a U-shaped arrival pattern. The dispersion index \(D\) was clearly above 1 for 30-minute and 2-hour windows and close to 1 for whole days.`),
         body: L('<p>Was lernst du daraus für die Prüfung auf Poisson?</p>', '<p>What does this teach you about checking for Poisson?</p>'),
         options: [
           { value: 'look', label: L('D hängt von der Fensterlänge ab – prüfe mehrere Längen und schau dir den Zeitverlauf an', 'D depends on the window length – check several lengths and look at the counts over time') },
