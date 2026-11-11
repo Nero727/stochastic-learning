@@ -418,6 +418,69 @@ test('a fresh learner starts with the first lesson of the eight-week plan', () =
   SL.store.resetAll();
 });
 
+test('the way onward from a level is its own open lesson, then the first lesson of the next level', () => {
+  SL.store.resetAll();
+  const w1 = SL.levelOf('wahrscheinlichkeit', 1);
+  const w2 = SL.levelOf('wahrscheinlichkeit', 2);
+  // While the level has lessons left, they come first.
+  SL.store.cardLesson(w1.lessons[0]).completed = true;
+  assert.equal(SL.nextAfter(w1).href, '#/l/' + w1.lessons[1]);
+  assert.equal(SL.nextAfter(w1).level, w1);
+  // Its lessons done, the level is complete without the test and the next level of the area is open.
+  w1.lessons.forEach((id) => { SL.store.cardLesson(id).completed = true; });
+  const next = SL.nextAfter(w1);
+  assert.equal(next.href, '#/l/' + w2.lessons[0]);
+  assert.equal(next.title, SL.cardLessons[w2.lessons[0]].title);
+  assert.equal(next.level, w2);
+  // It carries on from this level, whatever is still open earlier in the plan.
+  assert.equal(SL.nextUp().level.week, 1);
+  SL.store.cardLesson(w2.lessons[0]).completed = true;
+  assert.equal(SL.nextAfter(w1).href, '#/l/' + w2.lessons[1]);
+  SL.store.resetAll();
+});
+
+test('the way onward follows the weekly plan into another area and passes over locked levels', () => {
+  SL.store.resetAll();
+  const order = SL.studyOrder();
+  const pass = (level) => { SL.store.level(level.id).testPassed = true; };
+  // Week 1 ends with level 6 of the toolkit; the plan goes on in probability, not with the open level 7.
+  const wz6 = SL.levelOf('werkzeuge', 6);
+  const w1 = SL.levelOf('wahrscheinlichkeit', 1);
+  SL.areaById('werkzeuge').levels.slice(0, 6).forEach(pass);
+  assert.equal(order[order.indexOf(wz6) + 1], w1);
+  assert.equal(SL.levelUnlocked(SL.levelOf('werkzeuge', 7)), true);
+  assert.equal(SL.nextAfter(wz6).href, '#/l/' + w1.lessons[0]);
+  assert.equal(SL.nextAfter(wz6).level, w1);
+
+  // Without the toolkit, its levels 7 and 8 are locked when the plan reaches them after processes 3.
+  SL.store.resetAll();
+  const p3 = SL.levelOf('prozesse', 3);
+  const p4 = SL.levelOf('prozesse', 4);
+  SL.areaById('prozesse').levels.slice(0, 3).forEach(pass);
+  assert.equal(order[order.indexOf(p3) + 1], SL.levelOf('werkzeuge', 7));
+  assert.equal(SL.levelUnlocked(SL.levelOf('werkzeuge', 7)), false);
+  assert.equal(SL.nextAfter(p3).href, SL.requiredItems(p4)[0].href);
+  assert.equal(SL.nextAfter(p3).level, p4);
+
+  // A locked level leads nowhere of its own: the suggestion of the home page stands in.
+  assert.equal(SL.levelUnlocked(SL.levelOf('prozesse', 6)), false);
+  assert.equal(SL.nextAfter(SL.levelOf('prozesse', 6)).href, SL.nextUp().href);
+  SL.store.resetAll();
+});
+
+test('the way onward falls back to the first open lesson and ends when everything is complete', () => {
+  SL.store.resetAll();
+  const built = SL.studyOrder().filter(SL.levelBuilt);
+  const last = built[built.length - 1];
+  // Nothing comes after the last level of the plan; what is open earlier is next.
+  SL.store.level(last.id).testPassed = true;
+  assert.equal(SL.nextAfter(last).href, SL.nextUp().href);
+  assert.equal(SL.nextAfter(last).level.week, 1);
+  built.forEach((level) => { SL.store.level(level.id).testPassed = true; });
+  for (const level of built) assert.equal(SL.nextAfter(level), null, level.id);
+  SL.store.resetAll();
+});
+
 test('review queue collects cards answered wrongly or with help', () => {
   SL.store.resetAll();
   const st = SL.store.cardLesson('w1-zufall');

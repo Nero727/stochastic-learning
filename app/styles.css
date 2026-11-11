@@ -511,6 +511,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .stage.is-passed { background: var(--ok-soft); color: var(--ok); }
 .stage.is-current { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .stage-note { font-weight: 600; color: var(--accent); font-size: 0.9rem; }
+.practice-goal { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 0.875rem; color: var(--muted); }
+.practice-goal.is-reached { color: var(--ok); font-weight: 600; }
+.goal-run { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.goal-pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); }
+.goal-pip.is-on { background: var(--ok); border-color: var(--ok); }
 .choice-check { margin-top: 10px; }
 
 /* ---------- Card player ---------- */
@@ -606,7 +611,14 @@ body.is-player main { padding-bottom: 96px; }
 .bridge-task { margin-top: 16px; }
 .bridge-task > .eyebrow { margin-bottom: 6px; }
 .bridge-task > .btn { margin-top: 8px; }
+.bridge-next { max-width: 760px; margin: 22px auto 0; }
 .end-actions { justify-content: center; }
+
+/* Practice and test beside the way onward: optional, each with a line saying what it is for */
+.optional { text-align: left; margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.optional .eyebrow { margin-bottom: 8px; }
+.optional-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.optional-row .btn { flex: none; min-width: 128px; }
 
 /* ---------- Coins and dice ---------- */
 .coins { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }

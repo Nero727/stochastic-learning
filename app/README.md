@@ -42,9 +42,15 @@ cards marked *Ohne Hilfe* (no hints; the solution only after two attempts).
 - *Fehler wiederholen*: graded cards that were wrong at the first attempt or
   needed help come back until they are solved cleanly.
 - *Level-Übung*: generated tasks in three stages; two right in a row move up,
-  two wrong move down.
-- *Level-Test*: ten tasks (3/4/3 by stage), passed with eight. For a locked
-  level it works as a placement test that skips the level.
+  two wrong move down. It is optional and has no end; three right in a row on
+  stage 3 are its finish line.
+- *Level-Test*: ten tasks (3/4/3 by stage), passed with eight. It is optional
+  too: a level is complete once its lessons are done. For a locked level it
+  works as a placement test that skips the level.
+- A way onward on every screen that ends something (lesson end, *Wozu?*,
+  practice, test result): *Weiter: …* leads to the next lesson in the order of
+  the weekly plan, also into the next level or area; practice and test are
+  offered beside it as optional.
 - Progress distinguishes "independently at the first attempt" from "with help
   or at a second attempt"; a daily streak counts consecutive learning days.
 - *Wozu?* (*What for?*): every level ends with a short link to market making –

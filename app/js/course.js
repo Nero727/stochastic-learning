@@ -313,6 +313,20 @@
     return null;
   };
 
+  // The way onward from a level's pages (lesson end, "What for?", practice, test). A complete level leads
+  // to the first open lesson of the next level in the order of the weekly plan that is unlocked and
+  // unfinished, also across areas; a level with lessons left leads to those first. Without either it
+  // is what SL.nextUp() suggests; null once the whole course is done.
+  SL.nextAfter = function (level) {
+    if (!SL.levelComplete(level)) return firstOpenIn(level) || SL.nextUp();
+    const order = SL.studyOrder();
+    for (const later of order.slice(order.indexOf(level) + 1)) {
+      const next = firstOpenIn(later);
+      if (next) return next;
+    }
+    return SL.nextUp();
+  };
+
   SL.nextInArea = function (area) {
     for (const level of area.levels) {
       const next = firstOpenIn(level);

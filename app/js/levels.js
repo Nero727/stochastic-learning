@@ -7,6 +7,8 @@
 
   const TEST_PLAN = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
   const TEST_PASS = 8;
+  // Practice has no end; this many right answers in a row on stage 3 are its finish line.
+  const GOAL_RUN = 3;
 
   const levelHref = (level) => '#/bereich/' + level.area + '/' + level.n;
 
@@ -103,14 +105,16 @@
         state: 'is-extra',
         icon: '∞',
         title: L('Level-Übung', 'Level practice'),
-        meta: L('Freies Training in drei Stufen', 'Free practice in three stages') + (ls.practiceSolved ? ' · ' + ls.practiceSolved + L(' gelöst', ' solved') : '')
+        meta: L('Freiwillig · macht dich sicher, in drei Stufen', 'Optional · builds fluency, in three stages') + (ls.practiceSolved ? ' · ' + ls.practiceSolved + L(' gelöst', ' solved') : '')
       }));
       nodes.push(pathNode({
         href: '#/test/' + level.id,
         state: ls.testPassed ? 'is-done' : 'is-extra',
         icon: '★',
         title: unlocked ? L('Level-Test', 'Level test') : L('Einstufungstest', 'Placement test'),
-        meta: ls.testPassed ? L('Bestanden (', 'Passed (') + ls.testBest + '/' + TEST_PLAN.length + ')' : TEST_PLAN.length + L(' Aufgaben · ab ', ' tasks · pass with ') + TEST_PASS + L(' richtig bestanden', ' correct') + (unlocked ? '' : L(' · überspringt das Level', ' · skips the level'))
+        meta: ls.testPassed ? L('Bestanden (', 'Passed (') + ls.testBest + '/' + TEST_PLAN.length + ')'
+          : L('Freiwillig · ', 'Optional · ') + (unlocked ? L('zeigt, ob das Level sitzt', 'shows whether the level is solid') : L('überspringt das Level', 'skips the level')) +
+            ' · ' + TEST_PLAN.length + L(' Aufgaben, ab ', ' tasks, pass with ') + TEST_PASS + L(' richtig bestanden', ' correct')
       }));
     }
     // What features add to a level (SL.registerLevelExtra), e.g. its interview problems.
@@ -157,6 +161,31 @@
     ]);
   }
 
+  // The one way onward from a level's pages: "Continue: <lesson>", naming the lesson's level unless it
+  // is this one. Once the course has nothing left to learn, it leads to the home page.
+  function onwardButton(level, cls) {
+    const next = SL.nextAfter(level);
+    if (!next) return h('a', { class: 'btn ' + cls, href: '#/' }, L('Zur Startseite', 'To the home page'));
+    const area = next.level.area === level.area ? '' : SL.areaById(next.level.area).short + ', ';
+    const where = next.level === level ? '' : ' (' + area + 'Level ' + next.level.n + ')';
+    return h('a', { class: 'btn ' + cls, href: next.href }, L('Weiter: ', 'Continue: ') + next.title + where);
+  }
+
+  // Practice and test, offered beside the way onward: optional, each with a line saying what it is for.
+  function optionalExtras(level) {
+    if (!SL.practiceGenerators(level).length) return null;
+    const row = (href, label, text) => h('div', { class: 'optional-row' },
+      h('a', { class: 'btn', href }, label),
+      h('span', { class: 'muted small' }, text));
+    return h('div', { class: 'optional' },
+      h('p', { class: 'eyebrow' }, L('Freiwillig', 'Optional')),
+      row('#/uebung/' + level.id, L('Level-Übung', 'Level practice'),
+        L('Macht dich sicher: freies Training mit immer neuen Zahlen.', 'Builds fluency: free practice with new numbers every time.')),
+      (SL.store.state.levels[level.id] || {}).testPassed ? null : row('#/test/' + level.id, L('Level-Test', 'Level test'),
+        L('Zeigt, ob das Level sitzt: ' + TEST_PLAN.length + ' Aufgaben, ab ' + TEST_PASS + ' richtigen bestanden.',
+          'Shows whether the level is solid: ' + TEST_PLAN.length + ' tasks, pass with ' + TEST_PASS + ' correct.')));
+  }
+
   // ---------- Practice ----------
 
   function renderPractice(el, level) {
@@ -166,8 +195,8 @@
     el.appendChild(h('header', { class: 'page-head' },
       h('p', { class: 'eyebrow' }, 'Level ' + level.n + L(' · Übung', ' · Practice')),
       h('h1', null, level.title),
-      h('p', { class: 'lead' }, L('Freies Training ohne festes Ende, mit Aufgaben in drei Stufen. Zwei richtige Antworten in Folge heben die Stufe, zwei falsche senken sie; es zählt jeweils der erste Versuch. Sitzt Stufe 3, sagen wir dir Bescheid – abgeschlossen wird das Level mit dem Level-Test.',
-        'Free practice without a fixed end, with tasks in three stages. Two right answers in a row move you up a stage, two wrong ones move you down; only the first attempt counts. Once stage 3 is solid, we let you know – the level test completes the level.'))));
+      h('p', { class: 'lead' }, L('Freiwilliges freies Training zu diesem Level, jedes Mal mit neuen Zahlen – gut, um vor dem Level-Test sicher zu werden. Zwei richtige Antworten in Folge heben die Stufe, zwei falsche senken sie; es zählt jeweils der erste Versuch. Ein Ende gibt es nicht: Geh weiter, wann du willst.',
+        'Optional free practice on this level, with new numbers every time – a good way to get fluent before the level test. Two right answers in a row move you up a stage, two wrong ones move you down; only the first attempt counts. There is no end: move on whenever you like.'))));
     if (!gens.length) {
       el.appendChild(callout('info', L('Für dieses Level gibt es noch keine Übungsaufgaben.', 'There are no practice tasks for this level yet.')));
       return;
@@ -178,34 +207,45 @@
     let up = 0;
     let down = 0;
     let session = 0;
+    let reached = false;
     const status = h('div', { class: 'practice-status' });
     const slot = h('div', { class: 'calc-slot' });
     const goal = h('div', { 'aria-live': 'polite' });
 
-    // Enough practice: shown once the hardest stage sits, pointing to what comes next.
+    // Enough practice: shown once the hardest stage sits. While the level test is still open, it is the
+    // step suggested here; otherwise the button onward takes the lead.
     function drawGoal() {
-      if (goal.firstChild) return;
-      const next = !ls.testPassed ? null : SL.studyOrder().filter(SL.levelBuilt).find((l, i, all) => i > 0 && all[i - 1] === level);
-      const nextArea = next && SL.areaById(next.area);
+      if (reached) return;
+      reached = true;
       goal.appendChild(callout('ok', ls.testPassed
         ? L('<strong>Stufe 3 sitzt</strong>, und den Level-Test hast du schon bestanden. Mehr Übung braucht dieses Level nicht.',
           '<strong>Stage 3 is solid</strong>, and you have already passed the level test. This level needs no more practice.')
         : L('<strong>Stufe 3 sitzt:</strong> drei Aufgaben der schwersten Stufe in Folge richtig. Du bist bereit für den Level-Test. Weiterüben kannst du natürlich trotzdem.',
           '<strong>Stage 3 is solid:</strong> three tasks of the hardest stage right in a row. You are ready for the level test. You can of course keep practising.')));
-      goal.appendChild(h('div', { class: 'actions' }, !ls.testPassed
-        ? h('a', { class: 'btn btn-primary', href: '#/test/' + level.id }, L('Zum Level-Test', 'To the level test'))
-        : next
-          ? h('a', { class: 'btn btn-primary', href: levelHref(next) }, L('Weiter mit ', 'On to ') + nextArea.short + ' ' + next.n + ': ' + next.title)
-          : h('a', { class: 'btn btn-primary', href: '#/' }, L('Zur Startseite', 'To the home page'))));
+      if (!ls.testPassed) {
+        goal.appendChild(h('div', { class: 'actions' },
+          h('a', { class: 'btn btn-primary', href: '#/test/' + level.id }, L('Zum Level-Test', 'To the level test'))));
+      }
       nextBtn.classList.remove('btn-primary');
+      onward.classList.remove('btn-ghost');
+      onward.classList.toggle('btn-primary', !!ls.testPassed);
     }
 
     function drawStatus(note) {
       clear(status);
+      // The finish line of a page without an end: the run of right answers on the hardest stage.
+      const run = reached ? GOAL_RUN : stage === 3 ? up : 0;
       status.append(
         h('div', { class: 'stages' }, [1, 2, 3].map((d) => h('span', { class: 'stage' + (d === stage ? ' is-current' : '') + (d < stage ? ' is-passed' : '') }, L('Stufe ', 'Stage ') + d))),
         h('span', { class: 'muted small' }, L('In dieser Sitzung ', 'This session: ') + session + L(' gelöst; insgesamt ', ' solved; total ') + ls.practiceSolved));
       if (note) status.appendChild(h('span', { class: 'stage-note' }, note));
+      status.appendChild(h('p', { class: 'practice-goal' + (reached ? ' is-reached' : '') },
+        h('span', null, reached
+          ? L('Ziel erreicht: ' + GOAL_RUN + ' in Folge auf Stufe 3', 'Goal reached: ' + GOAL_RUN + ' in a row at stage 3')
+          : L('Ziel: ' + GOAL_RUN + ' richtige in Folge auf Stufe 3', 'Goal: ' + GOAL_RUN + ' right in a row at stage 3')),
+        h('span', { class: 'goal-run' },
+          Array.from({ length: GOAL_RUN }, (_, j) => h('span', { class: 'goal-pip' + (j < run ? ' is-on' : ''), 'aria-hidden': 'true' })),
+          reached ? null : run + '/' + GOAL_RUN)));
     }
 
     function next() {
@@ -234,7 +274,7 @@
             up = 0;
             note = L('Stufe ' + stage + ' erreicht!', 'Stage ' + stage + ' reached!');
           }
-          if (stage === 3 && up >= 3) drawGoal();
+          if (stage === 3 && up >= GOAL_RUN) drawGoal();
         } else {
           down += 1;
           up = 0;
@@ -260,8 +300,11 @@
     }
 
     const nextBtn = SL.ui.button(L('Nächste Aufgabe', 'Next task'), next, 'btn-primary');
+    // Always there, so the learner can leave forwards at any time; it stands out once the goal is reached.
+    const onward = onwardButton(level, 'btn-ghost');
     el.append(status, slot, goal, h('div', { class: 'actions' },
       nextBtn,
+      onward,
       h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path'))));
     drawStatus();
     next();
@@ -310,18 +353,18 @@
       if (passed) ls.testPassed = true;
       SL.store.save();
       SL.store.logActivity();
-      const area = SL.areaById(level.area);
-      const nextLevel = area.levels[level.n];
       summary.appendChild(callout(passed ? 'ok' : 'info', passed
         ? L('<strong>Bestanden: ' + score + ' von ' + tasks.length + '.</strong> Level ' + level.n + ' gilt als abgeschlossen.',
           '<strong>Passed: ' + score + ' of ' + tasks.length + '.</strong> Level ' + level.n + ' counts as completed.')
         : L('<strong>' + score + ' von ' + tasks.length + '</strong> – noch nicht bestanden (nötig: ' + TEST_PASS + '). Übe in der Level-Übung oder wiederhole die Lektionen, dann versuch es noch einmal.',
           '<strong>' + score + ' of ' + tasks.length + '</strong> – not passed yet (needed: ' + TEST_PASS + '). Practise in the level practice or repeat the lessons, then try again.')));
+      // Passed, the way onward leads; otherwise practice does, and the way onward stays beside it.
       summary.appendChild(h('div', { class: 'actions' },
-        passed && nextLevel ? h('a', { class: 'btn btn-primary', href: levelHref(nextLevel) }, L('Weiter zu Level ', 'On to level ') + nextLevel.n) : null,
-        passed ? null : h('a', { class: 'btn btn-primary', href: '#/uebung/' + level.id }, L('Zur Level-Übung', 'To level practice')),
+        passed ? onwardButton(level, 'btn-primary') : h('a', { class: 'btn btn-primary', href: '#/uebung/' + level.id }, L('Zur Level-Übung', 'To level practice')),
         SL.ui.button(L('Neuen Test starten', 'Start a new test'), () => SL.app.route(), 'btn-ghost'),
+        passed ? null : onwardButton(level, 'btn-ghost'),
         h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path'))));
+      typeset(summary);
     }
 
     el.appendChild(h('section', { class: 'check-tasks' }, tasks.map((task, i) => h('div', { class: 'check-item' },
@@ -353,7 +396,6 @@
     const ls = SL.store.level(level.id);
     ls.bridgeRead = true;
     SL.store.save();
-    const hasPractice = SL.practiceGenerators(level).length > 0;
     const part = (title, html) => h('section', { class: 'bridge-part' }, h('h2', null, title), h('div', { class: 'prose', html }));
     const article = h('article', { class: 'card card-info bridge' },
       h('p', { class: 'eyebrow' }, 'Level ' + level.n + ' · ' + level.title),
@@ -365,11 +407,12 @@
     el.appendChild(levelCrumbs(level, L('Wozu?', 'What for?')));
     el.appendChild(article);
     if (b.tasks && b.tasks.length) el.appendChild(bridgeTasks(level, ls));
-    el.appendChild(h('div', { class: 'actions' },
-      hasPractice ? h('a', { class: 'btn btn-primary', href: '#/uebung/' + level.id }, L('Level-Übung', 'Level practice')) : null,
-      hasPractice && !ls.testPassed ? h('a', { class: 'btn', href: '#/test/' + level.id }, L('Level-Test', 'Level test')) : null,
-      h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path')),
-      h('a', { class: 'btn btn-ghost', href: '#/wozu' }, L('Alle Bezüge im Überblick', 'All links at a glance'))));
+    el.appendChild(h('div', { class: 'bridge-next' },
+      h('div', { class: 'actions' },
+        onwardButton(level, 'btn-primary'),
+        h('a', { class: 'btn btn-ghost', href: levelHref(level) }, L('Zum Level-Pfad', 'To the level path')),
+        h('a', { class: 'btn btn-ghost', href: '#/wozu' }, L('Alle Bezüge im Überblick', 'All links at a glance'))),
+      optionalExtras(level)));
     typeset(article);
 
     // The reading text is the tutor's focus until the learner works on a task; nothing on it needs protecting.
@@ -444,5 +487,5 @@
     typeset(list);
   }
 
-  SL.levels = { renderArea, renderPractice, renderTest, renderBridge, renderBridges, TEST_PLAN, TEST_PASS };
+  SL.levels = { renderArea, renderPractice, renderTest, renderBridge, renderBridges, onwardButton, optionalExtras, TEST_PLAN, TEST_PASS };
 })(window.SL = window.SL || {});

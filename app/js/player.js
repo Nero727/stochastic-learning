@@ -542,20 +542,19 @@
     const items = SL.levelItems(loc.level);
     const nextItem = items.slice(loc.index + 1).find((it) => !it.optional);
     const streak = SL.store.streak();
-    const hasPractice = SL.practiceGenerators(loc.level).length > 0;
-    // After the level's last lesson, the market-making link comes first.
+    // After the level's last lesson, the market-making link comes first; the next lesson of the course
+    // stays one click away beside it, and practice and test are offered as optional.
     const bridge = !nextItem && loc.level.bridge;
 
     let primary;
-    if (nextItem) primary = h('a', { class: 'btn btn-primary btn-large', href: nextItem.href }, L('Weiter: ', 'Next: ') + nextItem.title);
+    if (nextItem) primary = h('a', { class: 'btn btn-primary btn-large', href: nextItem.href }, L('Weiter: ', 'Continue: ') + nextItem.title);
     else if (bridge) primary = h('a', { class: 'btn btn-primary btn-large', href: '#/wozu/' + loc.level.id }, L('Wozu? Der Bezug zum Market Making', 'What for? The link to market making'));
+    else primary = SL.levels.onwardButton(loc.level, 'btn-primary btn-large');
     const teaser = bridge ? h('div', { class: 'bridge-teaser' },
       h('p', { class: 'eyebrow' }, L('Level ' + loc.level.n + ' geschafft – und wozu?', 'Level ' + loc.level.n + ' done – and what for?')),
       h('p', { class: 'bridge-title' }, bridge.title),
       h('p', { html: bridge.summary })) : null;
     if (teaser) typeset(teaser);
-    else if (hasPractice) primary = h('a', { class: 'btn btn-primary btn-large', href: '#/uebung/' + loc.level.id }, L('Level-Übung starten', 'Start level practice'));
-    else primary = h('a', { class: 'btn btn-primary btn-large', href: levelHref(loc.level) }, L('Zum Level-Pfad', 'To the level path'));
 
     el.appendChild(h('div', { class: 'player player-end' },
       h('div', { class: 'end-badge', 'aria-hidden': 'true' }, '✓'),
@@ -570,8 +569,9 @@
       teaser,
       h('div', { class: 'actions end-actions' },
         primary,
-        bridge && hasPractice ? h('a', { class: 'btn', href: '#/uebung/' + loc.level.id }, L('Level-Übung', 'Level practice')) : null,
-        !nextItem && hasPractice ? h('a', { class: 'btn', href: '#/test/' + loc.level.id }, L('Level-Test', 'Level test')) : null,
+        bridge ? SL.levels.onwardButton(loc.level, 'btn-large') : null),
+      nextItem ? null : SL.levels.optionalExtras(loc.level),
+      h('div', { class: 'actions end-actions' },
         h('a', { class: 'btn btn-ghost', href: levelHref(loc.level) }, L('Zum Level-Pfad', 'To the level path')),
         h('a', { class: 'btn btn-ghost', href: cardHref(lesson.id, 0) }, L('Lektion wiederholen', 'Repeat lesson')))));
   }
