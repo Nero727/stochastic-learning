@@ -101,8 +101,13 @@ the app at <http://localhost:8787/app/>; the tutor only works there, not from
   The helper finds them on the `PATH` or inside the VS Code extensions;
   `TUTOR_CLAUDE` / `TUTOR_CODEX` point it at another copy, `TUTOR_PORT`
   changes the port.
-- Engine and model are chosen with ⚙ in the tutor panel (default: Claude Code
+- Engine and model are shown at the top of the tutor panel; **Choose AI**
+  (German: **KI wählen**) hides or shows them (default: Claude Code
   with Opus; Codex with GPT-6-Astra). Larger models use more of the plan.
+- If Claude runs out of usage, choose **Codex** under **Answers via**
+  (German: **Antwortet über**). After a failed Claude request, **Retry with
+  Codex** switches and resends the question in one click. The conversation
+  stays intact and the choice is remembered for future questions and visits.
 - The tools run without any tools of their own, in an empty folder, without
   saved sessions. API keys in the environment are removed so the plan, not
   pay-per-use billing, is charged.
