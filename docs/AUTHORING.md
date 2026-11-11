@@ -46,10 +46,14 @@ formulas. The learner should never feel a steep step.
 ## File, ids and registration
 
 - One file per level: `app/js/content/<area>-<n>.js`, for example
-  `werkzeuge-1.js`, `wahrscheinlichkeit-2.js`, `prozesse-4.js`.
+  `werkzeuge-1.js`, `wahrscheinlichkeit-2.js`, `prozesse-4.js`, `maerkte-3.js`.
 - Lesson ids: `<prefix><n>-<slug>`, prefix `wz` (Werkzeuge), `w`
-  (Wahrscheinlichkeit), `sp` (Stochastische Prozesse); slugs as in the
-  syllabus, for example `wz1-funktionen`, `w2-formel`, `sp4-matrix`.
+  (Wahrscheinlichkeit), `sp` (Stochastische Prozesse), `m` (Statistik und
+  Märkte); slugs as in the syllabus, for example `wz1-funktionen`,
+  `w2-formel`, `sp4-matrix`, `m1-schaetzer`. The tests check the prefix.
+- After adding or removing a file, run `node scripts/sync_content_scripts.js`
+  from the project root: it writes the file's `<script>` tag into
+  `app/index.html`. The tests pick the file up by themselves.
 - Structure of the file (see the reference level):
 
 ```js
@@ -71,6 +75,11 @@ formulas. The learner should never feel a steep step.
   SL.registerPractice(AREA, 1, [ { difficulty: 1, gen: someTask }, /* … at least three per difficulty … */ ]);
 })(window.SL = window.SL || {});
 ```
+
+A level of the area Statistik und Märkte adds two things at the end of its
+file: the market-making link (`SL.registerBridge`, below) and its three
+interview problems (`SL.registerInterview(AREA, n, [ … ])`, see
+[Interview problems](#interview-problems)).
 
 Edit only your own content file. If you need a change to a shared file
 (widgets, engine, styles), describe it in your final report instead.
@@ -197,7 +206,72 @@ Rules: about 120–180 words in total per language; reuse the level's own
 examples and notation and introduce nothing the level has not taught; name
 model assumptions honestly ("vereinfacht", "im Modell"); no claims about real
 markets that are not standard textbook knowledge. The links together form one
-story, from the toolkit to the Avellaneda–Stoikov model in Prozesse 8.
+story, from the toolkit to the Avellaneda–Stoikov model: an outlook in
+Prozesse 8, derived in Märkte 8, where the thread ends
+([MARKET_MAKING.md](MARKET_MAKING.md) fixes the story level by level).
+
+## Interview problems
+
+Open, multi-step problems in the style of a trading interview: posed as an
+interviewer would pose them, self-contained, solvable on paper with what the
+level and its "Assumes" levels taught, and with a clean answer. They are
+static (no random parameters). Each level gets three or four, rising in
+difficulty. The problems of Werkzeuge, Wahrscheinlichkeit and Prozesse live in
+`app/js/interview/<area>.js` (one file per area, a `registerInterview` call
+per level); a level of Statistik und Märkte registers its three at the end of
+its own level file.
+
+```js
+SL.registerInterview('wahrscheinlichkeit', 4, [{
+  id: 'w4-i1',                 // <lesson prefix><level>-i<k>, unique in the course
+  title: L('…', '…'),          // plain text (no TeX, no HTML), at most 60 characters
+  difficulty: 2,               // 1 warm-up, 2 standard, 3 hard; never falling within a level
+  tags: ['recursion'],         // one to three of: counting, conditional, bayes, expectation, linearity,
+                               // recursion, symmetry, variance, distribution, markov, martingale,
+                               // brownian, estimation, market-making, calculus, statistics, options
+  prompt: L('<p>…</p>', '<p>…</p>'),   // as an interviewer would pose it
+  answer: 14, tol: { abs: 0.01, rel: 0 }, percentHint: false,   // checked like a practice task
+  // or a choice problem: type: 'choice', options: [{ value, label, why }], answer
+  unit: L('…', '…'),           // optional
+  answerText: L('…', '…'),     // optional, e.g. '14 Würfe' / '14 flips'
+  mistakes: [{ value: 8, message: L('…', '…') }],   // typical wrong answers (numeric problems only)
+  hints: [L('…', '…'), L('…', '…'), L('…', '…')],  // two or three, from a nudge to the key idea; never the answer
+  steps: [L('…', '…'), /* … */],                    // two to five key steps of a good solution, one sentence each
+  solution: L('<p>…</p>', '<p>…</p>'),              // the worked solution
+  followUps: [{ q: L('…', '…'), a: L('…', '…') }]  // one to three follow-up questions with model answers
+}]);
+```
+
+- A problem is checked exactly like a practice task (`SL.ui.isCorrect` for a
+  number, the option's `value` for a choice), so everything the card
+  reference says about `tol`, `mistakes` and `percentHint` of a `number` card
+  holds here too. A wrong option of a choice problem needs a `why`.
+- `steps` are the interviewer's checklist: what a good solution must contain,
+  in order. `followUps` are a variation, a generalisation, an edge case or a
+  "what changes if …", each with a model answer.
+- Good problems reward a method (recursion over states, linearity with
+  indicators, symmetry, conditioning on the first step, small cases first).
+  Use market-making settings where they fit ("what is it worth, and what
+  would you bid?").
+- Do not copy problems verbatim from books or websites; classic problem types
+  with your own wording and numbers are fine.
+- Verify every answer a second, independent way (exact enumeration or a
+  simulation) in a scratch script kept outside the repository.
+
+Check them with
+
+```powershell
+node --test --test-name-pattern="interview" app/tests/
+```
+
+(`"interview problems of wahrscheinlichkeit-4"` for one level). The tests in
+`app/tests/interview.test.js` check every registered problem in German and
+English: the id pattern and its uniqueness, title, difficulty and tags, a
+finite numeric answer that is accepted exactly and rounded to three
+significant digits, that no listed mistake is accepted, that a choice answer
+is among the options, the numbers of hints, steps and follow-ups, three or
+four problems per level in rising difficulty, that German and English differ
+only in their texts, and that no German is left in the English texts.
 
 ## Language
 
@@ -216,6 +290,10 @@ story, from the toolkit to the Avellaneda–Stoikov model in Prozesse 8.
   values; they follow the language. Hand-written German decimals in TeX are
   `0{,}5`, English `0.5`. English percentages: `5%`; German: `5 %`.
 - Coins: store sequences as K/Z; display letters with `W.coinLetter(c)` (H/T in English).
+- References to other levels use the area's short name in the language of
+  the text: "Werkzeuge 4", "Wahrscheinlichkeit 6", "Prozesse 8", "Märkte 5" in
+  German; "Toolkit 4", "Probability 6", "Processes 8", "Markets 5" in English.
+  An umlaut in an English text fails the tests.
 - Use the glossary below for recurring terms and keep them consistent.
 
 | German | English | German | English |
@@ -241,6 +319,23 @@ story, from the toolkit to the Avellaneda–Stoikov model in Prozesse 8.
 | Orderbuch / Mittelkurs | order book / mid-price | Binomialkoeffizient | binomial coefficient |
 | Fill / Quote / Inventar | fill / quote / inventory | Ziehen mit/ohne Zurücklegen | drawing with/without replacement |
 
+Terms of the area Statistik und Märkte:
+
+| German | English | German | English |
+|---|---|---|---|
+| Schätzer | estimator | Rendite / Log-Rendite | return / log return |
+| Standardfehler | standard error | Autokorrelation | autocorrelation |
+| Verzerrung | bias | realisierte Volatilität | realised volatility |
+| erwartungstreu | unbiased | Itô-Integral / Itô-Formel | Itô integral / Itô's formula |
+| Likelihood | likelihood | geometrische Brownsche Bewegung | geometric Brownian motion |
+| Nullhypothese | null hypothesis | Call / Put | call / put |
+| p-Wert | p-value | Ausübungspreis / Laufzeit | strike / expiry |
+| Signifikanzniveau | significance level | Put-Call-Parität | put–call parity |
+| Fehler 1. Art / 2. Art | type I / type II error | risikoneutral | risk-neutral |
+| Teststärke | power | Reservationspreis | reservation price |
+| Regression / Steigung / Achsenabschnitt | regression / slope / intercept | Risikoaversion | risk aversion |
+| Residuum | residual | | |
+
 ## Mathematical correctness
 
 - Compute every answer and every number shown in an explanation from the same
@@ -249,6 +344,59 @@ story, from the toolkit to the Avellaneda–Stoikov model in Prozesse 8.
   really differ from the answer.
 - Keep probabilities and parameters in ranges where answers are well
   conditioned (no answers that round to 0 at three significant digits).
+
+## Features
+
+Whatever is not a level – mixed review, the interview pages, the
+market-making game, the trainers – is a feature: one or more files in
+`app/js/features/`, its styles in `app/css/<name>.css`, its tests in
+`app/tests/<name>.test.js`. A feature only adds its own files and hooks into
+the app through the extension points below; it does not edit a shared file.
+
+**Discovery.** Every `.js` file in `app/js/features/` and `app/js/interview/`
+and every `.css` file in `app/css/` gets its tag in `app/index.html` from
+`node scripts/sync_content_scripts.js` (run it after adding or removing a
+file; `--check` only reports). Load order: styles after `styles.css`; levels,
+then interview files, before `player.js`; features after `levels.js` and
+`tutor-panel.js` and before `app.js`; inside a folder alphabetically. The test
+loader (`app/tests/helpers.js`) reads the same folders.
+
+**A feature file must load without a DOM.** The tests run every file in a
+bare Node context: there is no `document`, no `location`, no `navigator`, no
+`setTimeout`, and `window` is just the global object. While the file loads it
+may only define and register things. Touch `document`, timers and other
+browser objects inside functions the browser calls later (`render`, event
+handlers). Keep calculations in pure functions next to them, so they can be
+tested.
+
+**No dependence on other feature files.** Features load in alphabetical order
+and may be missing. Look things up on `SL` at the time a function runs, never
+while the file loads, and read another feature's stored data with
+`SL.store.extra(key)` rather than calling its code.
+
+| Extension point | What it does |
+|---|---|
+| `SL.registerRoute(kind, { render(el, id, sub, rest), title?, nav?, player? })` | A page at `#/<kind>/<id>/<sub>`. `render` may return `false` (unknown address: the home page is shown) or a function that is called once when the page is left (stop timers, remove listeners on `document`). |
+| `SL.registerTool({ id, order, title, blurb, href, mark?, status?() })` | A card in the "Training" section of the home page and on `#/training`; the section and the "Training" link appear with the first tool. |
+| `SL.registerLevelExtra(level => node)` | Extra nodes on the level path below "Level-Test": `null`, one node or a list of `{ href, icon, title, meta, state?, order? }`, `state` being `'extra'`, `'open'`, `'done'` or `'locked'`. |
+| `SL.store.extra(key, makeDefault)` | The feature's persistent object, part of the stored progress (export, import, reset). Without `makeDefault` it only looks. Call `SL.store.save()` after changing it. Features never touch `localStorage`. |
+| `SL.tutor.activityContext({ where, title, description, state, unlocked, reference, assessment?, reason? })` | What the tutor sees of a page that is neither a card nor a task; `reference` reaches it only once `unlocked`. |
+| task meta `assessment: true` (and `assessed: true`) | In `SL.ui.taskCard(task, { tutor: { label, meta } })`: the tutor stays off until the task is solved or its solution opened, then discusses openly. `assessed: true` (the counted attempt is in) lets it guide before that, still without the answer key. |
+| `SL.tutor.registerMode(id, text)` | Names a feature's kind of task or page in the tutor's request. |
+| `SL.registerInterview(areaId, n, problems)`, `SL.interviewProblems(level)`, `SL.locateInterview(id)` | The interview problem bank (above). |
+
+The comments in `app/js/core/registry.js`, `app/js/core/store.js` and
+`app/js/tutor.js` give every field. For the rest a feature uses what the
+levels use: `SL.ui` (`h`, `button`, `callout`, `breadcrumb`, `progressBar`,
+`taskCard`, `typeset`, …), `SL.Chart`, `SL.random`, `SL.stats`, `SL.fmt`,
+`SL.app.route()` to redraw the current page and `SL.store.logActivity()` for
+the daily streak.
+
+Rules for a feature's page: every text a pair `SL.L('Deutsch', 'English')`;
+colours only from the tokens in `app/styles.css`, so both themes work; usable
+at 320 px width; class names start with the feature's name (`.market-…`), so
+two features never style each other; the rule "no answer key for the tutor
+before solved or revealed" holds for whatever a feature shows.
 
 ## Checks before you finish
 
@@ -264,4 +412,75 @@ mostly graded cards, the level has at least five lessons and three practice
 generators per difficulty, and that the English texts contain no German
 (umlauts, common German words, `{,}`, K/Z coin letters, missing translations).
 Run the full suite once at the end as well: `node --test app/tests/` (failures
-in other levels may come from other authors working in parallel).
+in other levels may come from other authors working in parallel). It takes
+two to three minutes. A test that says `app/index.html` is out of date means
+a file was added or removed without `node scripts/sync_content_scripts.js`.
+
+New test files start from `app/tests/helpers.js`:
+
+```js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp, checkTask, assertEnglish, taskTexts } = require('./helpers.js');
+
+const SL = loadApp('de');   // the whole app in a fresh context, without a browser
+const EN = loadApp('en');
+```
+
+`loadApp(lang, { stored, skip })` takes stored progress to start from and a
+filter for files to leave out. `checkTask(SL, task, where)` is the check every
+practice task gets, `assertEnglish(strings, where)` the check for German left
+in English texts. Values created inside the app belong to another JavaScript
+realm: compare lists with `assert.deepEqual(Array.from(list), […])`.
+
+### Checking a page in the browser
+
+`scripts/browser.js` drives headless Microsoft Edge. From the command line it
+is a smoke check of one route (exit code 1 if the page logged an error or the
+route is unknown):
+
+```powershell
+node scripts/browser.js bereich/maerkte --lang en --width 360 --shot $env:TEMP\area.png
+```
+
+Write the route without its leading `#/` (Git Bash would turn `#/…` into a
+file path). In a script it gives the page into your hands:
+
+```js
+const { openBrowser } = require('./scripts/browser.js');   // from the project root; else an absolute path
+const b = await openBrowser({ lang: 'en', width: 1280, height: 900 });   // also: theme, progress, baseUrl
+try {
+  await b.goto('#/uebung/wahrscheinlichkeit-1');
+  await b.type('.answer-input', '1/2');
+  await b.click('.btn', { text: 'Check' });
+  console.log(await b.text('.task-feedback'));
+  await b.setViewport(360, 780);
+  await b.goto('#/uebung/wahrscheinlichkeit-1');            // draw again at the new width
+  await b.screenshot(require('node:path').join(require('node:os').tmpdir(), 'practice-360.png'), { fullPage: true });
+  if (b.errors().length) throw new Error(JSON.stringify(b.errors()));
+} finally {
+  await b.close();
+}
+```
+
+Methods: `goto(route, { reload? })`, `reload()`, `wait(ms)`,
+`waitFor(selector | fn, { timeout? })`, `evaluate(fn | string, …args)`,
+`click(selector, { text? })`, `type(selector, text, { clear?, enter? })`,
+`press(key)`, `text(selector)`, `texts(selector)`, `count(selector)`,
+`exists(selector)`, `screenshot(file, { fullPage? })`,
+`setViewport(width, height)`, `errors()`, `clearErrors()`, `console()`,
+`close()`. Things to know:
+
+- Language and progress are read when the page loads. Pass them to
+  `openBrowser` (`lang`, `theme`, `progress: { cards, levels, extras, … }`);
+  they are written to `localStorage` before the first load. `goto` afterwards
+  only changes the address, as a click on a link does.
+- `errors()` returns console errors, uncaught exceptions and failed loads of
+  the app's own files. A check is clean when it is empty.
+- Opened from `file://` the tutor has no helper and says so in its panel;
+  that is not an error. For a real exchange start the helper and pass
+  `baseUrl: 'http://localhost:8787/app/'`.
+- Each run starts its own Edge with its own profile folder under the temp
+  folder and removes both in `close()`, so runs in parallel do not disturb
+  each other. Always close in a `finally`.
+- Keep screenshots and scratch scripts outside the repository.

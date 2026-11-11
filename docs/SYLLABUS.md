@@ -1,16 +1,22 @@
-# Syllabus: three areas, eight levels each
+# Syllabus: four areas, eight levels each
 
 Each level lists what it **assumes** (earlier levels it may build on), what it
 **introduces**, and its lessons with id, title and content. The order of study
 follows the eight-week plan in `00_Math_Fundamentals/README.md`: Werkzeuge 1–6
 (week 1), Wahrscheinlichkeit 1–3 (week 2), 4–6 (week 3), 7–8 (week 4),
 Prozesse 1–3 (week 5), Werkzeuge 7–8 and Prozesse 4–5 (week 6), Prozesse 6
-(week 7), Prozesse 7–8 (week 8). Lesson titles are given in German / English.
+(week 7), Prozesse 7–8 (week 8). The fourth area extends the plan by four
+weeks: Märkte 1–2 (week 9), 3–4 (week 10), 5–6 (week 11), 7–8 (week 12).
+Lesson titles are given in German / English.
 
 Notation used across the course: \(P(A)\), \(A \cap B\), \(A \cup B\), \(\bar A\)
 for the complement, \(P(A \mid B)\), \(E[X]\), \(\operatorname{Var}(X)\), \(\lambda\)
 for rates, \(N(t)\) for counting processes, row vectors for distributions with
-\(p_{n+1} = p_n P\), \(W_t\) for Brownian motion.
+\(p_{n+1} = p_n P\), \(W_t\) for Brownian motion. Area 4 adds \(\hat\theta\) for an
+estimate of \(\theta\), \(\bar x\) and \(s\) for the sample mean and standard
+deviation, \(S_t\) for a price with drift \(\mu\) and volatility \(\sigma\), and keeps
+the market-making symbols of Prozesse 8: mid-price \(s\), inventory \(q\), risk
+aversion \(\gamma\), quote distance \(\delta\), fill intensity \(A e^{-\kappa\delta}\).
 
 ---
 
@@ -250,3 +256,86 @@ Assumes: Prozesse 7, Werkzeuge 4. Introduces: drift and diffusion, Euler–Maruy
 3. `sp8-gitter` Feinere Gitter, gleiches Modell / Finer grid, same model – discretisation error vs. model error (the week-8 readiness question).
 4. `sp8-ou` Ornstein–Uhlenbeck / Ornstein–Uhlenbeck – mean reversion with θ, μ, σ; half-life \(\ln 2/\theta\); inventory and fair-value analogies.
 5. `sp8-avellaneda` Ausblick: Avellaneda–Stoikov / Outlook: Avellaneda–Stoikov – mid-price as Brownian motion, fill intensities \(A e^{-\kappa\delta}\), inventory skew and the reservation price \(r = s - q\gamma\sigma^2(T-t)\) as an outlook.
+
+---
+
+## Area 4: Statistik und Märkte / Statistics and Markets (prefix `m`, files `maerkte-<n>.js`)
+
+An extension of the eight-week plan (weeks 9–12): statistics for data from a
+market, then stochastic calculus and option pricing, and at the end the
+Avellaneda–Stoikov model derived rather than only shown. Besides its lessons,
+practice tasks and market-making link, every level of this area registers
+three interview problems at the end of its file (see AUTHORING.md). English
+texts call the area "Markets" ("Markets 5"), never "Märkte".
+
+### Level 1 – Schätzen / Estimation (week 9)
+Assumes: Wahrscheinlichkeit 5–8, Werkzeuge 4, Prozesse 3. Introduces: estimator and parameter, sampling distribution, standard error, bias, mean squared error, method of moments, likelihood, maximum likelihood.
+
+1. `m1-schaetzer` Schätzer und ihre Streuung / Estimators and their spread – a number computed from data is itself random; its distribution by simulation; standard error \(s/\sqrt n\); a fill rate estimated from 20 versus 2000 quotes.
+2. `m1-bias` Verzerrung und Varianz / Bias and variance – unbiased and biased estimators (dividing by n or n − 1 for the variance), mean squared error = bias² + variance, a biased estimator can win.
+3. `m1-momente` Die Momentenmethode / The method of moments – match sample moments: \(\hat\lambda = \bar x\) for Poisson counts, \(\hat\lambda = 1/\bar x\) for exponential waiting times, uniform on \([0, b]\): \(\hat b = 2\bar x\) and why the largest observation helps.
+4. `m1-likelihood` Die Likelihood / The likelihood – how well a parameter value explains the data; 7 heads in 10 tosses: likelihood curve widget; the log-likelihood turns products into sums.
+5. `m1-mle` Maximum-Likelihood / Maximum likelihood – set the derivative to zero: Bernoulli \(\hat p = k/n\), Poisson \(\hat\lambda = N/T\) (pick up Prozesse 3), exponential, normal mean; outlook: \(\kappa\) of \(A e^{-\kappa\delta}\) from fill counts at two distances.
+
+### Level 2 – Hypothesentests / Hypothesis tests (week 9)
+Assumes: Märkte 1, Wahrscheinlichkeit 8. Introduces: null hypothesis, test statistic, p-value, significance level, type I and type II errors, power, z-test, multiple testing.
+
+1. `m2-zufall` Zufall oder Effekt? / Chance or effect? – 60 heads in 100 tosses: simulate the fair coin and see how often that happens; the logic of a test.
+2. `m2-pwert` Der p-Wert / The p-value – the probability, if the null hypothesis holds, of a result at least this extreme; what it is not (not the probability that the null is true); one- and two-sided.
+3. `m2-fehler` Zwei Arten von Fehlern / Two kinds of error – type I and type II, significance level \(\alpha\), power, how sample size buys power.
+4. `m2-ztest` Ist der Mittelwert wirklich positiv? / Is the mean really positive? – z-statistic \(\bar x/(s/\sqrt n)\) for the mean profit per trade, the t-distribution for small n as a remark, the link to confidence intervals (Wahrscheinlichkeit 8).
+5. `m2-viele-tests` Viele Tests, viele Zufallstreffer / Many tests, many lucky hits – 20 strategies at 5 %: one "winner" expected by chance; Bonferroni; p-hacking and overfitted backtests.
+
+### Level 3 – Regression / Regression (week 10)
+Assumes: Wahrscheinlichkeit 7, Märkte 1–2, Werkzeuge 4. Introduces: least squares, slope and intercept, residuals, \(R^2\), standard error of the slope, pitfalls.
+
+1. `m3-gerade` Eine Gerade durch Punkte / A line through points – move a line until the squared residuals are small (widget); least squares.
+2. `m3-steigung` Die Steigung berechnen / Computing the slope – \(\hat\beta = \operatorname{Cov}(x, y)/\operatorname{Var}(x)\), \(\hat\alpha = \bar y - \hat\beta\bar x\), slope and correlation \(\hat\beta = \rho\, s_y/s_x\); price change against order-flow imbalance.
+3. `m3-guete` Wie gut passt die Gerade? / How good is the fit? – residuals, \(R^2 = \rho^2\), explained and unexplained variance; why a small \(R^2\) can still be worth money in trading.
+4. `m3-unsicherheit` Wie sicher ist die Steigung? / How certain is the slope? – standard error, t-statistic, confidence interval; more data and more spread in x help.
+5. `m3-fallen` Fallen der Regression / Pitfalls of regression – outliers, regression to the mean, spurious correlation and confounders, overfitting with many predictors, look-ahead.
+
+### Level 4 – Zeitreihen und Backtests / Time series and backtests (week 10)
+Assumes: Märkte 1–3, Prozesse 6–7. Introduces: returns and log returns, autocorrelation, realised volatility and \(\sqrt t\) scaling, Sharpe ratio, drawdown, in-sample and out-of-sample.
+
+1. `m4-renditen` Renditen und Log-Renditen / Returns and log returns – simple and log returns, why log returns add up over time.
+2. `m4-autokorrelation` Autokorrelation / Autocorrelation – the correlation of a series with its own past; trade prices bounce between bid and ask: negative autocorrelation, and Roll's estimate of the spread \(2\sqrt{-\operatorname{Cov}}\).
+3. `m4-volatilitaet` Realisierte Volatilität / Realised volatility – from squared returns (pick up quadratic variation, Prozesse 7), \(\sqrt t\) scaling and annualising; sampling too finely measures the bounce.
+4. `m4-sharpe` Sharpe-Ratio und Drawdown / Sharpe ratio and drawdown – mean over standard deviation, annualising with \(\sqrt{252}\), t-statistic ≈ Sharpe × \(\sqrt{\text{years}}\), maximum drawdown.
+5. `m4-backtest` Ehrliche Backtests / Honest backtests – in-sample and out-of-sample, look-ahead bias, costs and fills, how many strategies were tried (Märkte 2).
+
+### Level 5 – Itô-Kalkül / Itô calculus (week 11)
+Assumes: Prozesse 7–8, Werkzeuge 4–5. Introduces: \((dW)^2 = dt\), the Itô integral, Itô's formula for \(f(W_t)\) and for \(f(t, X_t)\).
+
+1. `m5-dw2` Die Regel (dW)² = dt / The rule (dW)² = dt – squared Brownian increments add up to t (pick up quadratic variation); the table \(dt\,dt = 0\), \(dt\,dW = 0\), \(dW\,dW = dt\).
+2. `m5-integral` Das Itô-Integral / The Itô integral – trading gains \(\sum H_k (W_{k+1} - W_k)\) with the position chosen before the move; mean zero (a martingale), variance \(\int E[H^2]\,dt\).
+3. `m5-formel` Die Itô-Formel / Itô's formula – \(df(W) = f'(W)\,dW + \tfrac12 f''(W)\,dt\); \(W_t^2 - t\) as the first example; the extra term compared with ordinary calculus.
+4. `m5-prozesse` Itô für Prozesse / Itô for processes – \(f(t, X_t)\) with \(dX = \mu\,dt + \sigma\,dW\): the term \(\tfrac12\sigma^2 f_{xx}\); reading drift and diffusion off the result.
+5. `m5-anwenden` Itô anwenden / Applying Itô – \(e^{W_t}\) and its drift; when \(f(t, W_t)\) is a martingale (drift zero); the mean of the Ornstein–Uhlenbeck process.
+
+### Level 6 – Geometrische Brownsche Bewegung / Geometric Brownian motion (week 11)
+Assumes: Märkte 5, Wahrscheinlichkeit 6. Introduces: geometric Brownian motion, its solution, the lognormal distribution, mean and median, exact simulation, estimating \(\sigma\) and \(\mu\).
+
+1. `m6-prozent` Prozentuale Schwankungen / Percentage moves – \(dS = \mu S\,dt + \sigma S\,dW\) compared with additive noise; prices stay positive.
+2. `m6-loesung` Die Lösung / The solution – Itô on \(\ln S\): \(S_t = S_0 \exp((\mu - \tfrac12\sigma^2)t + \sigma W_t)\).
+3. `m6-lognormal` Mittelwert und Median / Mean and median – \(E[S_t] = S_0 e^{\mu t}\) but the median is \(S_0 e^{(\mu - \sigma^2/2)t}\); probabilities through the normal distribution of \(\ln S_t\).
+4. `m6-simulieren` GBM simulieren / Simulating GBM – the exact step against Euler–Maruyama (pick up Prozesse 8); widget with paths.
+5. `m6-schaetzen` σ ist leicht, μ ist schwer / σ is easy, μ is hard – volatility from log returns improves with finer sampling, the drift only with a longer history: standard error \(\sigma/\sqrt T\).
+
+### Level 7 – Optionen und Black–Scholes / Options and Black–Scholes (week 12)
+Assumes: Märkte 5–6, Wahrscheinlichkeit 6. Introduces: calls and puts, payoff diagrams, no-arbitrage, put–call parity, replication, risk-neutral probability, the Black–Scholes formula, the Greeks.
+
+1. `m7-auszahlung` Calls, Puts und Auszahlungen / Calls, puts and payoffs – payoff at expiry, profit including the premium, payoff diagram widget.
+2. `m7-paritaet` Kein Arbitrage und Put-Call-Parität / No arbitrage and put–call parity – \(C - P = S - K e^{-rT}\) from two portfolios with the same payoff.
+3. `m7-replikation` Nachbauen statt Raten / Replicating instead of guessing – a one-step binomial model: hedge ratio, price by replication, the risk-neutral probability; the real probability does not enter.
+4. `m7-formel` Die Black–Scholes-Formel lesen / Reading the Black–Scholes formula – \(C = S N(d_1) - K e^{-rT} N(d_2)\): the inputs, \(N(d_2)\) as the risk-neutral probability of finishing in the money, what moves the price; implied volatility as the market's quote.
+5. `m7-greeks` Delta, Gamma, Vega, Theta / Delta, gamma, vega, theta – sensitivities, delta hedging, the trade-off between gamma and theta; an options market maker's day: earn the spread, hedge delta, carry gamma and vega.
+
+### Level 8 – Optimales Market Making / Optimal market making (week 12)
+Assumes: Prozesse 8, Märkte 1 and 5, Werkzeuge 4. Introduces: exponential utility and risk aversion, certainty equivalent, the reservation price derived, the optimal spread, simulation of quoting strategies, limits of the model.
+
+1. `m8-nutzen` Risikoaversion / Risk aversion – the certainty equivalent of a risky position, approximately mean − \(\tfrac{\gamma}{2}\) variance; why holding inventory costs something.
+2. `m8-reservation` Der Reservationspreis, hergeleitet / The reservation price, derived – indifference between holding \(q\) and \(q \pm 1\) shares until T: \(r = s - q\gamma\sigma^2(T - t)\) (pick up Prozesse 8).
+3. `m8-spread` Der optimale Spread / The optimal spread – edge times fill intensity \(A e^{-\kappa\delta}\) with risk aversion: \(\delta^a + \delta^b = \gamma\sigma^2(T - t) + \tfrac{2}{\gamma}\ln(1 + \gamma/\kappa)\); the roles of \(\gamma\), \(\sigma\), \(\kappa\); the limit \(\gamma \to 0\) gives \(2/\kappa\) (pick up Werkzeuge 4).
+4. `m8-simulation` Strategie gegen Strategie / Strategy against strategy – simulate symmetric quotes against inventory-aware quotes: similar mean profit, far smaller swings in profit and inventory (widget).
+5. `m8-praxis` Vom Modell zur Praxis / From model to practice – what has to be estimated (\(\sigma\), \(A\), \(\kappa\): Märkte 1, 3, 4); what the model leaves out (informed flow: Wahrscheinlichkeit 3; clustering: Prozesse 3; ticks, fees, queue position); how research extends it.

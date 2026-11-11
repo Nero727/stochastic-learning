@@ -5,74 +5,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
-const ROOT = path.join(__dirname, '..', 'js');
-const SCRIPTS = [
-  'core/random.js',
-  'core/stats.js',
-  'core/expr.js',
-  'core/ui.js',
-  'core/charts.js',
-  'core/store.js',
-  'core/i18n.js',
-  'tutor.js',
-  'curriculum.js',
-  'course.js',
-  'widgets.js',
-  'lessons/poisson-1-zaehlen.js',
-  'lessons/poisson-2-warten.js',
-  'lessons/poisson-3-mischen.js',
-  'lessons/poisson-4-schaetzen.js',
-  'lessons/poisson-5-pruefen.js',
-  'CONTENT',
-  'player.js',
-  'levels.js'
-];
-
-// Every file in js/content/ is a level; new levels are picked up without editing this list.
-const CONTENT = fs.readdirSync(path.join(ROOT, 'content')).filter((f) => f.endsWith('.js')).sort().map((f) => 'content/' + f);
-
-// Loads all scripts into a fresh context whose stored progress selects the language.
-// A content file that fails to load is recorded instead of stopping every other test.
-function loadApp(lang) {
-  const stored = JSON.stringify({ version: 1, lang });
-  const context = { console, localStorage: { getItem: () => stored, setItem() {} } };
-  context.window = context;
-  vm.createContext(context);
-  const failures = {};
-  for (const entry of SCRIPTS) {
-    for (const file of entry === 'CONTENT' ? CONTENT : [entry]) {
-      const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
-      if (entry !== 'CONTENT') {
-        vm.runInContext(code, context, { filename: file });
-        continue;
-      }
-      try {
-        vm.runInContext(code, context, { filename: file });
-      } catch (err) {
-        failures[file] = err.stack || String(err);
-      }
-    }
-  }
-  context.SL.loadFailures = failures;
-  return context.SL;
-}
+// The loader and the shared checks live in helpers.js, where the test files of the features find them too.
+const H = require('./helpers.js');
+const { ROOT, CONTENT, INTERVIEW, FEATURES, loadApp, near, texts, assertEnglish, taskTexts } = H;
 
 const SL = loadApp('de');
 const EN = loadApp('en');
 
-for (const file of CONTENT) {
-  test(`content file ${file} loads`, () => {
-    assert.ok(!SL.loadFailures[file], 'German: ' + SL.loadFailures[file]);
-    assert.ok(!EN.loadFailures[file], 'English: ' + EN.loadFailures[file]);
-  });
+// Every file in js/content/ is a level, every file in js/interview/ a problem bank and every file in
+// js/features/ a feature; new files are picked up without editing a list.
+for (const [kind, files] of [['content', CONTENT], ['interview', INTERVIEW], ['feature', FEATURES]]) {
+  for (const file of files) {
+    test(`${kind} file ${file} loads`, () => {
+      assert.ok(!SL.loadFailures[file], 'German: ' + SL.loadFailures[file]);
+      assert.ok(!EN.loadFailures[file], 'English: ' + EN.loadFailures[file]);
+    });
+  }
 }
 const S = SL.stats;
-
-function near(actual, expected, tol, label) {
-  assert.ok(Math.abs(actual - expected) <= tol, `${label || ''}: ${actual} not within ${tol} of ${expected}`);
-}
 
 test('answer parser accepts German decimals, percent and expressions', () => {
   const cases = [
@@ -211,28 +162,7 @@ test('all five Poisson lessons are registered in order', () => {
   assert.deepEqual(Array.from(SL.modules.poisson.lessons), ['poisson-zaehlen', 'poisson-warten', 'poisson-mischen', 'poisson-schaetzen', 'poisson-pruefen']);
 });
 
-function checkTask(task, where) {
-  const text = [task.prompt, task.solution].concat(task.hints || []).join(' ');
-  assert.ok(!/NaN|undefined|Infinity/.test(text), `${where}: text contains NaN/undefined: ${text.slice(0, 200)}`);
-  if (task.type === 'choice') {
-    assert.ok(task.options.some((o) => o.value === task.answer), `${where}: choice answer not among options`);
-    return;
-  }
-  assert.ok(Number.isFinite(task.answer), `${where}: answer ${task.answer}`);
-  // A learner who rounds a non-integer result to three significant digits must pass; counts are exact.
-  if (!Number.isInteger(task.answer)) {
-    const rounded = Number(task.answer.toPrecision(3));
-    assert.ok(SL.ui.isCorrect(rounded, task), `${where}: rounded answer ${rounded} rejected (exact ${task.answer})`);
-  }
-  assert.ok(SL.ui.isCorrect(task.answer, task), `${where}: exact answer rejected`);
-  // A diagnosed mistake is never accepted as correct, however close it lands to the answer,
-  // unless both agree to three significant digits.
-  for (const m of task.mistakes || []) {
-    if (Number(m.value.toPrecision(3)) !== Number(task.answer.toPrecision(3))) {
-      assert.ok(!SL.ui.isCorrect(m.value, task), `${where}: mistake value ${m.value} would count as correct (${task.answer})`);
-    }
-  }
-}
+const checkTask = (task, where) => H.checkTask(SL, task, where);
 
 for (const id of lessonIds) {
   test(`calculation tasks of ${id} are well-formed`, () => {
@@ -265,8 +195,9 @@ for (const id of lessonIds) {
 
 // ---------- Version 2: areas, levels and card lessons ----------
 
-test('three areas with eight levels each and unique level ids', () => {
-  assert.equal(SL.areas.length, 3);
+test('four areas with eight levels each and unique level ids', () => {
+  assert.deepEqual(Array.from(SL.areas, (a) => a.id), ['werkzeuge', 'wahrscheinlichkeit', 'prozesse', 'maerkte']);
+  assert.deepEqual(Array.from(SL.areas, (a) => a.prefix), ['wz', 'w', 'sp', 'm']);
   const ids = new Set();
   for (const area of SL.areas) {
     assert.equal(area.levels.length, 8, area.id);
@@ -274,13 +205,89 @@ test('three areas with eight levels each and unique level ids', () => {
       assert.equal(level.n, i + 1);
       assert.ok(!ids.has(level.id), 'duplicate ' + level.id);
       ids.add(level.id);
-      assert.ok(level.week >= 1 && level.week <= 8, level.id + ' week');
+      assert.ok(level.week >= 1 && level.week <= 12, level.id + ' week');
       assert.ok(SL.levelBuilt(level) || level.planned.length >= 4, level.id + ' needs content or a plan');
       level.legacy.forEach((id) => assert.ok(SL.lessons[id], level.id + ' legacy ' + id));
+      level.requires.forEach((id) => {
+        const req = SL.levelById(id);
+        assert.ok(req && req.area !== level.area, level.id + ' requires ' + id + ': a level of another area');
+        assert.ok(req.week <= level.week, level.id + ' requires ' + id + ', which comes later in the plan');
+      });
+      // Lesson ids carry the area's prefix and the level number (wz1-…, m3-…).
+      level.lessons.forEach((id) => assert.ok(id.startsWith(area.prefix + level.n + '-'), level.id + ': lesson id ' + id));
     });
   }
   assert.deepEqual(Array.from(SL.levelOf('wahrscheinlichkeit', 1).lessons),
     ['w1-zufall', 'w1-ereignisse', 'w1-gegenereignis', 'w1-und-oder', 'w1-orderbuch']);
+});
+
+test('weeks 1–8 are the plan, weeks 9–12 its extension with two levels of the new area each', () => {
+  assert.deepEqual(Array.from(SL.weeks, (w) => w.week), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(Array.from(SL.weeks.filter((w) => w.extension), (w) => w.week), [9, 10, 11, 12]);
+  for (const w of SL.weeks) {
+    for (const key of ['title', 'topics', 'ready']) assert.ok(typeof w[key] === 'string' && w[key].length > 0, 'week ' + w.week + ': ' + key);
+    w.sources.forEach((k) => assert.ok(SL.pdfs[k], 'week ' + w.week + ': source ' + k));
+    w.links.forEach((k) => assert.ok(SL.links[k], 'week ' + w.week + ': link ' + k));
+  }
+  const maerkte = SL.areaById('maerkte');
+  assert.deepEqual(Array.from(maerkte.levels, (l) => l.week), [9, 9, 10, 10, 11, 11, 12, 12]);
+  // Every level belongs to a week of the plan, and the areas of weeks 1–8 stay inside them.
+  for (const area of SL.areas) {
+    for (const level of area.levels) {
+      assert.ok(SL.weeks.some((w) => w.week === level.week), level.id);
+      if (area.id !== 'maerkte') assert.ok(level.week <= 8, level.id + ' belongs to the eight-week plan');
+    }
+  }
+});
+
+test('planned levels of the new area neither block nor reorder the study path', () => {
+  SL.store.resetAll();
+  const order = SL.studyOrder();
+  assert.equal(order.length, 32);
+  const built = order.filter(SL.levelBuilt);
+  // The path through weeks 1–8 is what it was: all of it comes before any level of the new area.
+  const firstNew = order.findIndex((l) => l.area === 'maerkte');
+  assert.equal(firstNew, 24);
+  assert.ok(order.slice(0, 24).every((l) => l.week <= 8) && order.slice(24).every((l) => l.area === 'maerkte'));
+  assert.deepEqual(Array.from(order.slice(24), (l) => l.n), [1, 2, 3, 4, 5, 6, 7, 8]);
+  // A planned level offers nothing to do, is never "complete" and never locks a later level.
+  const maerkte = SL.areaById('maerkte');
+  for (const level of maerkte.levels.filter((l) => !SL.levelBuilt(l))) {
+    assert.equal(SL.levelComplete(level), false, level.id);
+    assert.equal(SL.levelItems(level).length, 0, level.id);
+    assert.equal(SL.practiceGenerators(level).length, 0, level.id);
+    assert.equal(SL.interviewProblems(level).length, 0, level.id);
+  }
+  // With everything that exists completed, the home page has nothing left to suggest.
+  built.forEach((level) => { SL.store.level(level.id).testPassed = true; });
+  assert.equal(SL.nextUp(), null);
+  for (const area of SL.areas) assert.equal(SL.nextInArea(area), null, area.id);
+  SL.store.resetAll();
+  assert.equal(SL.nextUp().level.week, 1);
+});
+
+test('a level of the new area that gets content joins the path after week 8', () => {
+  // In a context of its own and without the real levels of the area, so the test reads the same
+  // before and after they are written and the fixture lessons do not show up in other tests.
+  const X = loadApp('de', { skip: (file) => file.startsWith('content/maerkte-') });
+  assert.equal(X.areaProgress(X.areaById('maerkte')).levelsBuilt, 0);
+  assert.equal(X.areaProgress(X.areaById('maerkte')).total, 0);
+  const lesson = (id, level, order) => X.registerCardLesson({ id, area: 'maerkte', level, order, title: 'Fixture', minutes: 5, cards: [{ type: 'info', body: 'x' }] });
+  lesson('m3-fixture', 3, 1);
+  const m3 = X.levelOf('maerkte', 3);
+  assert.equal(X.levelBuilt(m3), true);
+  assert.equal(X.levelUnlocked(m3), true, 'earlier planned levels do not lock it');
+  assert.equal(X.nextUp().level.week, 1, 'a fresh learner still starts in week 1');
+  X.studyOrder().filter((l) => X.levelBuilt(l) && l.area !== 'maerkte').forEach((l) => { X.store.level(l.id).testPassed = true; });
+  assert.equal(X.nextUp().href, '#/l/m3-fixture', 'after weeks 1–8 the new level is next');
+  // When an earlier level arrives later, it comes first and the usual unlocking applies.
+  lesson('m1-fixture', 1, 1);
+  assert.equal(X.nextUp().href, '#/l/m1-fixture');
+  assert.equal(X.levelUnlocked(m3), false);
+  X.store.cardLesson('m1-fixture').completed = true;
+  assert.equal(X.levelUnlocked(m3), true);
+  assert.equal(X.nextUp().href, '#/l/m3-fixture');
+  assert.equal(X.areaProgress(X.areaById('maerkte')).levelsBuilt, 2);
 });
 
 const CARD_TYPES = ['info', 'choice', 'predict', 'number', 'select', 'estimate', 'sim'];
@@ -453,31 +460,187 @@ test('store records keep their identity across calls', () => {
   SL.store.resetAll();
 });
 
+// ---------- Extension points for features ----------
+
+test('store: progress saved before the upgrade still loads, and features get their own persistent object', () => {
+  // A progress file as the app wrote it before there were extras.
+  const old = { cards: { 'w1-zufall': { done: { 0: true }, first: { 0: true }, help: {}, reviewed: {}, completed: true, started: true } },
+    levels: { 'prozesse-1': { testPassed: true, testBest: 9, practiceSolved: 4, practiceStage: 2 } }, activity: { '2026-10-30': 3 }, checklist: { bayes: true }, theme: 'dark' };
+  const X = loadApp('en', { stored: old });
+  assert.equal(X.lang, 'en');
+  assert.equal(X.cardLessonComplete('w1-zufall'), true);
+  assert.equal(X.levelComplete(X.levelById('prozesse-1')), true);
+  assert.equal(X.store.state.theme, 'dark');
+  assert.deepEqual(JSON.parse(JSON.stringify(X.store.state.extras)), {});
+
+  // Looking does not create; asking with a default does, and the object keeps its identity.
+  assert.equal(X.store.extra('review'), null);
+  const mine = X.store.extra('review', () => ({ due: {}, rounds: 0 }));
+  assert.equal(X.store.extra('review', () => ({ due: {}, rounds: 0 })), mine);
+  assert.equal(X.store.extra('review'), mine);
+  mine.rounds = 3;
+  X.store.save();
+  const saved = JSON.parse(X.testStorage.getItem(H.STORE_KEY));
+  assert.equal(saved.extras.review.rounds, 3);
+  assert.equal(saved.cards['w1-zufall'].completed, true, 'the old progress is saved along');
+
+  // A field added to the default later is filled in; stored values win.
+  assert.equal(X.store.extra('review', () => ({ due: {}, rounds: 0, best: 7 })).best, 7);
+  assert.equal(X.store.extra('review').rounds, 3);
+
+  // Export and import carry the extras; a file without them, or with a damaged entry, loads with empty ones.
+  const text = X.store.exportText();
+  X.store.resetAll();
+  assert.equal(X.store.extra('review'), null, 'reset clears the extras');
+  assert.equal(X.store.state.theme, 'dark', 'reset keeps the theme');
+  X.store.importText(text);
+  assert.equal(X.store.extra('review').rounds, 3);
+  X.store.importText(JSON.stringify({ version: 1, lessons: {} }));
+  assert.deepEqual(JSON.parse(JSON.stringify(X.store.state.extras)), {});
+  X.store.importText(JSON.stringify({ version: 1, lessons: {}, extras: { review: 'broken', market: [1] } }));
+  assert.equal(X.store.extra('review'), null);
+  assert.equal(X.store.extra('market', () => ({ best: 0 })).best, 0);
+  X.store.importText(JSON.stringify({ version: 1, lessons: {}, extras: null }));
+  assert.equal(X.store.extra('review', () => ({ rounds: 1 })).rounds, 1);
+
+  for (const bad of ['', '__proto__', 'Has Space', 'constructor()', null]) assert.throws(() => X.store.extra(bad, () => ({})), /not a valid key/, String(bad));
+  // A key that is also a property of every object is a key like any other.
+  assert.equal(X.store.extra('constructor'), null);
+  assert.equal(X.store.extra('constructor', () => ({ a: 1 })).a, 1);
+  assert.equal(JSON.parse(X.store.exportText()).extras.constructor.a, 1);
+  assert.match(X.store.dayKey(new Date(2026, 10, 3)), /^2026-11-03$/);
+});
+
+test('registry: routes are looked up when a page is drawn, whatever the order of registration', () => {
+  const X = loadApp('de');
+  const before = Object.keys(X.cardLessons).length;
+  assert.equal(X.routeFor('demo'), null);
+  const def = { render() {}, title: 'Demo', nav: 'home' };
+  X.registerRoute('demo', def);
+  assert.equal(X.routeFor('demo'), def);
+  assert.equal(X.routeFor('toString'), null, 'only registered kinds are found');
+  assert.throws(() => X.registerRoute('demo', { render() {} }), /already registered/);
+  for (const kind of ['bereich', 'l', 'wiederholen', 'uebung', 'test', 'wozu', 'lektion', 'training']) {
+    assert.throws(() => X.registerRoute(kind, { render() {} }), /page of the app itself/, kind);
+    assert.equal(X.routeFor(kind), null, kind);
+  }
+  assert.throws(() => X.registerRoute('Bad Kind', { render() {} }), /not a valid page kind/);
+  assert.throws(() => X.registerRoute('no-render', {}), /needs a render function/);
+  assert.equal(Object.keys(X.cardLessons).length, before);
+});
+
+test('registry: tools are sorted by order, a failing status does not break the page', () => {
+  const X = loadApp('de');
+  const own = X.tools().length;
+  X.registerTool({ id: 'zz-late', order: 900002, title: 'Late', blurb: 'Second.', href: '#/zz-late', status: () => '3 fällig' });
+  X.registerTool({ id: 'zz-early', order: 900001, title: 'Early', blurb: 'First.', href: '#/zz-early', status: () => null });
+  X.registerTool({ id: 'zz-broken', order: 900003, title: 'Broken', blurb: 'Third.', href: '#/zz-broken', status: () => { throw new Error('status fails'); } });
+  const tools = X.tools();
+  assert.equal(tools.length, own + 3);
+  assert.deepEqual(Array.from(tools.slice(-3), (t) => t.id), ['zz-early', 'zz-late', 'zz-broken']);
+  assert.equal(X.toolStatus(tools[tools.length - 2]), '3 fällig');
+  assert.equal(X.toolStatus(tools[tools.length - 3]), '');
+  const logged = [];
+  const original = console.error;
+  console.error = (...args) => logged.push(args);
+  try {
+    assert.equal(X.toolStatus(tools[tools.length - 1]), '');
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 1, 'the failure is logged');
+  assert.throws(() => X.registerTool({ id: 'zz-late', title: 'x', blurb: 'x', href: '#/x' }), /already registered/);
+  assert.throws(() => X.registerTool({ id: 'zz-none', title: 'x', blurb: 'x' }), /needs href/);
+});
+
+test('registry: level extras become path nodes in order, for any level', () => {
+  const X = loadApp('de');
+  const level = X.levelOf('wahrscheinlichkeit', 4);
+  const own = X.levelExtras(level).length;
+  const ownOther = X.levelExtras(X.levelOf('werkzeuge', 1)).length;
+  X.registerLevelExtra((l) => (l.id === 'wahrscheinlichkeit-4' ? { href: '#/demo/' + l.id, icon: '?', title: 'Zweiter', meta: '1/3', state: 'done', order: 900002 } : null));
+  X.registerLevelExtra((l) => [
+    { href: '#/demo/a/' + l.id, icon: 'A', title: 'Erster', order: 900001 },
+    { href: '#/demo/b/' + l.id, title: 'Dritter', state: 'is-locked', order: 900003 },
+    { title: 'without an address' }
+  ]);
+  const logged = [];
+  const original = console.error;
+  console.error = (...args) => logged.push(args);
+  let nodes;
+  try {
+    X.registerLevelExtra(() => { throw new Error('extra fails'); });
+    nodes = X.levelExtras(level);
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 1, 'the failing extra is logged and left out');
+  assert.equal(nodes.length, own + 3);
+  const mine = Array.from(nodes.slice(-3));
+  assert.deepEqual(mine.map((n) => n.title), ['Erster', 'Zweiter', 'Dritter']);
+  assert.deepEqual(mine.map((n) => n.state), ['is-extra', 'is-done', 'is-locked']);
+  assert.deepEqual(mine.map((n) => n.icon), ['A', '?', '+']);
+  assert.equal(mine[1].meta, '1/3');
+  console.error = () => {};
+  try {
+    assert.equal(X.levelExtras(X.levelOf('werkzeuge', 1)).length - ownOther, 2, 'other levels get only what applies to them');
+  } finally {
+    console.error = original;
+  }
+  assert.throws(() => X.registerLevelExtra('nope'), /needs a function/);
+});
+
+test('registry: every registered tool leads to a page, and its texts exist in both languages', () => {
+  const builtIn = ['bereich', 'wozu', 'training'];
+  for (const [app, lang] of [[SL, 'de'], [EN, 'en']]) {
+    const ids = new Set();
+    for (const tool of app.tools()) {
+      assert.ok(!ids.has(tool.id), lang + ': duplicate tool ' + tool.id);
+      ids.add(tool.id);
+      assert.match(tool.href, /^#\/[a-z]/, tool.id + ': href');
+      const kind = tool.href.slice(2).split('/')[0];
+      assert.ok(app.routeFor(kind) || builtIn.includes(kind), tool.id + ': no page is registered for ' + tool.href);
+      assert.ok(Number.isFinite(tool.order), tool.id + ': order');
+      assert.ok(!/[<\\]/.test(tool.title + tool.blurb), tool.id + ': title and blurb are plain text');
+      const status = app.toolStatus(tool);
+      assert.equal(typeof status, 'string', tool.id + ': status');
+      if (lang === 'en') assertEnglish([tool.title, tool.blurb, status], 'tool ' + tool.id);
+    }
+  }
+  assert.deepEqual(Array.from(SL.tools(), (t) => t.id), Array.from(EN.tools(), (t) => t.id));
+  // Extra nodes on the level path: complete for every level in both languages.
+  for (const [app, lang] of [[SL, 'de'], [EN, 'en']]) {
+    app.store.resetAll();
+    for (const area of app.areas) {
+      for (const level of area.levels) {
+        for (const node of app.levelExtras(level)) {
+          assert.match(node.href, /^#\/[a-z]/, level.id + ': extra href');
+          assert.ok(typeof node.title === 'string' && typeof node.meta === 'string' && node.icon.length > 0, level.id + ': extra node');
+          if (lang === 'en') assertEnglish([node.title, node.meta], 'level extra of ' + level.id);
+        }
+      }
+    }
+  }
+});
+
+test('index.html loads the scripts in the order the tests use and lists every file of the folders', () => {
+  const html = fs.readFileSync(path.join(ROOT, '..', 'index.html'), 'utf8');
+  const tags = Array.from(html.matchAll(/<script defer src="js\/([^"]+)"><\/script>/g), (m) => m[1]);
+  const domOnly = ['tutor-panel.js', 'app.js'];
+  assert.deepEqual(tags.filter((t) => !domOnly.includes(t)), H.scriptOrder(), 'out of date? Run: node scripts/sync_content_scripts.js');
+  assert.equal(tags.indexOf('tutor-panel.js'), tags.indexOf('levels.js') + 1, 'tutor-panel.js follows levels.js, before the features');
+  assert.equal(tags.indexOf('app.js'), tags.length - 1, 'app.js comes last');
+  const sync = require('../../scripts/sync_content_scripts.js');
+  assert.equal(sync.render(html), html, 'app/index.html is out of date. Run: node scripts/sync_content_scripts.js');
+  // Feature styles come after the base styles, so they can build on its tokens.
+  const sheets = Array.from(html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g), (m) => m[1]);
+  assert.equal(sheets[0], 'styles.css');
+  assert.deepEqual(sheets.slice(1), sync.listFiles(sync.BLOCKS.find((b) => b.name === 'css')).map((f) => 'css/' + f));
+});
+
 // ---------- English version ----------
 
-// Signs of untranslated German in English texts.
-const GERMAN = /[äöüßÄÖÜ]|\{,\}|coin-[kz]">[KZ]<|\b(und|oder|nicht|der|das|ist|mit|eine|einen|einer|für|wird|sind|auch|bei|werden|kann|gibt|wie|wenn|dass|zwischen|jede|jeder|noch|nach|über|unter|Wahrscheinlichkeit|Würfel|Kopf|Ankunft|Ankünfte)\b/;
-
-function texts(value, out) {
-  if (typeof value === 'string') out.push(value);
-  else if (Array.isArray(value)) value.forEach((v) => texts(v, out));
-  else if (value && typeof value === 'object') Object.keys(value).forEach((k) => texts(value[k], out));
-  return out;
-}
-
-function assertEnglish(strings, where) {
-  for (const s of strings) {
-    assert.ok(typeof s === 'string', where + ': missing English text');
-    const m = GERMAN.exec(s);
-    assert.ok(!m, where + ': German left in English text (' + (m && m[0]) + '): ' + s.slice(0, 160));
-    assert.ok(!/undefined|NaN/.test(s), where + ': ' + s.slice(0, 160));
-  }
-}
-
-function taskTexts(task) {
-  return texts([task.prompt, task.solution, task.hints, task.unit, (task.mistakes || []).map((m) => m.message),
-    (task.options || []).map((o) => [o.label, o.why])], []);
-}
+// The signs of untranslated German (GERMAN) and the collectors texts, assertEnglish and taskTexts come from helpers.js.
 
 test('English: language detection and number formatting', () => {
   assert.equal(EN.lang, 'en');
@@ -881,4 +1044,113 @@ test('answer boxes: the preview writes the input as a formula, and only the need
   assert.deepEqual(keys(['−2'], { answer: -2 }), ['minus'], 'negative answers get the minus key');
   assert.deepEqual(keys([T`\(x^2\)`], { keys: false }), []);
   assert.deepEqual(keys([], { keys: ['sqrt'] }), ['sqrt']);
+});
+
+// ---------- Tutor: pages that are not cards or tasks, and assessed tasks ----------
+
+test('tutor: an activity page passes on what it shows, and its reference only once unlocked', () => {
+  const info = {
+    where: 'Training › Market-making game',
+    title: 'Märkte stellen',
+    description: '<p>The contract settles at the <strong>sum of two dice</strong>. The player sets a bid and an ask.</p>',
+    state: ['Bid 6, ask 8', '<em>Round</em> 2 of 5', ''],
+    reference: '<p>Fair value: \\(7\\). The best quote of this width is 6 at 8.</p>'
+  };
+  const locked = T.activityContext(Object.assign({ unlocked: false }, info));
+  assert.equal(locked.kind, 'activity');
+  assert.equal(locked.unlocked, false);
+  assert.equal(locked.reference, undefined);
+  assert.deepEqual(Array.from(locked.state), ['Bid 6, ask 8', 'Round 2 of 5']);
+  const lockedText = T.describe(locked) + JSON.stringify(locked);
+  assert.ok(!lockedText.includes('Fair value'), 'the reference stays out while locked');
+  const described = T.describe(locked);
+  assert.ok(described.includes('Kind: interactive page'));
+  assert.ok(described.includes('Page: Märkte stellen'));
+  assert.ok(described.includes('What the page is: The contract settles at the sum of two dice.'));
+  assert.ok(described.includes('- Bid 6, ask 8\n  - Round 2 of 5'));
+  assert.ok(!/undefined|NaN/.test(described), described);
+  assert.deepEqual(JSON.parse(JSON.stringify(T.policy(locked))), { available: true, unlocked: false });
+  assert.equal(T.countsAsHelp(locked), true, 'a reply before the result counts as help');
+  const lockedReq = T.buildRequest(locked, [], 'Was ist ein Bid?');
+  assert.ok(lockedReq.prompt.includes('# The activity the learner is on') && lockedReq.prompt.includes('Discussion locked'));
+  assert.ok(!lockedReq.prompt.includes('Fair value'));
+  assert.ok(lockedReq.system.startsWith(T.SYSTEM) && T.SYSTEM.includes('activity'));
+
+  const open = T.activityContext(Object.assign({ unlocked: true }, info));
+  assert.ok(T.policy(open).available && T.policy(open).unlocked);
+  assert.equal(T.countsAsHelp(open), false);
+  const openReq = T.buildRequest(open, [], 'Warum 7?');
+  assert.ok(openReq.prompt.includes('Discussion unlocked') && openReq.prompt.includes('Reference for you: Fair value: \\(7\\).'));
+
+  // Nothing is required: an empty description still gives a well-formed record.
+  const bare = T.activityContext({ unlocked: true });
+  assert.ok(!/undefined|NaN/.test(T.describe(bare)));
+  assert.equal(T.policy(T.activityContext()).available, true);
+});
+
+test('tutor: an assessed activity keeps the tutor off until it is unlocked', () => {
+  const during = T.activityContext({ title: 'Kalibrierung', assessment: true, unlocked: false, reference: 'Truth: 31 536 000' });
+  const pol = T.policy(during);
+  assert.equal(pol.available, false);
+  assert.ok(pol.reason.length > 20);
+  assert.equal(T.countsAsHelp(during), false);
+  assert.equal(during.reference, undefined);
+  const own = T.activityContext({ assessment: true, unlocked: false, reason: 'Erst <strong>quotieren</strong>, dann fragen.' });
+  assert.equal(T.policy(own).reason, 'Erst quotieren, dann fragen.');
+  const after = T.activityContext({ title: 'Kalibrierung', assessment: true, unlocked: true, reference: 'Truth: 31 536 000' });
+  assert.ok(T.policy(after).available && T.policy(after).unlocked && after.reference.explanation.includes('31 536 000'));
+  assert.notEqual(EN.tutor.policy(EN.tutor.activityContext({ assessment: true })).reason, pol.reason, 'the reason follows the language');
+  assertEnglish([EN.tutor.policy(EN.tutor.activityContext({ assessment: true })).reason], 'assessment reason');
+});
+
+test('tutor: an assessed task keeps the tutor off until solved or revealed, and never shows its key before', () => {
+  const tasks = cardLevels(SL).slice(0, 6).flatMap((level) => level.practice.map((g) => g.gen(SL.random.createRng(7))));
+  assert.ok(tasks.length > 20);
+  tasks.forEach((task, k) => {
+    const meta = { mode: 'practice', where: 'Mixed review', assessment: true };
+    const prompt = T.plain(task.prompt);
+    const secrets = [task.solution].concat(task.hints || []).map(T.plain).filter((s) => s.length > 12 && !prompt.includes(s));
+    const leaks = (ctx) => secrets.filter((s) => (T.describe(ctx) + JSON.stringify(ctx)).includes(s));
+
+    // Untouched, and after a wrong first attempt: off, nothing to see.
+    for (const state of [{}, { attempts: [{ answer: '1', result: 'wrong', feedback: 'Not quite.' }] }]) {
+      const ctx = T.taskContext(task, state, meta);
+      assert.equal(T.policy(ctx).available, false, 'task ' + k);
+      assert.equal(ctx.unlocked, false);
+      assert.equal(ctx.reference, undefined);
+      assert.equal(T.countsAsHelp(ctx), false);
+      assert.deepEqual(leaks(ctx), [], 'task ' + k + ' leaks while assessed');
+    }
+    // The page says the counted attempt is in: the tutor guides, as on a practice task, still without the key.
+    const assessed = T.taskContext(task, { attempts: [{ answer: '1', result: 'wrong' }] }, Object.assign({ assessed: true }, meta));
+    assert.deepEqual(JSON.parse(JSON.stringify(T.policy(assessed))), { available: true, unlocked: false });
+    assert.equal(assessed.reference, undefined);
+    assert.deepEqual(leaks(assessed), [], 'task ' + k + ' leaks after the counted attempt');
+    assert.ok(T.buildRequest(assessed, [], 'Tipp?').prompt.includes('Discussion locked'));
+    // Solved or revealed: open discussion with the reference.
+    for (const state of [{ solved: true }, { revealed: true }]) {
+      const ctx = T.taskContext(task, state, meta);
+      assert.ok(T.policy(ctx).available && T.policy(ctx).unlocked && ctx.reference && ctx.reference.answer, 'task ' + k);
+      assert.ok(T.describe(ctx).includes('Marked: assessed task'));
+    }
+  });
+  // The flag changes nothing for tasks without it.
+  const plainTask = T.taskContext(tasks[0], {}, { mode: 'practice' });
+  assert.equal(plainTask.assessment, undefined);
+  assert.equal(T.policy(plainTask).available, true);
+});
+
+test('tutor: features name their own kinds of task and page; an unknown one never reads "undefined"', () => {
+  const X = loadApp('de');
+  const task = X.practiceGenerators(X.levelOf('wahrscheinlichkeit', 1))[0].gen(X.random.createRng(1));
+  assert.ok(X.tutor.describe(X.tutor.taskContext(task, {}, { mode: 'not-registered' })).includes('Kind: task; '));
+  assert.ok(X.tutor.describe(X.tutor.activityContext({ mode: 'not-registered' })).includes('Kind: interactive page'));
+  X.tutor.registerMode('fixture-mix', 'mixed review: a task from an earlier level');
+  assert.ok(X.tutor.describe(X.tutor.taskContext(task, {}, { mode: 'fixture-mix' })).includes('Kind: mixed review: a task from an earlier level; '));
+  assert.ok(X.tutor.describe(X.tutor.activityContext({ mode: 'fixture-mix' })).includes('Kind: mixed review'));
+  assert.throws(() => X.tutor.registerMode('fixture-mix', 'again'), /already defined/);
+  assert.throws(() => X.tutor.registerMode('practice', 'mine'), /already defined/);
+  assert.throws(() => X.tutor.registerMode('x', ''), /needs an id and a text/);
+  // The texts of the built-in kinds are unchanged.
+  assert.ok(T.describe(T.taskContext(task, {}, { mode: 'practice' })).includes('Kind: level practice task; '));
 });

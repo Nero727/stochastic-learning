@@ -2,26 +2,13 @@
 (function (SL) {
   'use strict';
 
-  const { h, clear, typeset, callout } = SL.ui;
+  const { h, clear, typeset, callout, breadcrumb, progressBar } = SL.ui;
   const L = SL.L;
 
   const TEST_PLAN = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
   const TEST_PASS = 8;
 
   const levelHref = (level) => '#/bereich/' + level.area + '/' + level.n;
-
-  function breadcrumb(items) {
-    return h('nav', { class: 'breadcrumb', 'aria-label': L('Brotkrumen', 'Breadcrumb') },
-      items.map((it, i) => [
-        i ? h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›') : null,
-        it.href ? h('a', { href: it.href }, it.label) : h('span', { 'aria-current': 'page' }, it.label)
-      ]));
-  }
-
-  function progressBar(done, total) {
-    return h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done) },
-      h('div', { class: 'progress-fill', style: 'width:' + (total ? 100 * done / total : 0) + '%' }));
-  }
 
   // ---------- Area page ----------
 
@@ -31,13 +18,13 @@
     el.appendChild(h('header', { class: 'page-head area-head' },
       h('div', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
       h('div', null,
-        h('p', { class: 'eyebrow' }, L('Bereich · 8 Level', 'Area · 8 levels')),
+        h('p', { class: 'eyebrow' }, L('Bereich · ' + area.levels.length + ' Level', 'Area · ' + area.levels.length + ' levels')),
         h('h1', null, area.title),
         h('p', { class: 'lead' }, area.blurb),
         prog.total ? progressBar(prog.done, prog.total) : null,
         h('p', { class: 'muted small' }, prog.total
-          ? L(prog.done + ' von ' + prog.total + ' verfügbaren Lektionen erledigt · ' + prog.levelsBuilt + ' von 8 Leveln verfügbar',
-            prog.done + ' of ' + prog.total + ' available lessons done · ' + prog.levelsBuilt + ' of 8 levels available')
+          ? L(prog.done + ' von ' + prog.total + ' verfügbaren Lektionen erledigt · ' + prog.levelsBuilt + ' von ' + area.levels.length + ' Leveln verfügbar',
+            prog.done + ' of ' + prog.total + ' available lessons done · ' + prog.levelsBuilt + ' of ' + area.levels.length + ' levels available')
           : L('Dieser Bereich ist in Vorbereitung. Unten siehst du den geplanten Aufbau.', 'This area is in preparation. The planned outline is shown below.')))));
     el.appendChild(h('div', { class: 'level-list' }, area.levels.map(renderLevel)));
     if (focusN) {
@@ -126,6 +113,8 @@
         meta: ls.testPassed ? L('Bestanden (', 'Passed (') + ls.testBest + '/' + TEST_PLAN.length + ')' : TEST_PLAN.length + L(' Aufgaben · ab ', ' tasks · pass with ') + TEST_PASS + L(' richtig bestanden', ' correct') + (unlocked ? '' : L(' · überspringt das Level', ' · skips the level'))
       }));
     }
+    // What features add to a level (SL.registerLevelExtra), e.g. its interview problems.
+    SL.levelExtras(level).forEach((extra) => nodes.push(pathNode(extra)));
     return h('section', { class: cls, id: 'level-' + level.id }, head, hint, h('ol', { class: 'path' }, nodes));
   }
 
@@ -435,14 +424,14 @@
     return box;
   }
 
-  // All bridges in the order of the eight-week plan: the common thread up to Avellaneda–Stoikov.
+  // All bridges in the order of the weekly plan: the common thread up to Avellaneda–Stoikov.
   function renderBridges(el) {
     el.appendChild(breadcrumb([{ label: L('Start', 'Home'), href: '#/' }, { label: L('Wozu das alles?', 'What is it all for?') }]));
     el.appendChild(h('header', { class: 'page-head' },
       h('p', { class: 'eyebrow' }, L('Der rote Faden', 'The common thread')),
       h('h1', null, L('Wozu du das lernst', 'What you are learning this for')),
-      h('p', { class: 'lead' }, L('Ein Market Maker stellt laufend einen Kauf- und einen Verkaufskurs und verdient am Abstand dazwischen – solange er nicht zu viel Risiko aufbaut. Jedes Level liefert dafür ein Werkzeug. Hier stehen sie in der Reihenfolge des Acht-Wochen-Plans, bis zum Modell von Avellaneda und Stoikov.',
-        'A market maker continuously quotes a price to buy and a price to sell and earns the gap between them – as long as the risk does not pile up. Every level supplies a tool for that. Here they are in the order of the eight-week plan, up to the model of Avellaneda and Stoikov.'))));
+      h('p', { class: 'lead' }, L('Ein Market Maker stellt laufend einen Kauf- und einen Verkaufskurs und verdient am Abstand dazwischen – solange er nicht zu viel Risiko aufbaut. Jedes Level liefert dafür ein Werkzeug. Hier stehen sie in der Reihenfolge des Wochenplans, bis zum Modell von Avellaneda und Stoikov.',
+        'A market maker continuously quotes a price to buy and a price to sell and earns the gap between them – as long as the risk does not pile up. Every level supplies a tool for that. Here they are in the order of the weekly plan, up to the model of Avellaneda and Stoikov.'))));
     const list = h('ol', { class: 'bridge-list' }, SL.studyOrder().filter((l) => l.bridge).map((level) => {
       const read = (SL.store.state.levels[level.id] || {}).bridgeRead;
       return h('li', { class: 'bridge-item' + (read ? ' is-read' : '') },

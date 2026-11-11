@@ -2,7 +2,7 @@
 (function (SL) {
   'use strict';
 
-  const { h, clear, typeset, button, callout } = SL.ui;
+  const { h, clear, typeset, button, callout, breadcrumb, progressBar } = SL.ui;
   const L = SL.L;
 
   function view() {
@@ -17,23 +17,10 @@
     return '#/lektion/' + lessonId + (phaseId ? '/' + phaseId : '');
   }
 
-  function breadcrumb(items) {
-    return h('nav', { class: 'breadcrumb', 'aria-label': L('Brotkrumen', 'Breadcrumb') },
-      items.map((it, i) => [
-        i ? h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›') : null,
-        it.href ? h('a', { href: it.href }, it.label) : h('span', { 'aria-current': 'page' }, it.label)
-      ]));
-  }
-
   function pdfLink(key, note) {
     return h('li', null,
       h('a', { href: SL.pdfHref(key), target: '_blank', rel: 'noopener' }, SL.pdfs[key].title),
       note ? h('span', { class: 'muted' }, ' – ' + note) : null);
-  }
-
-  function progressBar(done, total) {
-    return h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done) },
-      h('div', { class: 'progress-fill', style: 'width:' + (100 * done / total) + '%' }));
   }
 
   // ---------- Home ----------
@@ -61,13 +48,21 @@
     el.appendChild(h('section', { class: 'hero' },
       h('p', { class: 'eyebrow' }, L('Vorbereitung auf die Vorlesung Stochastische Prozesse', 'Preparing for the Stochastic Processes lecture')),
       h('h1', null, L('Stochastik lernen – in kleinen Schritten', 'Learning probability – in small steps')),
-      h('p', { class: 'lead' }, L('Drei Bereiche mit je acht Leveln. Jede Lektion besteht aus kurzen Karten mit einer Idee und einer Aufgabe: erst ausprobieren und schätzen, dann verstehen, dann selbst rechnen.', 'Three areas with eight levels each. Every lesson is a series of short cards with one idea and one task: try and estimate first, then understand, then calculate yourself.')),
+      h('p', { class: 'lead' }, L('Vier Bereiche mit je acht Leveln. Jede Lektion besteht aus kurzen Karten mit einer Idee und einer Aufgabe: erst ausprobieren und schätzen, dann verstehen, dann selbst rechnen.', 'Four areas with eight levels each. Every lesson is a series of short cards with one idea and one task: try and estimate first, then understand, then calculate yourself.')),
       cta,
       streak ? h('p', { class: 'streak' }, h('span', { 'aria-hidden': 'true' }, '🔥 '), L(streak + (streak === 1 ? ' Tag' : ' Tage') + ' in Folge gelernt', streak + (streak === 1 ? ' day' : ' days') + ' in a row')) : null));
 
     el.appendChild(h('section', { class: 'section' },
       h('h2', null, L('Deine Bereiche', 'Your areas')),
       h('div', { class: 'area-grid' }, SL.areas.map(areaCard))));
+
+    // Training tools come from the features (SL.registerTool); without any, the section is left out.
+    if (SL.tools().length) {
+      el.appendChild(h('section', { class: 'section' },
+        h('h2', null, 'Training'),
+        h('p', { class: 'muted' }, TRAINING_LEAD),
+        toolGrid()));
+    }
 
     el.appendChild(h('section', { class: 'section why-section' },
       h('h2', null, L('Wozu das alles?', 'What is it all for?')),
@@ -86,7 +81,11 @@
     el.appendChild(h('section', { class: 'section' },
       h('h2', null, L('Dein Acht-Wochen-Plan', 'Your eight-week plan')),
       h('p', { class: 'muted' }, L('Rund 5–7 konzentrierte Stunden pro Woche, davon ein guter Teil für Rechnen von Hand und Lesen. Wenn ein „Bereit, wenn“ schwerfällt: die Woche wiederholen statt weiterzuhetzen.', 'About 5–7 focused hours per week, a good part of it for working by hand and reading. If a “Ready when” is hard, repeat the week rather than rushing on.')),
-      h('div', { class: 'week-list' }, SL.weeks.map(weekRow))));
+      h('div', { class: 'week-list' }, SL.weeks.filter((w) => !w.extension).map(weekRow)),
+      h('h3', { class: 'week-extension' }, L('Erweiterung: Wochen 9–12', 'Extension: weeks 9–12')),
+      h('p', { class: 'muted' }, L('Nach den acht Wochen geht es mit dem Bereich „Statistik und Märkte“ weiter: von Daten und Tests über Itô-Kalkül und Optionen bis zum hergeleiteten Market-Making-Modell.',
+        'After the eight weeks the area “Statistics and Markets” carries on: from data and tests through Itô calculus and options to the derived market-making model.')),
+      h('div', { class: 'week-list' }, SL.weeks.filter((w) => w.extension).map(weekRow))));
 
     el.appendChild(renderCheckpoint());
 
@@ -102,9 +101,39 @@
       h('div', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
       h('h3', null, area.title),
       h('p', { class: 'muted small' }, area.blurb),
-      h('p', { class: 'small' }, L('8 Level · ', '8 levels · ') + (prog.levelsBuilt ? prog.levelsBuilt + L(' verfügbar', ' available') : L('in Vorbereitung', 'in preparation'))),
+      h('p', { class: 'small' }, area.levels.length + L(' Level · ', ' levels · ') + (prog.levelsBuilt ? prog.levelsBuilt + L(' verfügbar', ' available') : L('in Vorbereitung', 'in preparation'))),
       prog.total ? progressBar(prog.done, prog.total) : null,
       h('a', { class: 'btn ' + (prog.total ? 'btn-primary' : 'btn-ghost'), href: '#/bereich/' + area.id }, prog.total ? (prog.done ? L('Weiter', 'Continue') : L('Öffnen', 'Open')) : L('Aufbau ansehen', 'See the outline')));
+  }
+
+  // ---------- Training: the tools that features register ----------
+
+  const TRAINING_LEAD = L('Üben über die Lektionen hinaus: Werkzeuge, die alten Stoff wachhalten und ihn unter Zeitdruck und im Gespräch abrufbar machen.',
+    'Practice beyond the lessons: tools that keep old material alive and make it available under time pressure and in conversation.');
+
+  function toolCard(tool) {
+    const status = SL.toolStatus(tool);
+    return h('a', { class: 'tool-card', href: tool.href },
+      h('span', { class: 'tool-mark', 'aria-hidden': 'true' }, tool.mark || tool.title.charAt(0)),
+      h('span', { class: 'tool-text' },
+        h('span', { class: 'tool-title' }, tool.title),
+        h('span', { class: 'tool-blurb' }, tool.blurb),
+        status ? h('span', { class: 'chip chip-live tool-status' }, status) : null));
+  }
+
+  function toolGrid() {
+    return h('div', { class: 'tool-grid' }, SL.tools().map(toolCard));
+  }
+
+  function renderTraining(el) {
+    el.appendChild(breadcrumb([{ label: L('Start', 'Home'), href: '#/' }, { label: 'Training' }]));
+    el.appendChild(h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, L('Über die Lektionen hinaus', 'Beyond the lessons')),
+      h('h1', null, 'Training'),
+      h('p', { class: 'lead' }, TRAINING_LEAD)));
+    el.appendChild(SL.tools().length
+      ? toolGrid()
+      : callout('info', L('Die Trainingswerkzeuge sind in Vorbereitung.', 'The training tools are in preparation.')));
   }
 
   function weekRow(w) {
@@ -591,17 +620,57 @@
 
   // ---------- Shell: routing, theme, progress file ----------
 
+  // What a feature's page asked to be called when it is left (see SL.registerRoute).
+  let leavePage = null;
+
+  // A value of a registered route that may be given directly or as a function of the address.
+  function resolve(value, id, sub) {
+    if (typeof value !== 'function') return value;
+    try {
+      return value(id, sub);
+    } catch (err) {
+      console.error(err);
+      return undefined;
+    }
+  }
+
+  // Draws the page of a feature. False means the address does not exist, and the home page is shown.
+  function renderFeature(el, feature, id, sub, rest) {
+    let result;
+    try {
+      result = feature.render(el, id, sub, rest);
+    } catch (err) {
+      // One broken feature must not leave an empty page; the error still shows up in the console.
+      console.error(err);
+      clear(el);
+      el.appendChild(callout('bad', L('Diese Seite konnte nicht aufgebaut werden. ', 'This page could not be built. ') + '<a href="#/">' + L('Zur Startseite', 'To the home page') + '</a>'));
+      return true;
+    }
+    if (result === false) return false;
+    if (typeof result === 'function') leavePage = result;
+    return true;
+  }
+
   function route() {
-    const [kind, id, sub] = parseHash();
+    const parts = parseHash();
+    const [kind, id, sub] = parts;
     SL.player.detachKeys();
+    if (leavePage) {
+      const leave = leavePage;
+      leavePage = null;
+      try { leave(); } catch (err) { console.error(err); }
+    }
     const el = clear(view());
     // After clearing, so a tutor request about the previous page counts as gone and is cancelled.
     SL.tutor.setFocus(null);
     let title = 'Stochastic Learning';
     let navArea = null;
+    let navKey = null;
     let focused = false;
     const level = (kind === 'uebung' || kind === 'test' || kind === 'wiederholen') ? SL.levelById(id) : null;
-    document.body.classList.toggle('is-player', (kind === 'l' && !!SL.cardLessons[id]) || (kind === 'wiederholen' && !!level));
+    const feature = SL.routeFor(kind);
+    document.body.classList.toggle('is-player', (kind === 'l' && !!SL.cardLessons[id]) || (kind === 'wiederholen' && !!level) ||
+      (!!feature && !!resolve(feature.player, id, sub)));
 
     if (kind === 'bereich' && SL.areaById(id)) {
       SL.levels.renderArea(el, SL.areaById(id), sub ? parseInt(sub, 10) : 0);
@@ -640,14 +709,36 @@
       // Addresses of the first app version.
       location.replace('#/bereich/prozesse');
       return;
+    } else if (kind === 'training') {
+      renderTraining(el);
+      title = 'Training · ' + title;
+      navKey = 'training';
+    } else if (feature && renderFeature(el, feature, id, sub, parts.slice(1))) {
+      const own = resolve(feature.title, id, sub);
+      if (own) title = own + ' · ' + title;
+      const nav = resolve(feature.nav, id, sub) || 'training';
+      navKey = SL.areaById(nav) ? 'bereich/' + nav : nav;
     } else {
+      if (feature) {
+        // The feature does not know this address; whatever it has drawn or set so far is undone.
+        document.body.classList.remove('is-player');
+        clear(el);
+        SL.tutor.setFocus(null);
+      }
       renderHome(el);
     }
     document.title = title;
-    const navKey = navArea ? 'bereich/' + navArea : 'home';
+    if (!navKey) navKey = navArea ? 'bereich/' + navArea : 'home';
+    let active = null;
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('is-active', a.dataset.nav === navKey);
+      if (a.dataset.nav === navKey) active = a;
     });
+    // On a phone the navigation scrolls sideways; the marked link is brought into view.
+    const nav = active && active.parentNode;
+    if (nav && (active.offsetLeft < nav.scrollLeft || active.offsetLeft + active.offsetWidth > nav.scrollLeft + nav.clientWidth)) {
+      nav.scrollLeft = Math.max(0, active.offsetLeft - 12);
+    }
     typeset(el);
     if (!focused) window.scrollTo(0, 0);
   }
@@ -706,6 +797,8 @@
     langBtn.title = L('Switch to English', 'Auf Deutsch umschalten');
     langBtn.setAttribute('aria-label', langBtn.title);
     langBtn.addEventListener('click', () => SL.setLang(SL.lang === 'en' ? 'de' : 'en'));
+    // The "Training" link appears with the first registered tool.
+    document.querySelectorAll('[data-nav="training"]').forEach((a) => { a.hidden = !SL.tools().length; });
   }
 
   function init() {

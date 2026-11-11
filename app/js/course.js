@@ -1,4 +1,4 @@
-/* Course structure: three areas with eight levels each, card lessons, and unlock rules. */
+/* Course structure: four areas with eight levels each, card lessons, interview problems, and unlock rules. */
 (function (SL) {
   'use strict';
 
@@ -6,10 +6,12 @@
   const L = SL.L;
 
   // Each level: title, curriculum week, planned lesson titles. `legacy` lists lessons in the original
-  // five-phase format; card lessons register themselves via SL.registerCardLesson.
+  // five-phase format; card lessons register themselves via SL.registerCardLesson. `prefix` starts the
+  // ids of an area's lessons and interview problems (wz1-funktionen, m3-i2).
   SL.areas = [
     {
       id: 'werkzeuge',
+      prefix: 'wz',
       title: L('Mathematische Werkzeuge', 'Mathematical Toolkit'),
       short: L('Werkzeuge', 'Toolkit'),
       mark: 'ƒ',
@@ -28,6 +30,7 @@
     },
     {
       id: 'wahrscheinlichkeit',
+      prefix: 'w',
       title: L('Wahrscheinlichkeit', 'Probability'),
       short: L('Wahrscheinlichkeit', 'Probability'),
       mark: 'P',
@@ -46,6 +49,7 @@
     },
     {
       id: 'prozesse',
+      prefix: 'sp',
       title: L('Stochastische Prozesse', 'Stochastic Processes'),
       short: L('Prozesse', 'Processes'),
       mark: 'N(t)',
@@ -60,6 +64,26 @@
         { title: L('Irrfahrten und Martingale', 'Random walks and martingales'), week: 7, planned: [L('Die einfache Irrfahrt', 'The simple random walk'), L('Information über die Zeit', 'Information over time'), L('Faire Spiele: Martingale', 'Fair games: martingales'), L('Stoppzeiten', 'Stopping times'), L('Der Ruin des Spielers', "Gambler's ruin")] },
         { title: L('Brownsche Bewegung', 'Brownian motion'), week: 8, planned: [L('Von der Irrfahrt zur Brownschen Bewegung', 'From random walk to Brownian motion'), L('Zuwächse und Skalierung', 'Increments and scaling'), L('Quadratische Variation', 'Quadratic variation'), L('Das Spiegelungsprinzip', 'The reflection principle'), L('Treffzeiten', 'Hitting times')] },
         { title: L('SDEs und Simulation', 'SDEs and simulation'), week: 8, planned: [L('Drift und Diffusion', 'Drift and diffusion'), 'Euler–Maruyama', L('Feinere Gitter, gleiches Modell', 'Finer grid, same model'), 'Ornstein–Uhlenbeck', L('Ausblick: Avellaneda–Stoikov', 'Outlook: Avellaneda–Stoikov')] }
+      ]
+    },
+    {
+      // Weeks 9–12, an extension of the eight-week plan.
+      id: 'maerkte',
+      prefix: 'm',
+      title: L('Statistik und Märkte', 'Statistics and Markets'),
+      short: L('Märkte', 'Markets'),
+      mark: 'σ',
+      blurb: L('Schätzen, Testen und Regression, Zeitreihen und Backtests, Itô-Kalkül, Optionen und optimales Market Making – von den Daten bis zum hergeleiteten Modell von Avellaneda und Stoikov.',
+        'Estimation, testing and regression, time series and backtests, Itô calculus, options and optimal market making – from data to the derived model of Avellaneda and Stoikov.'),
+      levels: [
+        { title: L('Schätzen', 'Estimation'), week: 9, planned: [L('Schätzer und ihre Streuung', 'Estimators and their spread'), L('Verzerrung und Varianz', 'Bias and variance'), L('Die Momentenmethode', 'The method of moments'), L('Die Likelihood', 'The likelihood'), L('Maximum-Likelihood', 'Maximum likelihood')] },
+        { title: L('Hypothesentests', 'Hypothesis tests'), week: 9, planned: [L('Zufall oder Effekt?', 'Chance or effect?'), L('Der p-Wert', 'The p-value'), L('Zwei Arten von Fehlern', 'Two kinds of error'), L('Ist der Mittelwert wirklich positiv?', 'Is the mean really positive?'), L('Viele Tests, viele Zufallstreffer', 'Many tests, many lucky hits')] },
+        { title: L('Regression', 'Regression'), week: 10, planned: [L('Eine Gerade durch Punkte', 'A line through points'), L('Die Steigung berechnen', 'Computing the slope'), L('Wie gut passt die Gerade?', 'How good is the fit?'), L('Wie sicher ist die Steigung?', 'How certain is the slope?'), L('Fallen der Regression', 'Pitfalls of regression')] },
+        { title: L('Zeitreihen und Backtests', 'Time series and backtests'), week: 10, planned: [L('Renditen und Log-Renditen', 'Returns and log returns'), L('Autokorrelation', 'Autocorrelation'), L('Realisierte Volatilität', 'Realised volatility'), L('Sharpe-Ratio und Drawdown', 'Sharpe ratio and drawdown'), L('Ehrliche Backtests', 'Honest backtests')] },
+        { title: L('Itô-Kalkül', 'Itô calculus'), week: 11, planned: [L(T`Die Regel \((dW)^2 = dt\)`, T`The rule \((dW)^2 = dt\)`), L('Das Itô-Integral', 'The Itô integral'), L('Die Itô-Formel', "Itô's formula"), L('Itô für Prozesse', 'Itô for processes'), L('Itô anwenden', 'Applying Itô')] },
+        { title: L('Geometrische Brownsche Bewegung', 'Geometric Brownian motion'), week: 11, planned: [L('Prozentuale Schwankungen', 'Percentage moves'), L('Die Lösung', 'The solution'), L('Mittelwert und Median', 'Mean and median'), L('GBM simulieren', 'Simulating GBM'), L(T`\(\sigma\) ist leicht, \(\mu\) ist schwer`, T`\(\sigma\) is easy, \(\mu\) is hard`)] },
+        { title: L('Optionen und Black–Scholes', 'Options and Black–Scholes'), week: 12, planned: [L('Calls, Puts und Auszahlungen', 'Calls, puts and payoffs'), L('Kein Arbitrage und Put-Call-Parität', 'No arbitrage and put–call parity'), L('Nachbauen statt Raten', 'Replicating instead of guessing'), L('Die Black–Scholes-Formel lesen', 'Reading the Black–Scholes formula'), L('Delta, Gamma, Vega, Theta', 'Delta, gamma, vega, theta')] },
+        { title: L('Optimales Market Making', 'Optimal market making'), week: 12, planned: [L('Risikoaversion', 'Risk aversion'), L('Der Reservationspreis, hergeleitet', 'The reservation price, derived'), L('Der optimale Spread', 'The optimal spread'), L('Strategie gegen Strategie', 'Strategy against strategy'), L('Vom Modell zur Praxis', 'From model to practice')] }
       ]
     }
   ];
@@ -77,7 +101,15 @@
     'prozesse-5': ['werkzeuge-8'],
     'prozesse-6': ['wahrscheinlichkeit-4', 'wahrscheinlichkeit-7'],
     'prozesse-7': ['wahrscheinlichkeit-6'],
-    'prozesse-8': ['werkzeuge-4']
+    'prozesse-8': ['werkzeuge-4'],
+    'maerkte-1': ['werkzeuge-4', 'wahrscheinlichkeit-8', 'prozesse-3'],
+    'maerkte-2': ['wahrscheinlichkeit-8'],
+    'maerkte-3': ['werkzeuge-4', 'wahrscheinlichkeit-7'],
+    'maerkte-4': ['prozesse-7'],
+    'maerkte-5': ['werkzeuge-5', 'prozesse-8'],
+    'maerkte-6': ['wahrscheinlichkeit-6'],
+    'maerkte-7': ['wahrscheinlichkeit-6'],
+    'maerkte-8': ['werkzeuge-4', 'prozesse-8']
   };
 
   SL.areas.forEach((area) => {
@@ -88,6 +120,7 @@
       level.lessons = [];
       level.legacy = level.legacy || [];
       level.practice = [];
+      level.interview = [];
       level.requires = REQUIRES[level.id] || [];
     });
   });
@@ -102,7 +135,7 @@
   };
   SL.levelOf = (areaId, n) => SL.areaById(areaId).levels[n - 1];
 
-  // All levels in the order of the eight-week plan: by week, then area, then level number.
+  // All levels in the order of the weekly plan (weeks 1–8 and the extension 9–12): by week, then area, then level number.
   SL.studyOrder = function () {
     const areaIndex = (level) => SL.areas.findIndex((a) => a.id === level.area);
     return SL.areas.reduce((all, a) => all.concat(a.levels), [])
@@ -129,6 +162,32 @@
   // def: { title (plain text), summary (one sentence), situation, contributes, later } – HTML, TeX allowed except in the title.
   SL.registerBridge = function (areaId, n, def) {
     SL.levelOf(areaId, n).bridge = def;
+  };
+
+  // Open multi-step problems in the style of a trading interview; the schema is in docs/AUTHORING.md.
+  // Level files register them at their end, the files in js/interview/ after all levels are loaded.
+  SL.registerInterview = function (areaId, n, problems) {
+    const area = SL.areaById(areaId);
+    const level = area && area.levels[n - 1];
+    if (!level) throw new Error('registerInterview: there is no level ' + areaId + ' ' + n);
+    level.interview.push(...problems);
+  };
+
+  // The interview problems of a level (the level or its id), in the order they were registered.
+  SL.interviewProblems = function (level) {
+    const found = typeof level === 'string' ? SL.levelById(level) : level;
+    return found && found.interview ? found.interview.slice() : [];
+  };
+
+  // Where an interview problem sits: its level and its index in the level; null for an unknown id.
+  SL.locateInterview = function (id) {
+    for (const area of SL.areas) {
+      for (const level of area.levels) {
+        const index = level.interview.findIndex((p) => p.id === id);
+        if (index >= 0) return { problem: level.interview[index], level, index };
+      }
+    }
+    return null;
   };
 
   // Practice tasks of a level; levels with only five-phase lessons reuse their calculation tasks.
@@ -231,7 +290,8 @@
   }
 
   // The next thing to do: the last lesson worked on if unfinished, else the first open lesson
-  // in the order of the eight-week plan. A lesson that was only opened does not count as "worked on".
+  // in the order of the weekly plan. A lesson that was only opened does not count as "worked on".
+  // Planned levels without content are passed over, so the new area never blocks the path.
   SL.nextUp = function () {
     const last = SL.store.state.last;
     if (last) {

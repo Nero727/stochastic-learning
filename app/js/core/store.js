@@ -5,7 +5,16 @@
   const KEY = 'stochastic-learning.v1';
 
   function fresh() {
-    return { version: 1, lessons: {}, cards: {}, levels: {}, activity: {}, last: null, checklist: {}, checks: {}, theme: null, lang: null };
+    return { version: 1, lessons: {}, cards: {}, levels: {}, activity: {}, last: null, checklist: {}, checks: {}, theme: null, lang: null, extras: {} };
+  }
+
+  const isRecord = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+  // Stored progress from an earlier version of the app lacks newer parts; they start empty.
+  function adopt(parsed) {
+    const s = Object.assign(fresh(), parsed);
+    if (!isRecord(s.extras)) s.extras = {};
+    return s;
   }
 
   function freshCardLesson() {
@@ -41,7 +50,7 @@
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.version === 1) return Object.assign(fresh(), parsed);
+        if (parsed && parsed.version === 1) return adopt(parsed);
       }
     } catch (e) {
       // Storage can be unavailable (private mode, blocked site data); progress then lasts for this visit.
@@ -88,6 +97,20 @@
     return record(state.levels, id, freshLevel);
   }
 
+  /*
+   * A feature's own persistent object (review schedule, game results, …), stored with the progress under
+   * its key and so part of export, import and reset. Fields missing from a stored object are filled in
+   * from makeDefault(). Without makeDefault it only looks: the stored object, or null if there is none.
+   * Reset and import replace the whole state, so fetch the object again whenever a page is drawn.
+   */
+  function extra(key, makeDefault) {
+    if (typeof key !== 'string' || !/^[a-z][a-z0-9-]*$/.test(key)) throw new Error('store.extra: "' + key + '" is not a valid key');
+    const has = Object.prototype.hasOwnProperty.call(state.extras, key) && isRecord(state.extras[key]);
+    if (typeof makeDefault !== 'function') return has ? state.extras[key] : null;
+    if (!has) state.extras[key] = makeDefault();
+    return record(state.extras, key, makeDefault);
+  }
+
   // One entry per day with learning activity; drives the streak.
   function logActivity() {
     const key = dayKey();
@@ -116,7 +139,7 @@
     if (!parsed || parsed.version !== 1 || typeof parsed.lessons !== 'object') {
       throw new Error(SL.L('Keine gültige Fortschrittsdatei.', 'Not a valid progress file.'));
     }
-    state = Object.assign(fresh(), parsed);
+    state = adopt(parsed);
     save();
   }
 
@@ -134,6 +157,8 @@
     resetLesson,
     cardLesson,
     level,
+    extra,
+    dayKey,
     logActivity,
     streak,
     exportText,

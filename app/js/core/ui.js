@@ -160,6 +160,20 @@
     return h('div', { class: 'callout callout-' + kind, html });
   }
 
+  // items: [{ label, href? }, …]; the last one is the current page and gets no link.
+  function breadcrumb(items) {
+    return h('nav', { class: 'breadcrumb', 'aria-label': SL.L('Brotkrumen', 'Breadcrumb') },
+      items.map((it, i) => [
+        i ? h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›') : null,
+        it.href ? h('a', { href: it.href }, it.label) : h('span', { 'aria-current': 'page' }, it.label)
+      ]));
+  }
+
+  function progressBar(done, total) {
+    return h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done) },
+      h('div', { class: 'progress-fill', style: 'width:' + (total ? 100 * done / total : 0) + '%' }));
+  }
+
   function legend(items) {
     return h('div', { class: 'legend' }, items.map((it) =>
       h('span', { class: 'legend-item' }, h('span', { class: 'swatch ' + it.cls }), it.label)));
@@ -321,7 +335,7 @@
    * task: { prompt, type: 'number' | 'choice', answer, tol, unit, options, hints, solution,
    *         mistakes: [{ value, message }], percentHint }
    * opts: { onCheck(correct, firstTry), onReveal(), onHelp(), state: { input, solved },
-   *         tutor: { label, meta() → { mode, where, scenario, testFinished } } }
+   *         tutor: { label, meta() → { mode, where, scenario, testFinished, assessment, assessed } } }
    */
   function taskCard(task, opts) {
     const o = opts || {};
@@ -524,6 +538,8 @@
     segmented,
     button,
     callout,
+    breadcrumb,
+    progressBar,
     legend,
     statTable,
     copyButton,

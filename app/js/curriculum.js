@@ -1,4 +1,4 @@
-/* Curriculum from 00_Math_Fundamentals/README.md and the registry of the original five-phase lessons. */
+/* Curriculum from 00_Math_Fundamentals/README.md (weeks 1–8), its extension (weeks 9–12) and the registry of the original five-phase lessons. */
 (function (SL) {
   'use strict';
 
@@ -153,6 +153,51 @@
       ready: L('Du kannst Drift von Diffusion unterscheiden und erklären, warum ein feineres Simulationsgitter ein unpassendes Modell nicht korrekt macht.',
         'You can distinguish drift from diffusion and explain why a finer simulation grid does not make an inappropriate model correct.'),
       sources: ['brownian', 'ito', 'sheets'],
+      links: []
+    },
+    // Weeks 9–12 extend the eight-week plan with the area "Statistik und Märkte" (docs/SYLLABUS.md, Area 4).
+    {
+      week: 9,
+      extension: true,
+      title: L('Schätzen und Testen', 'Estimation and hypothesis tests'),
+      topics: L('Schätzer, Standardfehler, Verzerrung und mittlerer quadratischer Fehler, Momentenmethode, Likelihood und Maximum-Likelihood; Nullhypothese, p-Wert, Fehler 1. und 2. Art, Teststärke, z-Test, viele Tests zugleich.',
+        'Estimators, standard errors, bias and mean squared error, the method of moments, likelihood and maximum likelihood; null hypothesis, p-value, type I and type II errors, power, the z-test, multiple testing.'),
+      ready: L('Du kannst zu einer geschätzten Fill-Rate einen Standardfehler angeben und erklären, warum ein p-Wert nicht die Wahrscheinlichkeit ist, dass die Nullhypothese stimmt.',
+        'You can attach a standard error to an estimated fill rate and explain why a p-value is not the probability that the null hypothesis is true.'),
+      sources: [],
+      links: []
+    },
+    {
+      week: 10,
+      extension: true,
+      title: L('Regression, Zeitreihen und Backtests', 'Regression, time series and backtests'),
+      topics: L(String.raw`Kleinste Quadrate, Steigung und Achsenabschnitt, Residuen, \(R^2\), Standardfehler der Steigung; Renditen und Log-Renditen, Autokorrelation, realisierte Volatilität, Sharpe-Ratio, Drawdown, In-Sample und Out-of-Sample.`,
+        String.raw`Least squares, slope and intercept, residuals, \(R^2\), the standard error of the slope; returns and log returns, autocorrelation, realised volatility, the Sharpe ratio, drawdown, in-sample and out-of-sample.`),
+      ready: L('Du kannst eine Regressionssteigung samt ihrer Unsicherheit deuten und drei Gründe nennen, warum ein Backtest besser aussehen kann, als die Strategie ist.',
+        'You can interpret a regression slope together with its uncertainty and name three reasons why a backtest can look better than the strategy is.'),
+      sources: [],
+      links: []
+    },
+    {
+      week: 11,
+      extension: true,
+      title: L('Itô-Kalkül und geometrische Brownsche Bewegung', 'Itô calculus and geometric Brownian motion'),
+      topics: L(String.raw`Die Regel \((dW)^2 = dt\), das Itô-Integral, die Itô-Formel; \(dS = \mu S\,dt + \sigma S\,dW\), Lognormalverteilung, Mittelwert und Median, exakte Simulation, Schätzen von \(\sigma\) und \(\mu\).`,
+        String.raw`The rule \((dW)^2 = dt\), the Itô integral, Itô's formula; \(dS = \mu S\,dt + \sigma S\,dW\), the lognormal distribution, mean and median, exact simulation, estimating \(\sigma\) and \(\mu\).`),
+      ready: L(String.raw`Du kannst \(d(W_t^2)\) mit der Itô-Formel ausrechnen und erklären, warum der Median einer geometrischen Brownschen Bewegung unter ihrem Erwartungswert liegt.`,
+        String.raw`You can work out \(d(W_t^2)\) with Itô's formula and explain why the median of a geometric Brownian motion lies below its mean.`),
+      sources: ['ito', 'sheets'],
+      links: []
+    },
+    {
+      week: 12,
+      extension: true,
+      title: L('Optionen und optimales Market Making', 'Options and optimal market making'),
+      topics: L('Calls und Puts, Put-Call-Parität, Replikation und risikoneutrale Wahrscheinlichkeit, Black–Scholes-Formel, Greeks; Risikoaversion, Reservationspreis und optimaler Spread nach Avellaneda und Stoikov, Simulation von Quotierungsstrategien.',
+        'Calls and puts, put–call parity, replication and risk-neutral probability, the Black–Scholes formula, the Greeks; risk aversion, the reservation price and the optimal spread after Avellaneda and Stoikov, simulating quoting strategies.'),
+      ready: L('Du kannst erklären, warum die reale Wahrscheinlichkeit nicht in den Optionspreis eingeht, und begründen, in welche Richtung ein Market Maker mit Inventar seine Quotes verschiebt.',
+        'You can explain why the real-world probability does not enter the option price and justify in which direction a market maker with inventory shifts the quotes.'),
+      sources: [],
       links: []
     }
   ];

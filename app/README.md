@@ -7,18 +7,21 @@ intuition before formulas.
 
 ## Structure of the course
 
-Three areas with eight levels each, all complete: 123 lessons with 1,446
-cards (1,198 of them graded) and 310 generators for practice and test tasks.
-A level has five or six lessons; a lesson is a sequence of about a dozen
-short **cards**.
+Four areas with eight levels each. The first three are complete: 123 lessons
+with 1,446 cards (1,198 of them graded) and 310 generators for practice and
+test tasks. The fourth, Statistik und Märkte, extends the plan by weeks 9–12;
+each of its levels is shown as planned until its file exists. A level has
+five or six lessons; a lesson is a sequence of about a dozen short **cards**.
 
 | Area | Levels | Lessons · cards |
 |---|---|---|
 | Mathematische Werkzeuge | Functions and the exponential → logarithms → sums and series → derivatives → integrals → combinatorics → vectors and matrices → matrices in action | 40 · 476 |
 | Wahrscheinlichkeit | Chance and events → conditioning → Bayes → random variables → variance and discrete distributions → continuous distributions → several random variables → limit theorems and the bootstrap | 43 · 500 |
 | Stochastische Prozesse | Poisson: counting → waiting times → merging, estimating, testing → Markov chains: transitions → long-run behaviour → random walks and martingales → Brownian motion → SDEs and simulation | 40 · 470 |
+| Statistik und Märkte | Estimation → hypothesis tests → regression → time series and backtests → Itô calculus → geometric Brownian motion → options and Black–Scholes → optimal market making | planned |
 
-Every level maps to a week of the eight-week plan, and the home page suggests
+Every level maps to a week of the eight-week plan or of its extension (weeks
+9–12), and the home page suggests
 the next lesson in that order: the toolkit of week 1 comes first. Levels that
 build on another area show *Empfohlen vorher* (*Recommended first*) with
 links. The five original Poisson lessons (five-phase format) remain in
@@ -135,6 +138,7 @@ app/
   js/core/charts.js              small SVG chart helper and arrival timelines
   js/core/store.js               progress in localStorage, streak, JSON export and import
   js/core/i18n.js                language choice (German/English) and the L('…', '…') helper
+  js/core/registry.js            extension points for features: pages (routes), training tools, extra nodes on the level path
   js/tutor.js                    tutor logic: question focus, what the tutor may see, policy, prompt, reply formatting
   js/tutor-panel.js              tutor chat panel; talks to the local helper
   js/curriculum.js               weeks, PDFs, working standard, the five-phase lesson registry
@@ -142,14 +146,29 @@ app/
   js/widgets.js                  coin flipper, dice grid, Venn diagram, tables, repeated trials
   js/player.js                   card player, lesson end screen, review of missed cards
   js/levels.js                   area page with level path, level practice, level test, market-making links
-  js/app.js                      router, home page, views of the five-phase lessons
-  js/content/<area>-<n>.js       one file per level (werkzeuge-, wahrscheinlichkeit-, prozesse-1…8):
+  js/app.js                      router, home page, training hub, views of the five-phase lessons
+  js/content/<area>-<n>.js       one file per level (werkzeuge-, wahrscheinlichkeit-, prozesse-, maerkte-1…8):
                                  card lessons, their widgets, the practice tasks and the market-making link
+  js/interview/<area>.js         interview problems for the levels of an area
+  js/features/*.js               pages and tools beside the levels; each registers itself (see below)
+  css/*.css                      styles of the features
   js/lessons/poisson-*.js        the five original Poisson lessons (five-phase format, optional deep dives)
-  tests/core.test.js             Node tests for maths, content, course logic and the tutor
+  tests/helpers.js               loads the app for tests without a browser; shared checks
+  tests/core.test.js             Node tests for maths, content, course logic, the extension points and the tutor
+  tests/interview.test.js        structural checks for every interview problem
+../scripts/sync_content_scripts.js   writes the tags for content, interview, feature and style files into index.html
+../scripts/browser.js            drives headless Microsoft Edge for checks of a page in a real browser
 ../helper/tutor-helper.js        local tutor helper: serves the project, forwards questions to Claude Code or Codex
 ../start-tutor.cmd               starts the helper and opens the app
 ```
+
+Pages and tools beside the levels are **features**. A feature adds files to
+`js/features/` (and `css/`) and hooks into the app through a few extension
+points: `SL.registerRoute` for a page, `SL.registerTool` for a card in the
+*Training* section of the home page and on `#/training`,
+`SL.registerLevelExtra` for a node on the level path, `SL.store.extra` for
+its stored data and `SL.tutor.activityContext` for what the tutor sees of its
+page. [docs/AUTHORING.md](../docs/AUTHORING.md#features) describes them.
 
 The scripts are plain browser scripts sharing one `window.SL` namespace, so
 the app also runs from `file://`, where ES modules would be blocked.
@@ -196,8 +215,8 @@ may use thousands separators (`13 983 816`, `3.628.800`, `1.234,5`).
 To add a level: write `js/content/<area>-<n>.js` following
 [docs/AUTHORING.md](../docs/AUTHORING.md) and [docs/SYLLABUS.md](../docs/SYLLABUS.md),
 then run `node scripts/sync_content_scripts.js` from the project root to add
-its `<script>` tag to `index.html`. The tests pick up new content files
-automatically.
+its `<script>` tag to `index.html` (the same script lists the interview,
+feature and style files). The tests pick up new files automatically.
 
 ## Tests
 
@@ -210,7 +229,9 @@ answer parser, distributions, confidence intervals and simulators. It also check
 hundreds of seeds, every card of every card lesson (answers among the
 options, select events non-empty, rounded answers accepted, typical mistakes
 not accepted), the three-stage practice pool, the unlock rules, the review
-queue, the streak, and that stored progress records keep their identity. The
+queue, the streak, and that stored progress records keep their identity. It
+checks the extension points for features, every registered interview problem,
+and that `index.html` lists every file of the discovered folders. The
 tutor tests check that no card or generated task shows its answer, unshown
 feedback, hints or solution to the tutor before it is solved, the policy,
 the request text, reply escaping, and the helper's request and path checks. For
