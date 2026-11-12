@@ -18,10 +18,12 @@ levels, their lessons, tests and the lesson tutor stay as they are.
 
 ## Ground rules (every agent)
 
-1. Work in the checkout `C:\Stochastic_Learning` on the branch that is checked
-   out. Other agents work in the same checkout at the same time. Do **not**
-   commit, push, stash, reset, switch branches, or revert or delete files you
-   do not own.
+1. Work only in the upgrade checkout `C:\Stochastic_Learning_work` (branch
+   `study-upgrade`). The owner studies with the copy in `C:\Stochastic_Learning`
+   (branch `main`): never read test results from it, run servers in it or edit
+   anything there. Other agents work in the upgrade checkout at the same time.
+   Do **not** commit, push, stash, reset, switch branches, or revert or delete
+   files you do not own.
 2. Edit only the files your package owns (see "File ownership"). If you need a
    change in any other file, do not make it: describe it under "Requests" in
    your final report.
@@ -374,7 +376,7 @@ with `&`):
 ### 8. Browser checks – `scripts/browser.js`
 
 ```js
-const { openBrowser } = require('C:/Stochastic_Learning/scripts/browser.js');
+const { openBrowser } = require('C:/Stochastic_Learning_work/scripts/browser.js');   // the checkout you work in
 const b = await openBrowser({ lang?, theme?, progress?, width?, height?, baseUrl?, timeout? });
 await b.goto(route, { reload?, math? })     await b.reload()
 await b.wait(ms)                            await b.waitFor(selector | fn, { timeout?, args? })
