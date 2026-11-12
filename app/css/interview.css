@@ -1,0 +1,102 @@
+/* Interview problems (js/features/interview.js): overview, level list, problem page, and the start of an
+   interview in the tutor panel. Colours only from the tokens in styles.css, so both themes work. */
+
+/* ---------- Overview and the problems of a level ---------- */
+.interview-progress { max-width: 420px; }
+.interview-next { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; max-width: 860px; margin: 0 0 22px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.interview-next-text { flex: 1 1 260px; min-width: 0; }
+.interview-next-text p { margin: 0; }
+.interview-next-title { font-weight: 700; font-size: 1.08rem; }
+.interview-next .btn { white-space: normal; text-align: center; }
+
+.interview-habits { max-width: 860px; margin: 0 0 26px; padding: 14px 18px; background: var(--surface-2); border-radius: var(--radius); font-size: 0.95rem; }
+.interview-habits ul { margin: 0 0 8px; padding-left: 1.2em; display: grid; gap: 4px; }
+.interview-habits > p:last-child { margin-bottom: 0; }
+
+.interview-label { display: block; margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+.interview-filter { margin: 0 0 16px; }
+.interview-areas { display: grid; gap: 22px; max-width: 860px; }
+.interview-area > h2 { margin-bottom: 10px; }
+.interview-level { margin: 0 0 12px; padding: 14px 16px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.interview-level:last-child { margin-bottom: 0; }
+.interview-level-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.interview-level-head h3 { margin: 0; min-width: 0; }
+.interview-level-note { margin: 4px 0 0; }
+
+.interview-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.interview-link { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px; margin: 0 -8px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.interview-link:hover { background: var(--surface-2); color: var(--text); }
+.interview-dot { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 800; font-size: 0.88rem; }
+.interview-item.is-tried .interview-dot { border-color: var(--accent); color: var(--accent); }
+.interview-item.is-viewed .interview-dot { border-style: dashed; border-color: var(--warn); color: var(--warn); }
+.interview-item.is-helped .interview-dot { border-color: var(--ok); color: var(--ok); }
+.interview-item.is-clean .interview-dot { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.interview-text { min-width: 0; display: flex; flex-direction: column; }
+.interview-name { font-weight: 600; overflow-wrap: anywhere; }
+.interview-meta { font-size: 0.82rem; color: var(--muted); }
+.interview-chip { flex: none; }
+.interview-chip.is-helped { background: transparent; color: var(--ok); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 55%, transparent); }
+.interview-chip.is-viewed { background: var(--warn-soft); color: var(--warn); }
+
+/* ---------- One problem ---------- */
+.interview-page { max-width: 780px; }
+.interview-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.interview-difficulty.is-1 { background: var(--ok-soft); color: var(--ok); }
+.interview-difficulty.is-2 { background: var(--accent-soft); color: var(--accent); }
+.interview-difficulty.is-3 { background: var(--warn-soft); color: var(--warn); }
+.interview-status:empty { display: none; }
+
+.interview-card { padding: 18px 20px; }
+.interview-card .task-prompt { font-size: 1.04rem; margin-bottom: 0; }
+.interview-card .task-prompt .katex-display { margin: 0.6em 0; }
+
+.interview-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 16px 0 18px; padding: 12px 14px; background: var(--accent-soft); border-radius: var(--radius-small); }
+.interview-invite-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.92rem; }
+.interview-invite .btn { white-space: normal; text-align: center; }
+
+.interview-note-help { margin: 0 0 8px; }
+.interview-notes { display: block; min-height: 104px; margin-bottom: 18px; }
+.interview-card .task-actions { align-items: center; }
+.interview-help-note { flex: 1 1 180px; }
+
+/* After solving or opening the solution: solution, self-check, follow-ups. */
+.interview-debrief { display: grid; gap: 14px; margin-top: 18px; }
+.interview-part { min-width: 0; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.interview-part > h2 { margin: 0 0 8px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+.interview-part > .muted { margin-bottom: 10px; }
+.interview-solution { margin-top: 0; }
+.interview-solution p:last-child { margin-bottom: 0; }
+.interview-answer { margin-bottom: 8px; }
+
+.interview-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.interview-step { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); }
+.interview-step.is-on { border-color: color-mix(in srgb, var(--ok) 50%, var(--border)); background: var(--ok-soft); }
+.interview-step-text { flex: 1 1 220px; min-width: 0; }
+.interview-had { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 0.88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.interview-had input { width: 18px; height: 18px; margin: 0; accent-color: var(--ok); }
+.interview-part > p.muted:last-child { margin-bottom: 0; }
+
+.interview-followups { margin: 0; padding-left: 1.3em; display: grid; gap: 14px; }
+.interview-question { margin-bottom: 8px; }
+.interview-question p:last-child, .interview-model p:last-child { margin-bottom: 0; }
+.interview-model { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--ok); border-radius: 0 var(--radius-small) var(--radius-small) 0; background: var(--surface-2); font-size: 0.95rem; overflow-x: auto; }
+
+.interview-nav { margin-top: 22px; }
+.interview-nav .interview-reset { margin-left: auto; }
+
+/* ---------- The tutor panel before an interview has begun ---------- */
+.interview-start { display: grid; gap: 12px; justify-items: start; color: var(--text); }
+.interview-start p { margin: 0; color: var(--muted); }
+.interview-start .btn { white-space: normal; }
+
+@media (max-width: 600px) {
+  .interview-card, .interview-part { padding: 14px 14px; }
+  .interview-next { padding: 14px 16px; }
+  .interview-next .btn, .interview-invite .btn { flex: 1 1 100%; }
+  .interview-link { grid-template-columns: 32px minmax(0, 1fr); }
+  .interview-link .interview-chip { grid-column: 2; justify-self: start; }
+  .interview-nav .interview-reset { margin-left: 0; }
+  /* A finger-sized target for the self-check. */
+  .interview-had { padding: 7px 10px 7px 0; }
+}
