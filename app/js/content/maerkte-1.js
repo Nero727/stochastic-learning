@@ -530,8 +530,8 @@
           { value: 'coin', label: L('Die Münze ist nicht fair', 'The coin is not fair'), why: L('Die Rechnung setzt eine faire Münze voraus – und liefert trotzdem 0,125.', 'The calculation assumes a fair coin – and still gives 0.125.') }
         ],
         answer: 'fit',
-        explain: L(T`<p>Vom wahren Mittelwert 0,5 aus gemessen, wichen auch bei zweimal Kopf beide Werte um 0,5 ab. Der Datenmittelwert rückt aber zu den Daten hin. Allgemein gilt \(E\big[\sum (x_i - \bar x)^2\big] = (n-1)\,\sigma^2\). Darum teilt man durch \(n - 1\):</p>\[s^2 = \frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar x)^2\]<p>ist erwartungstreu und heißt <strong>Stichprobenvarianz</strong>.</p>`,
-          T`<p>Measured from the true mean 0.5, both values would deviate by 0.5 even with two heads. But the mean of the data moves towards the data. In general \(E\big[\sum (x_i - \bar x)^2\big] = (n-1)\,\sigma^2\). That is why one divides by \(n - 1\):</p>\[s^2 = \frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar x)^2\]<p>is unbiased and is called the <strong>sample variance</strong>.</p>`)
+        explain: L(T`<p>Vom wahren Mittelwert 0,5 aus gemessen, wichen auch bei zweimal Kopf beide Werte um 0,5 ab. Der Datenmittelwert rückt aber zu den Daten hin. Allgemein gilt für \(n\) unabhängige Werte mit Varianz \(\sigma^2\): \(E\big[\sum (x_i - \bar x)^2\big] = (n-1)\,\sigma^2\). Darum teilt man durch \(n - 1\):</p>\[s^2 = \frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar x)^2\]<p>ist erwartungstreu und heißt <strong>Stichprobenvarianz</strong>.</p>`,
+          T`<p>Measured from the true mean 0.5, both values would deviate by 0.5 even with two heads. But the mean of the data moves towards the data. In general, for \(n\) independent values with variance \(\sigma^2\), \(E\big[\sum (x_i - \bar x)^2\big] = (n-1)\,\sigma^2\). That is why one divides by \(n - 1\):</p>\[s^2 = \frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar x)^2\]<p>is unbiased and is called the <strong>sample variance</strong>.</p>`)
       },
       {
         type: 'sim',
@@ -593,7 +593,7 @@
         ],
         scaffold: {
           body: L('<p>Um wie viel liegt die Version „geteilt durch n“ daneben, wenn zweimal dieselbe Seite fällt?</p>', '<p>By how much is the version “divided by n” off when the same side comes up twice?</p>'),
-          options: [{ value: 'a', label: L('um 0,25', 'by 0.25') }, { value: 'b', label: L('gar nicht', 'not at all'), why: L('Sie liefert dann 0, der wahre Wert ist 0,25.', 'It then gives 0, while the true value is 0.25.') }, { value: 'c', label: L('um 0,125', 'by 0.125'), why: L('0,125 ist ihr Bias, also der Fehler im Mittel – nicht der Fehler in diesem Fall.', '0.125 is its bias, the error on average – not the error in this case.') }],
+          options: [{ value: 'a', label: L('um 0,25', 'by 0.25') }, { value: 'b', label: L('gar nicht', 'not at all'), why: L('Sie liefert dann 0, der wahre Wert ist 0,25.', 'It then gives 0, while the true value is 0.25.') }, { value: 'c', label: L('um 0,125', 'by 0.125'), why: L('Ihr Bias ist −0,125, also der Fehler im Mittel – nicht der Fehler in diesem Fall.', 'Its bias is −0.125, the error on average – not the error in this case.') }],
           answer: 'a',
           explain: L('Sie liefert 0 statt 0,25. Bei zwei verschiedenen Seiten trifft sie genau.', 'It gives 0 instead of 0.25. With two different sides it is exactly right.')
         },
@@ -699,7 +699,8 @@
       if (n >= 2) {
         const rmse = (vs) => Math.sqrt(S.mean(vs.map((v) => (v - U_B) * (v - U_B))));
         table.appendChild(SL.ui.statTable([L('Schätzer', 'Estimator'), L('Mittelwert', 'Mean'), L('Std.-abw.', 'SD'), '√MSE'],
-          est.map((e) => [e.label, num(S.mean(e.values), 2), num(S.sd(e.values), 2), num(rmse(e.values), 2)])));
+          // Short row names (the chart titles above carry the long ones), so the table fits at 320 px in German too.
+          est.map((e) => [e.label.split(' (')[0], num(S.mean(e.values), 2), num(S.sd(e.values), 2), num(rmse(e.values), 2)])));
       } else {
         table.appendChild(h('p', { class: 'sim-stats' }, L('Wahrer Wert b = 10 (senkrechte Linie). Die Tabelle erscheint ab 2 Stichproben.', 'True value b = 10 (vertical line). The table appears from 2 samples on.')));
       }
@@ -784,8 +785,8 @@
           { value: 0.1, message: L('Das ist 1 geteilt durch den Mittelwert von x̄. Gefragt ist der Mittelwert von 1/x̄: Bilde erst 1/5 und 1/15, dann das Mittel.', 'That is 1 divided by the mean of x̄. The question asks for the mean of 1/x̄: take 1/5 and 1/15 first, then average.') },
           { value: 2 * L3_JENSEN, message: L('Das ist die Summe 1/5 + 1/15. Jeder Fall hat Wahrscheinlichkeit ½.', 'That is the sum 1/5 + 1/15. Each case has probability ½.') }
         ],
-        explain: L(T`<p>\(\tfrac12\big(\tfrac15 + \tfrac1{15}\big) = \tfrac{2}{15} \approx ${tex(L3_JENSEN, 3)}\) – mehr als 0,1. Kleine \(\bar x\) erzeugen große Raten, die das Mittel nach oben ziehen. Obwohl \(\bar x\) erwartungstreu ist, ist \(1/\bar x\) es nicht. Für \(n\) exponentielle Abstände ist \(1/\bar x\) im Mittel \(\tfrac{n}{n-1}\)-mal zu groß – die Verzerrung verschwindet mit wachsendem \(n\).</p>`,
-          T`<p>\(\tfrac12\big(\tfrac15 + \tfrac1{15}\big) = \tfrac{2}{15} \approx ${tex(L3_JENSEN, 3)}\) – more than 0.1. Small values of \(\bar x\) produce large rates that pull the mean up. Although \(\bar x\) is unbiased, \(1/\bar x\) is not. For \(n\) exponential gaps, \(1/\bar x\) is \(\tfrac{n}{n-1}\) times too large on average – the bias vanishes as \(n\) grows.</p>`)
+        explain: L(T`<p>\(\tfrac12\big(\tfrac15 + \tfrac1{15}\big) = \tfrac{2}{15} \approx ${tex(L3_JENSEN, 3)}\) – mehr als 0,1. Kleine \(\bar x\) erzeugen große Raten, die das Mittel nach oben ziehen. Obwohl \(\bar x\) erwartungstreu ist, ist \(1/\bar x\) es nicht. Für \(n \ge 2\) unabhängige exponentielle Abstände ist \(1/\bar x\) im Mittel \(\tfrac{n}{n-1}\)-mal zu groß – die Verzerrung verschwindet mit wachsendem \(n\).</p>`,
+          T`<p>\(\tfrac12\big(\tfrac15 + \tfrac1{15}\big) = \tfrac{2}{15} \approx ${tex(L3_JENSEN, 3)}\) – more than 0.1. Small values of \(\bar x\) produce large rates that pull the mean up. Although \(\bar x\) is unbiased, \(1/\bar x\) is not. For \(n \ge 2\) independent exponential gaps, \(1/\bar x\) is \(\tfrac{n}{n-1}\) times too large on average – the bias vanishes as \(n\) grows.</p>`)
       },
       {
         type: 'number',
@@ -947,7 +948,7 @@
         .line(curve(d), { cls: 'c-emp' })
         .dots([[p, rel(d, p)]], { cls: 'c-theory', r: 5 });
       stats.textContent = L('p = ' + num(p, 2) + ': L(p) = ' + sci(binom(d.k, d.n, p)) + '; im Verhältnis zum Gipfel ' + num(rel(d, p), 3),
-        'p = ' + num(p, 2) + ': L(p) = ' + sci(binom(d.k, d.n, p)) + '; relative to the top ' + num(rel(d, p), 3));
+        'p = ' + num(p, 2) + ': L(p) = ' + sci(binom(d.k, d.n, p)) + '; relative to the peak ' + num(rel(d, p), 3));
     }
     draw();
   }
@@ -1016,7 +1017,7 @@
         body: L(T`<p>Die Wahrscheinlichkeit der beobachteten Daten, als Funktion des Parameters gelesen, heißt <strong>Likelihood</strong>: \(L(p) = P(\text{Daten} \mid p)\). Die Daten stehen fest, \(p\) wird variiert. Bei 7-mal Kopf in 10 Würfen ist \(L(0{,}7) \approx ${tex(L4_L07, 3)}\). Was bedeutet das?</p>`,
           T`<p>The probability of the observed data, read as a function of the parameter, is called the <strong>likelihood</strong>: \(L(p) = P(\text{data} \mid p)\). The data are fixed, \(p\) is varied. With 7 heads in 10 tosses, \(L(0.7) \approx ${tex(L4_L07, 3)}\). What does that mean?</p>`),
         options: [
-          { value: 'prob', label: L(T`Mit Wahrscheinlichkeit \(${tex(L4_L07, 3)}\) ist \(p = 0{,}7\)`, T`With probability \(${tex(L4_L07, 3)}\), \(p = 0.7\)`), why: L('Der häufigste Fehler: L ist keine Wahrscheinlichkeit für p. Die Werte L(p) über alle p ergeben zusammen nicht einmal 1.', 'The most common mistake: L is not a probability for p. The values L(p) over all p do not even add up to 1.') },
+          { value: 'prob', label: L(T`Mit Wahrscheinlichkeit \(${tex(L4_L07, 3)}\) ist \(p = 0{,}7\)`, T`With probability \(${tex(L4_L07, 3)}\), \(p = 0.7\)`), why: L('Der häufigste Fehler: L ist keine Wahrscheinlichkeit für p. Die Fläche unter der Kurve L(p) von p = 0 bis 1 ist hier nur 1/11, nicht 1 – L ist keine Verteilung für p.', 'The most common mistake: L is not a probability for p. The area under the curve L(p) from p = 0 to 1 is only 1/11 here, not 1 – L is not a distribution for p.') },
           { value: 'data', label: L(T`Wäre \(p = 0{,}7\), dann kämen 7 von 10 mit Wahrscheinlichkeit \(${tex(L4_L07, 3)}\)`, T`If \(p\) were 0.7, 7 out of 10 would come up with probability \(${tex(L4_L07, 3)}\)`) },
           { value: 'share', label: L(T`Der Anteil \(${tex(L4_L07, 3)}\) der Würfe zeigt Kopf`, T`The share \(${tex(L4_L07, 3)}\) of the tosses shows heads`), why: L('Kopf zeigten 70 % der Würfe. Die Likelihood ist eine Wahrscheinlichkeit für das ganze Ergebnis.', 'Heads came up in 70% of the tosses. The likelihood is a probability for the whole result.') }
         ],
@@ -1044,8 +1045,8 @@
         body: L('<p>Schalte auf 70-mal Kopf in 100 Würfen um (die graue Kurve zeigt dann 7 von 10). Was ändert sich?</p>', '<p>Switch to 70 heads in 100 tosses (the grey curve then shows 7 of 10). What changes?</p>'),
         widget: likelihoodWidget,
         options: [
-          { value: 'narrow', label: L('Der Gipfel bleibt bei 0,7, die Kurve wird viel schmaler', 'The top stays at 0.7, the curve becomes much narrower') },
-          { value: 'shift', label: L('Der Gipfel wandert nach rechts', 'The top moves to the right'), why: L('Der Anteil ist wieder 70 % – der Gipfel bleibt, wo er war.', 'The share is 70% again – the top stays where it was.') },
+          { value: 'narrow', label: L('Der Gipfel bleibt bei 0,7, die Kurve wird viel schmaler', 'The peak stays at 0.7, the curve becomes much narrower') },
+          { value: 'shift', label: L('Der Gipfel wandert nach rechts', 'The peak moves to the right'), why: L('Der Anteil ist wieder 70 % – der Gipfel bleibt, wo er war.', 'The share is 70% again – the peak stays where it was.') },
           { value: 'wide', label: L('Die Kurve wird breiter', 'The curve becomes wider'), why: L('Mehr Daten schließen mehr Werte von p aus. Schau, wie die Kurve bei 0,5 schon fast null ist.', 'More data rule out more values of p. See how the curve is already almost zero at 0.5.') }
         ],
         answer: 'narrow',
@@ -1182,12 +1183,11 @@
   const L5_WAITS = [3, 1, 4, 2];
   const L5_NH_B = L5_WAITS.length / sum(L5_WAITS);
 
-  // The likelihood of 12 fills in 50 quotes, with the horizontal tangent at its top.
+  // The likelihood of 12 fills in 50 quotes with its highest point marked; the tangent is left out, since it is the answer.
   function peakPicture(el) {
     const rel = (p) => Math.exp(logLik(12, 50, p) - logLik(12, 50, 0.24));
     SL.Chart(chartBox(el), { x: [0, 0.6], y: [0, 1.15], height: 180, yTicks: [0, 0.5, 1], xLabel: L('Fill-Wahrscheinlichkeit p', 'fill probability p'), yLabel: L('L(p) / größter Wert', 'L(p) / largest value') })
       .line(range(1, 119).map((i) => [i / 200, rel(i / 200)]), { cls: 'c-emp' })
-      .line([[0.14, 1], [0.34, 1]], { cls: 'c-theory' })
       .dots([[0.24, 1]], { cls: 'c-theory', r: 4 });
   }
 
@@ -1268,7 +1268,7 @@
           { value: 'other', label: L('Etwas anderes, das man ausrechnen muss', 'Something else that has to be worked out'), why: L('Ausrechnen muss man es tatsächlich – aber das Ergebnis ist schlicht.', 'It does have to be worked out – but the result is simple.') }
         ],
         explain: L('<p>Die <strong>Maximum-Likelihood-Schätzung</strong> ist der Parameterwert, bei dem die Likelihood am größten ist. Du findest ihn wie jeden Gipfel.</p>',
-          '<p>The <strong>maximum likelihood estimate</strong> is the parameter value at which the likelihood is largest. You find it like any top.</p>')
+          '<p>The <strong>maximum likelihood estimate</strong> is the parameter value at which the likelihood is largest. You find it like any other peak.</p>')
       },
       {
         type: 'choice',
@@ -1277,11 +1277,11 @@
         options: [
           { value: 'zero', label: L('Die Steigung ist 0', 'The slope is 0') },
           { value: 'steep', label: L('Die Steigung ist am größten', 'The slope is largest'), why: L('Am steilsten ist es an den Flanken, nicht oben.', 'It is steepest on the flanks, not at the top.') },
-          { value: 'one', label: L('Der Funktionswert ist 1', 'The value is 1'), why: L('Eine Likelihood ist meist viel kleiner als 1, auch am Gipfel. Das Bild zeigt sie geteilt durch ihren größten Wert.', 'A likelihood is usually much smaller than 1, even at the top. The picture shows it divided by its largest value.') }
+          { value: 'one', label: L('Der Funktionswert ist 1', 'The value is 1'), why: L('Eine Likelihood ist meist viel kleiner als 1, auch am Gipfel. Das Bild zeigt sie geteilt durch ihren größten Wert.', 'A likelihood is usually much smaller than 1, even at its peak. The picture shows it divided by its largest value.') }
         ],
         answer: 'zero',
         explain: L(T`<p>Am Gipfel ist die Tangente waagrecht: \(\ell'(p) = 0\). Weil \(\ln\) wachsend ist, haben \(L\) und \(\ell = \ln L\) ihren Gipfel an derselben Stelle – und \(\ell\), eine Summe, lässt sich viel leichter ableiten als das Produkt \(L\).</p>`,
-          T`<p>At the top the tangent is horizontal: \(\ell'(p) = 0\). Because \(\ln\) is increasing, \(L\) and \(\ell = \ln L\) have their top at the same place – and \(\ell\), a sum, is much easier to differentiate than the product \(L\).</p>`)
+          T`<p>At the peak the tangent is horizontal: \(\ell'(p) = 0\). Because \(\ln\) is increasing, \(L\) and \(\ell = \ln L\) have their peak at the same place – and \(\ell\), a sum, is much easier to differentiate than the product \(L\).</p>`)
       },
       {
         type: 'number',
@@ -1327,7 +1327,7 @@
           explain: L(T`\((N\ln\lambda)' = N/\lambda\) und \((\lambda T)' = T\).`, T`\((N\ln\lambda)' = N/\lambda\) and \((\lambda T)' = T\).`)
         },
         explain: L(T`<p>\(\frac{N}{\lambda} - T = 0 \Rightarrow \hat\lambda = \frac NT = \frac{42}{30} = ${tex(L5_POI)}\) pro Minute – der Schätzer aus Prozesse 3, jetzt hergeleitet. Sein Standardfehler von dort, \(\sqrt N/T \approx ${tex(Math.sqrt(L5_POI_N) / L5_POI_T, 2)}\), sagt, wie schmal der Gipfel ist.</p>`,
-          T`<p>\(\frac{N}{\lambda} - T = 0 \Rightarrow \hat\lambda = \frac NT = \frac{42}{30} = ${tex(L5_POI)}\) per minute – the estimator from Processes 3, now derived. Its standard error from there, \(\sqrt N/T \approx ${tex(Math.sqrt(L5_POI_N) / L5_POI_T, 2)}\), tells how narrow the top is.</p>`)
+          T`<p>\(\frac{N}{\lambda} - T = 0 \Rightarrow \hat\lambda = \frac NT = \frac{42}{30} = ${tex(L5_POI)}\) per minute – the estimator from Processes 3, now derived. Its standard error from there, \(\sqrt N/T \approx ${tex(Math.sqrt(L5_POI_N) / L5_POI_T, 2)}\), tells how narrow the peak is.</p>`)
       },
       {
         type: 'number',
@@ -1380,7 +1380,7 @@
         ],
         answer: 31,
         explain: L(T`<p>\(\hat b = M = 31\). Hier ist die Ableitung am Gipfel <em>nicht</em> null: Der Gipfel liegt am Rand, wo die Likelihood springt. Und aus Lektion 3 weißt du: \(M\) ist im Mittel zu klein. Maximum-Likelihood ist nicht automatisch erwartungstreu; erst die Korrektur \(\tfrac{n+1}{n}M\) ist es.</p>`,
-          T`<p>\(\hat b = M = 31\). Here the derivative at the top is <em>not</em> zero: the top lies at the edge, where the likelihood jumps. And from lesson 3 you know that \(M\) is too small on average. Maximum likelihood is not automatically unbiased; only the correction \(\tfrac{n+1}{n}M\) is.</p>`)
+          T`<p>\(\hat b = M = 31\). Here the derivative at the peak is <em>not</em> zero: the peak lies at the edge, where the likelihood jumps. And from lesson 3 you know that \(M\) is too small on average. Maximum likelihood is not automatically unbiased; only the correction \(\tfrac{n+1}{n}M\) is.</p>`)
       },
       {
         type: 'number',
@@ -1689,7 +1689,8 @@
   function gapRateTask(rng) {
     const n = rng.int(6, 15);
     const mean = rng.pick([4, 5, 6, 8, 10, 12, 15, 20, 24, 30]);
-    const total = n * mean;
+    // The total varies around n · mean, so the answers are not a handful of round rates that repeat.
+    const total = Math.max(2 * n, Math.round(n * mean * (0.8 + 0.4 * rng.uniform())));
     const ans = 60 * n / total;
     return {
       prompt: L(T`<p>${n} unabhängige, exponentialverteilte Abstände zwischen Fills dauerten zusammen ${total} Sekunden. Wie lautet die Maximum-Likelihood-Schätzung der Fill-Rate, <strong>pro Minute</strong>?</p>`,
@@ -1965,8 +1966,14 @@
       const half = Z * Math.sqrt(ph * (1 - ph) / n);
       return ph - half > p0 ? 'keep' : ph + half < p0 ? 'stop' : 'more';
     };
+    // Both ends of the interval at least 0.3 percentage points from the threshold, so that rounding cannot flip the verdict.
+    const clear = (k) => {
+      const ph = k / n;
+      const half = Z * Math.sqrt(ph * (1 - ph) / n);
+      return Math.abs(ph - half - p0) >= 0.003 && Math.abs(ph + half - p0) >= 0.003;
+    };
     const want = rng.pick(['keep', 'more', 'stop']);
-    const candidates = range(8, Math.round(0.15 * n)).filter((k) => verdict(k) === want);
+    const candidates = range(8, Math.round(0.15 * n)).filter((k) => verdict(k) === want && clear(k));
     const k = candidates.length ? rng.pick(candidates) : Math.round(p0 * n);
     const ph = k / n;
     const se = Math.sqrt(ph * (1 - ph) / n);
@@ -2011,7 +2018,8 @@
   // Interview problems
   // =====================================================================
 
-  const I1_DATA = [3.1, 7.4, 5.2, 1.9];
+  // Chosen so that every diagnosed estimate (2x̄ = 8.75, min + max = 8.1, M = 7.4) lies well away from the answer 9.25 and its roundings.
+  const I1_DATA = [3.6, 7.4, 5.8, 0.7];
   const I1_N = I1_DATA.length;
   const I1_MAX = Math.max(...I1_DATA);
   const I1_MOM = 2 * sum(I1_DATA) / I1_N;
@@ -2050,8 +2058,8 @@
       title: L('Die unbekannte Obergrenze', 'The unknown upper limit'),
       difficulty: 1,
       tags: ['estimation', 'statistics'],
-      prompt: L(T`<p>Ein Broker sagt, die Bestätigungszeit seiner Orders sei gleichverteilt zwischen 0 und einem Maximum von \(b\) Millisekunden – \(b\) nennt er nicht. Du misst vier Zeiten: 3,1; 7,4; 5,2 und 1,9 ms.</p><p>Den Mittelwert zu verdoppeln ist erwartungstreu, aber es geht besser. Welche erwartungstreue Schätzung von \(b\) streut am wenigsten, und welchen Wert hat sie hier?</p>`,
-        T`<p>A broker says the acknowledgement time of his orders is uniform between 0 and a maximum of \(b\) milliseconds – he won’t say what \(b\) is. You measure four times: 3.1, 7.4, 5.2 and 1.9 ms.</p><p>Doubling the mean is unbiased, but you can do better. Which unbiased estimate of \(b\) scatters least, and what is its value here?</p>`),
+      prompt: L(T`<p>Ein Broker sagt, die Bestätigungszeit seiner Orders sei gleichverteilt zwischen 0 und einem Maximum von \(b\) Millisekunden – \(b\) nennt er nicht. Du misst vier Zeiten: 3,6; 7,4; 5,8 und 0,7 ms.</p><p>Den Mittelwert zu verdoppeln ist erwartungstreu, aber es geht besser. Welche erwartungstreue Schätzung von \(b\) streut am wenigsten, und welchen Wert hat sie hier?</p>`,
+        T`<p>A broker says the acknowledgement time of his orders is uniform between 0 and a maximum of \(b\) milliseconds – he won’t say what \(b\) is. You measure four times: 3.6, 7.4, 5.8 and 0.7 ms.</p><p>Doubling the mean is unbiased, but you can do better. Which unbiased estimate of \(b\) scatters least, and what is its value here?</p>`),
       answer: I1_ANS,
       unit: 'ms',
       percentHint: false,
@@ -2059,8 +2067,8 @@
         { value: I1_MOM, message: L('Das ist 2 · x̄ – erwartungstreu, aber nicht die genauere Schätzung.', 'That is 2 · x̄ – unbiased, but not the more precise estimate.') },
         { value: I1_MAX, message: L('Das ist das Maximum selbst. Es liegt immer unter b, ist also im Mittel zu klein.', 'That is the maximum itself. It always lies below b, so it is too small on average.') },
         { value: I1_N / (I1_N - 1) * I1_MAX, message: L('Der Faktor ist (n + 1)/n = 5/4, nicht n/(n − 1).', 'The factor is (n + 1)/n = 5/4, not n/(n − 1).') },
-        { value: I1_MINMAX, message: L('Das ist kleinster plus größter Wert – auch erwartungstreu, streut aber mehr als nötig. (Falls du gerundet hast: gib zwei Nachkommastellen an.)',
-          'That is smallest plus largest value – unbiased too, but it scatters more than necessary. (If you rounded, give two decimal places.)') }
+        { value: I1_MINMAX, message: L('Das ist kleinster plus größter Wert – auch erwartungstreu, streut aber mehr als nötig.',
+          'That is smallest plus largest value – unbiased too, but it scatters more than necessary.') }
       ],
       hints: [
         L('Welche einzelne Messung verrät am meisten über b?', 'Which single measurement tells you most about b?'),
@@ -2070,8 +2078,8 @@
       steps: [
         L('Erkennt, dass das Maximum M = 7,4 ms eine Untergrenze für b ist und mehr verrät als der Mittelwert.', 'Sees that the maximum M = 7.4 ms is a lower bound for b and reveals more than the mean.'),
         L('Begründet E[M] = n/(n + 1) · b, etwa mit den n + 1 im Mittel gleich langen Lücken.', 'Justifies E[M] = n/(n + 1) · b, for instance with the n + 1 gaps of equal average length.'),
-        L('Korrigiert die Verzerrung: (n + 1)/n · M = 5/4 · 7,4 = 9,25 ms.', 'Corrects the bias: (n + 1)/n · M = 5/4 · 7.4 = 9.25 ms.'),
-        L('Vergleicht mit 2x̄ = 8,8 ms und begründet, warum die Schätzung aus M weniger streut.', 'Compares with 2x̄ = 8.8 ms and explains why the estimate from M scatters less.')
+        L('Korrigiert die Verzerrung: (n + 1)/n · M = 5/4 · ' + num(I1_MAX) + ' = ' + num(I1_ANS) + ' ms.', 'Corrects the bias: (n + 1)/n · M = 5/4 · ' + num(I1_MAX) + ' = ' + num(I1_ANS) + ' ms.'),
+        L('Vergleicht mit 2x̄ = ' + num(I1_MOM) + ' ms und begründet, warum die Schätzung aus M weniger streut.', 'Compares with 2x̄ = ' + num(I1_MOM) + ' ms and explains why the estimate from M scatters less.')
       ],
       solution: L(T`<p>\(2\bar x = ${tex(I1_MOM)}\) ms ist erwartungstreu, streut aber stark. Das Maximum \(M = ${tex(I1_MAX)}\) ms ist eine harte Untergrenze: \(b \ge ${tex(I1_MAX)}\). Vier zufällige Punkte teilen \([0, b]\) in fünf im Mittel gleich lange Lücken, also \(E[M] = \tfrac45\,b\). Die Korrektur</p>\[\tfrac{n+1}{n}M = \tfrac54 \cdot ${tex(I1_MAX)} = ${tex(I1_ANS)} \text{ ms}\]<p>ist erwartungstreu. Ihre Standardabweichung ist \(b/\sqrt{n(n+2)} \approx ${tex(I1_SD_CORR, 3)}\,b\), die von \(2\bar x\) dagegen \(b/\sqrt{3n} \approx ${tex(I1_SD_MOM, 3)}\,b\). Man kann zeigen, dass keine erwartungstreue Schätzung von \(b\) weniger streut. Auch kleinster plus größter Wert, hier \(${tex(I1_MINMAX)}\) ms, ist erwartungstreu, streut aber mit etwa \(${tex(I1_SD_MINMAX, 3)}\,b\) mehr.</p>`,
         T`<p>\(2\bar x = ${tex(I1_MOM)}\) ms is unbiased but scatters a lot. The maximum \(M = ${tex(I1_MAX)}\) ms is a hard lower bound: \(b \ge ${tex(I1_MAX)}\). Four random points cut \([0, b]\) into five gaps of equal average length, so \(E[M] = \tfrac45\,b\). The correction</p>\[\tfrac{n+1}{n}M = \tfrac54 \cdot ${tex(I1_MAX)} = ${tex(I1_ANS)} \text{ ms}\]<p>is unbiased. Its standard deviation is \(b/\sqrt{n(n+2)} \approx ${tex(I1_SD_CORR, 3)}\,b\), whereas that of \(2\bar x\) is \(b/\sqrt{3n} \approx ${tex(I1_SD_MOM, 3)}\,b\). One can show that no unbiased estimate of \(b\) scatters less. Smallest plus largest value, here \(${tex(I1_MINMAX)}\) ms, is unbiased too, but at about \(${tex(I1_SD_MINMAX, 3)}\,b\) it scatters more.</p>`),
@@ -2079,7 +2087,7 @@
         {
           q: L('Was ist die Maximum-Likelihood-Schätzung von b?', 'What is the maximum likelihood estimate of b?'),
           a: L(T`Das Maximum \(M = ${tex(I1_MAX)}\) ms: \(L(b) = b^{-4}\) für \(b \ge M\) und 0 darunter, also liegt der Gipfel am Rand. Sie ist im Mittel um \(b/5\) zu klein.`,
-            T`The maximum \(M = ${tex(I1_MAX)}\) ms: \(L(b) = b^{-4}\) for \(b \ge M\) and 0 below, so the top lies at the edge. It is too small by \(b/5\) on average.`)
+            T`The maximum \(M = ${tex(I1_MAX)}\) ms: \(L(b) = b^{-4}\) for \(b \ge M\) and 0 below, so the peak lies at the edge. It is too small by \(b/5\) on average.`)
         },
         {
           q: L('Kann die Schätzung 2x̄ unmöglich sein?', 'Can the estimate 2x̄ be impossible?'),

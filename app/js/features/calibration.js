@@ -35,24 +35,27 @@
     return tex(Number(parts[0]), d) + ' \\cdot 10^{' + Number(parts[1]) + '}';
   }
 
-  // Digits after the decimal point for four significant digits.
-  const sigDigits = (x) => Math.max(0, Math.min(6, 3 - Math.floor(Math.log10(Math.abs(x)))));
+  // Digits after the decimal point for `sig` significant digits (four by default).
+  const sigDigits = (x, sig) => Math.max(0, Math.min(8, (sig || 4) - 1 - Math.floor(Math.log10(Math.abs(x)))));
 
-  // A bound or a value in short form (HTML; very large or small numbers as m · 10^k in TeX).
-  function short(x) {
+  // A value in short form, to `sig` significant digits (four by default; six for a typed bound, so it shows
+  // as typed). HTML; very large or small numbers as m · 10^k in TeX.
+  function short(x, sig) {
     if (!Number.isFinite(x)) return '–';
     const a = Math.abs(x);
-    if (a !== 0 && (a < 1e-4 || a >= 1e7)) return '\\(' + sciTex(x) + '\\)';
-    return Number.isInteger(x) ? num(x, 0) : num(x, sigDigits(x));
+    const s = sig || 4;
+    if (a !== 0 && (a < 1e-4 || a >= 1e7)) return '\\(' + sciTex(x, s === 4 ? 2 : s - 1) + '\\)';
+    return Number.isInteger(x) ? num(x, 0) : num(x, sigDigits(x, s));
   }
+  const bound = (x) => short(x, 6);
 
   // A true value in full: whole numbers with every digit and, from ten million on, also as m · 10^k.
-  // exact: a stored fact, shown with all its decimals.
-  function full(x, exact) {
+  // exact: a stored fact, shown with all its decimals; sig: significant digits otherwise (four by default).
+  function full(x, exact, sig) {
     if (!Number.isFinite(x)) return '–';
     const a = Math.abs(x);
-    if (a !== 0 && (a < 1e-4 || a >= 1e21)) return '\\(' + sciTex(x, exact ? 3 : 2) + '\\)';
-    const text = Number.isInteger(x) ? num(x, 0) : num(x, exact ? 7 : sigDigits(x));
+    if (a !== 0 && (a < 1e-4 || a >= 1e21)) return '\\(' + sciTex(x, exact ? 3 : sig > 4 ? sig - 1 : 2) + '\\)';
+    const text = Number.isInteger(x) ? num(x, 0) : num(x, exact ? 7 : sigDigits(x, sig));
     return a >= 1e7 ? text + ' \\((\\approx ' + sciTex(x) + ')\\)' : text;
   }
 
@@ -942,10 +945,11 @@
   /*
    * "8.000" in German or "8,000" in English: the answer parser reads a single such group as a decimal
    * (8), while here it almost always means eight thousand. Returns the group as typed, or null.
-   * A leading zero ("0.125") or several groups ("3.628.800") are not ambiguous.
+   * A leading zero ("0.125"), several groups ("3.628.800") or a mantissa before an exponent ("1.234e5")
+   * are not ambiguous.
    */
   function ambiguousGroup(text) {
-    const re = SL.lang === 'en' ? /(^|[^\d.,])([1-9]\d{0,2},\d{3})(?![\d.,])/ : /(^|[^\d.,])([1-9]\d{0,2}\.\d{3})(?![\d.,])/;
+    const re = SL.lang === 'en' ? /(^|[^\d.,])([1-9]\d{0,2},\d{3})(?![\d.,eE])/ : /(^|[^\d.,])([1-9]\d{0,2}\.\d{3})(?![\d.,eE])/;
     const m = re.exec(typeof text === 'string' ? text : '');
     return m ? m[2] : null;
   }
@@ -985,6 +989,10 @@
   }
 
   const isHit = (lo, hi, truth) => lo <= truth && truth <= hi;
+
+  // Significant digits for the truth shown beside the bounds: six when a bound rounds to the same text as
+  // the truth, so an interval that missed by a hair never looks as if it held the truth.
+  const truthDigits = (lo, hi, truth) => ([lo, hi].some((b) => short(b) === short(truth)) ? 6 : 4);
 
   /*
    * How wide an interval was, comparable within its scale: for quantities the factor upper ÷ lower bound
@@ -1283,7 +1291,11 @@
     if (!Number.isFinite(m)) return '–';
     // Two decimals near 1, so a factor of 1.04 does not read as "factor 1".
     const factor = m >= 1e4 ? short(m) : num(m, m < 2 ? 2 : m < 10 ? 1 : 0);
-    if (kind === 'prob') return num(100 * m, 0) + L(' Prozentpunkte', ' percentage points');
+    if (kind === 'prob') {
+      // One decimal below one point, so a narrow interval does not read as "0 percentage points".
+      const points = num(100 * m, 100 * m < 1 ? 1 : 0);
+      return points + (points === '1' ? L(' Prozentpunkt', ' percentage point') : L(' Prozentpunkte', ' percentage points'));
+    }
     if (kind === 'random') return L(factor + '-mal so breit wie ideal', factor + ' × the ideal width');
     return L('Faktor ', 'factor ') + factor;
   }
@@ -1366,7 +1378,7 @@
         }
         const rows = KINDS.filter((k) => agg.kinds[k].n > 0).map((k) => [KIND_LABEL[k](), agg.kinds[k].hits + '/' + agg.kinds[k].n + ' (' + pct(agg.kinds[k].hits / agg.kinds[k].n, 0) + ')', widthText(k, agg.kinds[k].widths)]);
         box.appendChild(h('h3', null, L('Nach Art der Frage', 'By kind of question')));
-        box.appendChild(h('div', { class: 'table-scroll' }, SL.ui.statTable([L('Art', 'Kind'), L('Treffer', 'Hits'), L('typische Breite', 'typical width')], rows)));
+        box.appendChild(h('div', { class: 'table-scroll calib-table' }, SL.ui.statTable([L('Art', 'Kind'), L('Treffer', 'Hits'), L('typische Breite', 'typical width')], rows)));
         const ratio = median(agg.kinds.random.widths);
         if (agg.kinds.random.widths.length >= 4 && (ratio < 0.75 || ratio > 1.4)) {
           box.appendChild(h('p', { class: 'small' }, ratio < 0.75
@@ -1377,7 +1389,7 @@
       }
       if (all.length > 1 || !agg.n) {
         box.appendChild(h('h3', null, L('Alle Sicherheitsstufen', 'Every confidence level')));
-        box.appendChild(h('div', { class: 'table-scroll' }, SL.ui.statTable(
+        box.appendChild(h('div', { class: 'table-scroll calib-table' }, SL.ui.statTable(
           [L('Sicherheit', 'Confidence'), L('Treffer', 'Hits'), L('wahre Quote (95 %)', 'true rate (95%)'), L('Urteil', 'Verdict')],
           all.map((a) => {
             const j = judgeHits(a.hits, a.n, a.level / 100);
@@ -1518,7 +1530,7 @@
       if (ambiguousGroup(text)) return L('mehrdeutig', 'ambiguous');
       const r = SL.expr.evaluate(text);
       if (!r.ok) return '';
-      const value = short(r.value);
+      const value = bound(r.value);
       return value === text ? '' : '= ' + value;
     }
 
@@ -1599,9 +1611,9 @@
     function resultBox(q, item, level) {
       const truth = item.truth;
       const lead = '<strong>' + (item.hit ? L('Drin.', 'Inside.') : L('Daneben.', 'Outside.')) + '</strong> ' +
-        (q.dist ? L('Die Simulation ergab ', 'The simulation gave ') : L('Die Wahrheit: ', 'The truth: ')) + full(truth, q.exact) + unitHtml(q) +
+        (q.dist ? L('Die Simulation ergab ', 'The simulation gave ') : L('Die Wahrheit: ', 'The truth: ')) + full(truth, q.exact, truthDigits(item.lo, item.hi, truth)) + unitHtml(q) +
         (q.scale === 'prob' ? ' (' + pct(truth, 2) + ')' : '') + '. ' +
-        L('Dein Intervall: ', 'Your interval: ') + short(item.lo) + L(' bis ', ' to ') + short(item.hi) + unitHtml(q) + '.';
+        L('Dein Intervall: ', 'Your interval: ') + bound(item.lo) + L(' bis ', ' to ') + bound(item.hi) + unitHtml(q) + '.';
       const explain = q.explain(truth, level);
       return h('div', { class: 'calib-result' },
         callout(item.hit ? 'ok' : 'warn', lead),
@@ -1635,6 +1647,7 @@
       const upper = boundField(L('Obere Grenze', 'Upper bound'), () => reveal());
       const fields = [lower, upper];
       const revealBtn = button(L('Auflösen', 'Reveal'), () => reveal(), 'btn-primary');
+      const revealRow = h('div', { class: 'actions calib-actions' }, revealBtn);
       const nextBtn = button(last ? L('Zur Auswertung', 'To the summary') : L('Nächste Frage', 'Next question'), () => drawQuestion(round, index + 1), 'btn-primary');
       nextBtn.hidden = true;
       const keys = keyRow(fields, q);
@@ -1664,7 +1677,8 @@
       function showResult() {
         fields.forEach((f) => { f.input.disabled = true; });
         if (keys) keys.hidden = true;
-        revealBtn.hidden = true;
+        // The whole row goes, so the answered card leaves no empty strip at its foot.
+        revealRow.hidden = true;
         error.textContent = '';
         clear(outcome);
         outcome.appendChild(resultBox(q, item, P));
@@ -1698,7 +1712,7 @@
         h('div', { class: 'calib-fields' }, lower.el, upper.el),
         keys,
         error,
-        h('div', { class: 'actions calib-actions' }, revealBtn));
+        revealRow);
 
       show([
         h('header', { class: 'page-head calib-head' },
@@ -1739,8 +1753,8 @@
           h('span', { class: 'calib-mark', 'aria-hidden': 'true' }, it.hit ? '✓' : '✗'),
           h('div', { class: 'calib-item-main' },
             h('div', { class: 'calib-item-prompt', html: q.prompt }),
-            h('p', { class: 'calib-item-meta', html: L('Dein Intervall ', 'Your interval ') + short(it.lo) + L(' bis ', ' to ') + short(it.hi) + ' · ' +
-              (q.dist ? L('Ergebnis ', 'outcome ') : L('Wahrheit ', 'truth ')) + short(it.truth) + unitHtml(q) + ' · ' + (it.hit ? L('drin', 'inside') : L('daneben', 'outside')) })));
+            h('p', { class: 'calib-item-meta', html: L('Dein Intervall ', 'Your interval ') + bound(it.lo) + L(' bis ', ' to ') + bound(it.hi) + ' · ' +
+              (q.dist ? L('Ergebnis ', 'outcome ') : L('Wahrheit ', 'truth ')) + short(it.truth, truthDigits(it.lo, it.hi, it.truth)) + unitHtml(q) + ' · ' + (it.hit ? L('drin', 'inside') : L('daneben', 'outside')) })));
       }));
       show([
         h('header', { class: 'page-head' },
@@ -1806,6 +1820,9 @@
     outcomeSeed,
     readBounds,
     isHit,
+    short,
+    full,
+    truthDigits,
     widthOf,
     openRound,
     recordRound,

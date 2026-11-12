@@ -565,6 +565,13 @@
       const actions = h('div', { class: 'actions review-actions' }, nextBtn, note);
       let hintBtn = null;
 
+      // Once the task is solved – at the first attempt or a later one – its answer box is closed, so the way on
+      // takes the focus and the next Enter continues: only after this key press is over, or the Enter that
+      // checked the answer would skip the outcome. A wrong answer leaves the focus in the box for another try.
+      function focusNext() {
+        setTimeout(() => { if (nextBtn.isConnected && !nextBtn.disabled) nextBtn.focus({ preventScroll: true }); }, 0);
+      }
+
       function judge(correct, revealed) {
         const change = recordResult(session, index, correct, today());
         if (!change) return;
@@ -574,16 +581,16 @@
         note.hidden = true;
         if (hintBtn) hintBtn.hidden = false;
         drawProgress();
-        // Right: the task is closed, so the way on takes the focus and the next Enter continues – only after
-        // this key press is over, or the Enter that checked the answer would skip the outcome. Wrong: the
-        // answer box keeps the focus for another try. Either way what the attempt did comes into view.
-        if (correct) setTimeout(() => { if (nextBtn.isConnected) nextBtn.focus({ preventScroll: true }); }, 0);
+        // What the attempt did comes into view.
         actions.scrollIntoView({ block: 'nearest' });
       }
 
       const card = SL.ui.taskCard(task, {
         // A hint opened before the first attempt would make it an aided one.
-        onCheck: (correct, firstTry) => { if (firstTry) judge(correct && !card.querySelector('.task-hints .hint'), false); },
+        onCheck: (correct, firstTry) => {
+          if (firstTry) judge(correct && !card.querySelector('.task-hints .hint'), false);
+          if (correct) focusNext();
+        },
         onReveal: () => judge(false, true),
         tutor: { label: TITLE + ' · ' + L('Aufgabe ', 'Task ') + (index + 1), meta: () => ({ mode: 'mix', where, assessment: true, assessed: slot.result !== null }) }
       });

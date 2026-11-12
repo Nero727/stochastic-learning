@@ -1680,8 +1680,8 @@
       unit: TICKS,
       percentHint: false,
       hints: [L(T`Residuum = beobachtet minus vorhergesagt: \(e = y - \hat y\).`, T`Residual = observed minus predicted: \(e = y - \hat y\).`)],
-      solution: L(T`\(\hat y = ${lineTex(a, b).replace('\\,x', ' \\cdot ' + texP(x))} = ${tex(yhat)}\), also \(e = ${tex(y)} - ${texP(yhat)} = ${tex(ans)}\) Ticks.`,
-        T`\(\hat y = ${lineTex(a, b).replace('\\,x', ' \\cdot ' + texP(x))} = ${tex(yhat)}\), so \(e = ${tex(y)} - ${texP(yhat)} = ${tex(ans)}\) ticks.`),
+      solution: L(T`\(\hat y = ${lineTex(a, b).replace('\\,x', ' \\cdot ' + texP(x))} = ${tex(yhat)}\), also \(e = ${tex(y)} - ${texP(yhat)} = ${tex(ans)}\) ${tickWord(ans)}.`,
+        T`\(\hat y = ${lineTex(a, b).replace('\\,x', ' \\cdot ' + texP(x))} = ${tex(yhat)}\), so \(e = ${tex(y)} - ${texP(yhat)} = ${tex(ans)}\) ${tickWord(ans)}.`),
       mistakes: distinct(ans, [
         { value: -ans, message: L('Vorzeichen: e = y − ŷ, nicht ŷ − y.', 'Sign: e = y − ŷ, not ŷ − y.') },
         { value: yhat, message: L('Das ist die Vorhersage ŷ. Das Residuum ist y − ŷ.', 'That is the prediction ŷ. The residual is y − ŷ.') }
@@ -1771,13 +1771,13 @@
       return { xbar, ybar, beta, ans: round6(ybar - beta * xbar) };
     }, (c) => Math.abs(c.ans) >= 0.05, { xbar: 2, ybar: 1, beta: 0.25, ans: 0.5 });
     return {
-      prompt: L(T`<p>Über einen Tag: mittleres Ungleichgewicht \(\bar x = ${tex(c.xbar)}\) Lots, mittlere Kursänderung der nächsten Minute \(\bar y = ${tex(c.ybar)}\) Ticks, Steigung der Kleinste-Quadrate-Geraden \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot. Wie groß ist der Achsenabschnitt \(\hat\alpha\)?</p>`,
-        T`<p>Over a day: average imbalance \(\bar x = ${tex(c.xbar)}\) lots, average next-minute price change \(\bar y = ${tex(c.ybar)}\) ticks, slope of the least-squares line \(\hat\beta = ${tex(c.beta)}\) ticks per lot. What is the intercept \(\hat\alpha\)?</p>`),
+      prompt: L(T`<p>Über einen Tag: mittleres Ungleichgewicht \(\bar x = ${tex(c.xbar)}\) Lots, mittlere Kursänderung der nächsten Minute \(\bar y = ${tex(c.ybar)}\) ${tickWord(c.ybar)}, Steigung der Kleinste-Quadrate-Geraden \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot. Wie groß ist der Achsenabschnitt \(\hat\alpha\)?</p>`,
+        T`<p>Over a day: average imbalance \(\bar x = ${tex(c.xbar)}\) lots, average next-minute price change \(\bar y = ${tex(c.ybar)}\) ${tickWord(c.ybar)}, slope of the least-squares line \(\hat\beta = ${tex(c.beta)}\) ticks per lot. What is the intercept \(\hat\alpha\)?</p>`),
       answer: c.ans,
       unit: TICKS,
       percentHint: false,
       hints: [L(T`Die Gerade geht durch \((\bar x, \bar y)\): \(\hat\alpha = \bar y - \hat\beta\,\bar x\).`, T`The line passes through \((\bar x, \bar y)\): \(\hat\alpha = \bar y - \hat\beta\,\bar x\).`)],
-      solution: L(T`\(\hat\alpha = ${tex(c.ybar)} - ${tex(c.beta)} \cdot ${texP(c.xbar)} = ${tex(c.ans)}\) Ticks.`, T`\(\hat\alpha = ${tex(c.ybar)} - ${tex(c.beta)} \cdot ${texP(c.xbar)} = ${tex(c.ans)}\) ticks.`),
+      solution: L(T`\(\hat\alpha = ${tex(c.ybar)} - ${tex(c.beta)} \cdot ${texP(c.xbar)} = ${tex(c.ans)}\) ${tickWord(c.ans)}.`, T`\(\hat\alpha = ${tex(c.ybar)} - ${tex(c.beta)} \cdot ${texP(c.xbar)} = ${tex(c.ans)}\) ${tickWord(c.ans)}.`),
       mistakes: distinct(c.ans, [
         { value: round6(c.ybar + c.beta * c.xbar), message: L('Vorzeichen: ȳ − β̂·x̄, nicht plus.', 'Sign: ȳ − β̂·x̄, not plus.') },
         { value: c.ybar, message: L('Das ist ȳ. Zieh noch β̂·x̄ ab.', 'That is ȳ. Now subtract β̂·x̄.') },
@@ -1818,8 +1818,8 @@
         L(T`Erst die Mittelwerte \(\bar x\) und \(\bar y\), dann die Abweichungen davon.`, T`First the means \(\bar x\) and \(\bar y\), then the deviations from them.`),
         L(T`\(\hat\beta = \sum (x_i - \bar x)(y_i - \bar y) / \sum (x_i - \bar x)^2\).`, T`\(\hat\beta = \sum (x_i - \bar x)(y_i - \bar y) / \sum (x_i - \bar x)^2\).`)
       ],
-      solution: L(T`\(\bar x = ${tex(f.xbar)}\), \(\bar y = ${tex(f.ybar)}\); Abweichungen \(${texList(dx)}\) und \(${texList(dy)}\). \(\sum (x_i - \bar x)(y_i - \bar y) = ${tex(sxy)}\), \(\sum (x_i - \bar x)^2 = ${tex(sxx)}\), also \(\hat\beta = ${tex(sxy)}/${tex(sxx)} = ${tex(ans)}\) Ticks pro Lot.`,
-        T`\(\bar x = ${tex(f.xbar)}\), \(\bar y = ${tex(f.ybar)}\); deviations \(${texList(dx)}\) and \(${texList(dy)}\). \(\sum (x_i - \bar x)(y_i - \bar y) = ${tex(sxy)}\), \(\sum (x_i - \bar x)^2 = ${tex(sxx)}\), so \(\hat\beta = ${tex(sxy)}/${tex(sxx)} = ${tex(ans)}\) ticks per lot.`),
+      solution: L(T`\(\bar x = ${tex(f.xbar)}\), \(\bar y = ${tex(f.ybar)}\); Abweichungen \(${texList(dx)}\) und \(${texList(dy)}\). \(\sum (x_i - \bar x)(y_i - \bar y) = ${tex(sxy)}\), \(\sum (x_i - \bar x)^2 = ${tex(sxx)}\), also \(\hat\beta = ${tex(sxy)}/${tex(sxx)} = ${tex(ans)}\) ${tickWord(ans)} pro Lot.`,
+        T`\(\bar x = ${tex(f.xbar)}\), \(\bar y = ${tex(f.ybar)}\); deviations \(${texList(dx)}\) and \(${texList(dy)}\). \(\sum (x_i - \bar x)(y_i - \bar y) = ${tex(sxy)}\), \(\sum (x_i - \bar x)^2 = ${tex(sxx)}\), so \(\hat\beta = ${tex(sxy)}/${tex(sxx)} = ${tex(ans)}\) ${tickWord(ans)} per lot.`),
       mistakes: distinct(ans, [
         { value: sxy, message: L('Das ist erst Σ(x − x̄)(y − ȳ). Teile noch durch Σ(x − x̄)².', 'That is only Σ(x − x̄)(y − ȳ). Now divide by Σ(x − x̄)².') },
         { value: round6(sxx / sxy), message: L('Bruch umgedreht.', 'Fraction upside down.') },
@@ -2104,8 +2104,8 @@
         L(T`Steigung \(\hat\beta = \rho\, s_y/s_x\); der Achsenabschnitt ist 0.`, T`Slope \(\hat\beta = \rho\, s_y/s_x\); the intercept is 0.`),
         L(T`Vorhersage \(\hat y = \hat\beta \cdot x\).`, T`Forecast \(\hat y = \hat\beta \cdot x\).`)
       ],
-      solution: L(T`\(\hat\beta = ${tex(rho)} \cdot ${tex(sy)}/${sx} = ${tex(beta)}\) Ticks pro Lot, \(\hat y = ${tex(beta)} \cdot ${tex(x)} = ${tex(ans)}\) Ticks. Um etwa so viel verschiebst du deine Quotes nach oben.`,
-        T`\(\hat\beta = ${tex(rho)} \cdot ${tex(sy)}/${sx} = ${tex(beta)}\) ticks per lot, \(\hat y = ${tex(beta)} \cdot ${tex(x)} = ${tex(ans)}\) ticks. You shift your quotes up by about that much.`),
+      solution: L(T`\(\hat\beta = ${tex(rho)} \cdot ${tex(sy)}/${sx} = ${tex(beta, 6)}\) Ticks pro Lot, \(\hat y = ${tex(beta, 6)} \cdot ${tex(x)} = ${tex(ans)}\) ${tickWord(ans)}. Um etwa so viel verschiebst du deine Quotes nach oben.`,
+        T`\(\hat\beta = ${tex(rho)} \cdot ${tex(sy)}/${sx} = ${tex(beta, 6)}\) ticks per lot, \(\hat y = ${tex(beta, 6)} \cdot ${tex(x)} = ${tex(ans)}\) ${tickWord(ans)}. You shift your quotes up by about that much.`),
       mistakes: distinct(ans, [
         { value: round6(rho * x), message: L('ρ allein hat keine Einheit: Die Steigung ist ρ·s_y/s_x.', 'ρ alone has no unit: the slope is ρ·s_y/s_x.') },
         { value: round6(sy / sx * x), message: L('Hier fehlt die Korrelation ρ.', 'The correlation ρ is missing here.') },

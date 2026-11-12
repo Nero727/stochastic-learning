@@ -148,6 +148,9 @@
   .calib-card { padding: 14px; }
   .calib-prompt { font-size: 1.02rem; }
   .calib-item { padding: 10px 12px; gap: 8px; }
+  /* The tables of the long-run picture fit a phone without sideways scrolling: long words are hyphenated. */
+  .calib-table .stat-table { font-size: 0.84rem; min-width: 0; }
+  .calib-table .stat-table th, .calib-table .stat-table td { padding: 6px 5px; hyphens: auto; -webkit-hyphens: auto; }
   .sprint-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sprint-cat { padding: 8px 10px; }
 }

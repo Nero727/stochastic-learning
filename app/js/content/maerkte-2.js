@@ -85,6 +85,8 @@
   const L1_P50 = S.binomialPmf(50, 100, 0.5);
   const L1_SD = Math.sqrt(100 * 0.5 * 0.5);
   const L1_Z = (60 - 50) / L1_SD;
+  // The normal curve itself beyond 2 standard deviations (the 68–95–99.7 rule rounds it to 2.5 %).
+  const L1_NORMAL2 = 1 - Phi(2);
   // Order flow: 495 buys among 900 orders.
   const L1_ORD_N = 900;
   const L1_ORD_K = 495;
@@ -241,8 +243,8 @@
         ],
         answer: 2.5,
         layout: 'grid',
-        explain: L(`<p>68–95–99,7-Regel: 95 % liegen innerhalb von ±2 Standardabweichungen, die übrigen 5 % je zur Hälfte oben und unten. Also etwa 2,5 % – nahe an den exakten ${pct(L1_P60, 1)}. Der kleine Unterschied kommt vor allem daher, dass die Anzahl nur ganze Werte annimmt: Der Balken bei genau 60 zählt in der Binomialverteilung ganz mit, unter der Normalkurve nur zur Hälfte.</p>`,
-          `<p>68–95–99.7 rule: 95% lie within ±2 standard deviations, the other 5% split equally above and below. So about 2.5% – close to the exact ${pct(L1_P60, 1)}. The small difference comes mainly from the count taking only whole values: the bar at exactly 60 counts in full in the binomial distribution, but only half under the normal curve.</p>`)
+        explain: L(`<p>68–95–99,7-Regel: 95 % liegen innerhalb von ±2 Standardabweichungen, die übrigen 5 % je zur Hälfte oben und unten. Also etwa 2,5 % (die Normalkurve genau: ${pct(L1_NORMAL2, 1)}) – nahe an den exakten ${pct(L1_P60, 1)} der Binomialverteilung. Der kleine Unterschied kommt vor allem daher, dass die Anzahl nur ganze Werte annimmt: Der Balken bei genau 60 zählt in der Binomialverteilung ganz mit, unter der Normalkurve nur zur Hälfte.</p>`,
+          `<p>68–95–99.7 rule: 95% lie within ±2 standard deviations, the other 5% split equally above and below. So about 2.5% (the normal curve exactly: ${pct(L1_NORMAL2, 1)}) – close to the exact ${pct(L1_P60, 1)} of the binomial distribution. The small difference comes mainly from the count taking only whole values: the bar at exactly 60 counts in full in the binomial distribution, but only half under the normal curve.</p>`)
       },
       {
         type: 'choice',
@@ -438,7 +440,7 @@
           { value: 0.9, message: L('Das ist der Anteil Kopf in den Daten, keine Wahrscheinlichkeit unter H0.', 'That is the share of heads in the data, not a probability under H0.') }
         ],
         scaffold: {
-          body: L('<p>Wie viele der 1024 Folgen haben genau 9-mal Kopf?</p>', '<p>How many of the 1024 sequences have exactly 9 heads?</p>'),
+          body: L('<p>Wie viele der 1024 Folgen haben genau 9-mal Kopf?</p>', '<p>How many of the 1,024 sequences have exactly 9 heads?</p>'),
           options: [
             { value: 1, label: '1', why: L('Die eine Zahl kann an jeder der 10 Stellen stehen.', 'The single tails can be in any of the 10 positions.') },
             { value: 9, label: '9', why: L('Zähle die Stellen für die eine Zahl: Es sind 10.', 'Count the positions for the single tails: there are 10.') },
@@ -452,8 +454,8 @@
       },
       {
         type: 'choice',
-        body: L(`<p>Bei 100 fairen Würfen ist selbst das typischste Ergebnis selten: Genau 50-mal Kopf kommt nur mit Wahrscheinlichkeit ${num(L1_P50, 3)} vor. Was folgt daraus für den p-Wert?</p>`,
-          `<p>With 100 fair tosses even the most typical result is rare: exactly 50 heads comes up with probability only ${num(L1_P50, 3)}. What does that mean for the p-value?</p>`),
+        body: L(`<p>Bei 100 fairen Würfen ist selbst das typischste Ergebnis selten: Genau 50-mal Kopf kommt nur mit Wahrscheinlichkeit ${num(L1_P50, 4)} vor. Was folgt daraus für den p-Wert?</p>`,
+          `<p>With 100 fair tosses even the most typical result is rare: exactly 50 heads comes up with probability only ${num(L1_P50, 4)}. What does that mean for the p-value?</p>`),
         options: [
           { value: 'tail', label: L('Die Wahrscheinlichkeit genau des Beobachteten taugt nicht als Maß, denn bei vielen Würfen ist jeder einzelne Wert selten. Darum zählt man alle mindestens so extremen Ergebnisse.', 'The probability of exactly what was observed is no use as a measure, since with many tosses every single value is rare. That is why all results at least as extreme are counted.') },
           { value: 'reject', label: L('Selbst 50-mal Kopf spricht gegen eine faire Münze', 'Even 50 heads speaks against a fair coin'), why: L('Das wäre absurd: 50 ist genau, was H0 vorhersagt. Genau deshalb taugt „Wie wahrscheinlich ist genau das Beobachtete?“ nicht.', 'That would be absurd: 50 is exactly what H0 predicts. That is precisely why “how likely is exactly what was observed?” does not work.') },
@@ -507,12 +509,12 @@
       {
         type: 'number',
         body: L('<p>In einer Kiste liegen 1000 Münzen: 980 faire und 20 gezinkte, die fast immer Kopf zeigen. Du testest jede; der Test meldet „gezinkt“, wenn p ≤ 0,05. Nimm an, er meldet so 5 % der fairen Münzen und alle 20 gezinkten. Wie viele <strong>faire</strong> Münzen meldet er?</p>',
-          '<p>A box holds 1000 coins: 980 fair ones and 20 biased ones that almost always show heads. You test each; the test reports “biased” if p ≤ 0.05. Assume that it reports 5% of the fair coins this way, and all 20 biased ones. How many <strong>fair</strong> coins does it report?</p>'),
+          '<p>A box holds 1,000 coins: 980 fair ones and 20 biased ones that almost always show heads. You test each; the test reports “biased” if p ≤ 0.05. Assume that it reports 5% of the fair coins this way, and all 20 biased ones. How many <strong>fair</strong> coins does it report?</p>'),
         answer: L2_FLAG_FAIR,
         tol: COUNT,
         percentHint: false,
         mistakes: [
-          { value: 50, message: L('Das sind 5 % aller 1000 Münzen. Der Test meldet 5 % der 980 fairen.', 'That is 5% of all 1000 coins. The test reports 5% of the 980 fair ones.') },
+          { value: 50, message: L('Das sind 5 % aller 1000 Münzen. Der Test meldet 5 % der 980 fairen.', 'That is 5% of all 1,000 coins. The test reports 5% of the 980 fair ones.') },
           { value: L2_FLAGGED, message: L('Das sind alle gemeldeten Münzen, auch die 20 gezinkten.', 'That is all reported coins, including the 20 biased ones.') }
         ],
         explain: L(T`<p>\(980 \cdot 0{,}05 = ${L2_FLAG_FAIR}\). Zusammen mit den 20 gezinkten meldet der Test ${L2_FLAGGED} Münzen.</p>`,
@@ -869,7 +871,7 @@
           { value: Math.pow(2 / L3_EDGE, 2), message: L('Du hast mit 2 statt mit 1,96 gerechnet.', 'You calculated with 2 instead of 1.96.') },
           { value: Math.pow(1 / L3_EDGE, 2), message: L('Hier fehlt der Faktor 1,96.', 'The factor 1.96 is missing here.') },
           { value: round6(Z95 / L3_EDGE), message: L('Das ist √n. Quadriere noch.', 'That is √n. Now square it.') },
-          { value: L3_N_RAW, message: L('n muss eine ganze Zahl sein, und bei ' + (L3_N50 - 1) + ' Trades liegt die Schwelle noch knapp über 0,05: Runde auf.', 'n has to be a whole number, and at ' + (L3_N50 - 1) + ' trades the threshold is still just above 0.05: round up.') }
+          { value: L3_N_RAW, message: L('n muss eine ganze Zahl sein, und bei ' + (L3_N50 - 1) + ' Trades liegt die Schwelle noch knapp über 0,05: Runde auf.', 'n has to be a whole number, and at ' + int(L3_N50 - 1) + ' trades the threshold is still just above 0.05: round up.') }
         ],
         explain: L(T`<p>\(\tfrac{1{,}96}{\sqrt n} \le 0{,}05 \iff \sqrt n \ge 39{,}2 \iff n \ge ${tex(L3_N_RAW)}\), also ${L3_N50} Trades – fast viermal so viele wie 400, und das nur für 50 % Power.</p>`,
           T`<p>\(\tfrac{1.96}{\sqrt n} \le 0.05 \iff \sqrt n \ge 39.2 \iff n \ge ${tex(L3_N_RAW)}\), so ${int(L3_N50)} trades – almost four times as many as 400, and that only for 50% power.</p>`)
@@ -880,7 +882,7 @@
         body: L('<p>Ein Kollege testet eine Quotierregel über 50 Trades und erhält p = 0,4. Er schließt: „Die Regel bringt nichts.“ Was sagst du?</p>',
           '<p>A colleague tests a quoting rule over 50 trades and gets p = 0.4. He concludes: “The rule is worthless.” What do you say?</p>'),
         options: [
-          { value: 'early', label: L('Zu früh: Mit 50 Trades hat der Test kaum Power – „nicht signifikant“ heißt nicht „kein Vorteil“', 'Too early: with 50 trades the test has hardly any power – “not significant” does not mean “no edge”') },
+          { value: 'early', label: L('Zu früh: Mit 50 Trades hat der Test gegen einen kleinen Vorteil kaum Power – „nicht signifikant“ heißt nicht „kein Vorteil“', 'Too early: with 50 trades the test has hardly any power against a small edge – “not significant” does not mean “no edge”') },
           { value: 'agree', label: L('Er hat recht: p = 0,4 zeigt, dass es keinen Vorteil gibt', 'He is right: p = 0.4 shows there is no edge'), why: L('Ein großer p-Wert zeigt nur, dass die Daten zu H0 passen. Zu einem kleinen Vorteil passen sie genauso.', 'A large p-value only shows that the data fit H0. They fit a small edge just as well.') },
           { value: 'prob', label: L('Die Regel ist mit 40 % Wahrscheinlichkeit nutzlos', 'The rule is worthless with probability 40%'), why: L('Der p-Wert ist keine Wahrscheinlichkeit für H0 (Lektion 2).', 'The p-value is not a probability of H0 (lesson 2).') }
         ],
@@ -1083,7 +1085,7 @@
           explain: L('Genau: alle z-Werte, die mindestens so groß sind wie 2,67.', 'Exactly: all z-values at least as large as 2.67.')
         },
         explain: L(T`<p>\(1 - ${tex(L4_PHI)} = ${tex(L4_P)}\). Ohne echten Vorteil käme ein mindestens so guter Durchschnitt nur in etwa 4 von 1000 Wochen vor. Ob die Woche typisch war und die Trades wirklich unabhängig sind, sagt der Test allerdings nicht.</p>`,
-          T`<p>\(1 - ${tex(L4_PHI)} = ${tex(L4_P)}\). Without a real edge, an average at least this good would come up in only about 4 of 1000 weeks. Whether the week was typical and the trades really independent, though, the test does not say.</p>`)
+          T`<p>\(1 - ${tex(L4_PHI)} = ${tex(L4_P)}\). Without a real edge, an average at least this good would come up in only about 4 in 1,000 weeks. Whether the week was typical and the trades really independent, though, the test does not say.</p>`)
       },
       {
         type: 'choice',
@@ -1114,8 +1116,8 @@
         body: L(T`<p>Wie gut passt die Normalnäherung? Hier hat die Strategie keinen Vorteil: \(\mu = 0\), Gewinne pro Trade im Modell normalverteilt mit \(\sigma = 3\). Jeder Klick spielt je 1000 Backtests mit 5, 30 und 400 Trades durch und berechnet \(z = \bar x/(s/\sqrt n)\) mit dem geschätzten s. Simuliere mindestens 2000 Backtests je n und vergleiche.</p>`,
           T`<p>How good is the normal approximation? Here the strategy has no edge: \(\mu = 0\), profits per trade normal in the model with \(\sigma = 3\). Each click runs 1,000 backtests each with 5, 30 and 400 trades and computes \(z = \bar x/(s/\sqrt n)\) with the estimated s. Simulate at least 2,000 backtests per n and compare.</p>`),
         widget: zSim,
-        explain: L(T`<p>Bei 30 und 400 Trades liegen etwa 5 % der z-Werte außerhalb von \(\pm 1{,}96\) – so, wie die Normalverteilung es verspricht. Bei 5 Trades sind es mehr als doppelt so viele.</p>`,
-          T`<p>With 30 and 400 trades about 5% of the z-values lie outside \(\pm 1.96\) – just as the normal distribution promises. With 5 trades there are more than twice as many.</p>`)
+        explain: L(T`<p>Bei 400 Trades liegen etwa 5 % der z-Werte außerhalb von \(\pm 1{,}96\) – so, wie die Normalverteilung es verspricht; bei 30 Trades etwas mehr. Bei 5 Trades sind es mehr als doppelt so viele.</p>`,
+          T`<p>With 400 trades about 5% of the z-values lie outside \(\pm 1.96\) – just as the normal distribution promises; with 30 trades slightly more. With 5 trades there are more than twice as many.</p>`)
       },
       {
         type: 'choice',
@@ -1124,14 +1126,14 @@
           T`Simulation without a real edge: \(z = \bar x/(s/\sqrt n)\) for backtests with 5, 30 and 400 trades; the share with \(|z| > 1.96\) was counted.`),
         body: L(T`<p>Welcher Anteil der z-Werte lag bei <strong>5 Trades</strong> außerhalb von \(\pm 1{,}96\)?</p>`, T`<p>What share of the z-values lay outside \(\pm 1.96\) with <strong>5 trades</strong>?</p>`),
         options: [
-          { value: 5, label: L('etwa 5 %', 'about 5%'), why: L('Das gilt für 30 und 400 Trades. Schau auf den Wert für n = 5.', 'That holds for 30 and 400 trades. Look at the value for n = 5.') },
+          { value: 5, label: L('etwa 5 %', 'about 5%'), why: L('Das gilt ungefähr für 30 und 400 Trades. Schau auf den Wert für n = 5.', 'That holds roughly for 30 and 400 trades. Look at the value for n = 5.') },
           { value: 12, label: L('etwa 12 %', 'about 12%') },
           { value: 50, label: L('etwa 50 %', 'about 50%'), why: L('So schlimm ist es nicht – schau auf die Statistik unter dem Bild.', 'It is not that bad – look at the statistics below the chart.') }
         ],
         answer: 12,
         layout: 'grid',
-        explain: L(`<p>Exakt ${pct(T4_TAIL, 1)}. Mit 5 Trades ist s selbst sehr unsicher und oft zu klein; dann wird z zu groß. Bei normalverteilten Gewinnen folgt z genau der <strong>t-Verteilung</strong> mit n − 1 Freiheitsgraden, die breitere Ränder hat. Ihre zweiseitige 5-%-Schwelle liegt für n = 5 bei ${num(T4, 2)} statt 1,96, für n = 30 bei ${num(T29, 2)}. Bei Hunderten von Trades ist der Unterschied vernachlässigbar.</p>`,
-          `<p>Exactly ${pct(T4_TAIL, 1)}. With 5 trades, s itself is very uncertain and often too small; then z becomes too large. With normal profits, z follows exactly the <strong>t-distribution</strong> with n − 1 degrees of freedom, which has wider tails. Its two-sided 5% threshold is ${num(T4, 2)} instead of 1.96 for n = 5, and ${num(T29, 2)} for n = 30. With hundreds of trades the difference is negligible.</p>`)
+        explain: L(`<p>Exakt ${pct(T4_TAIL, 1)}. Mit 5 Trades ist s selbst sehr unsicher und oft zu klein; dann wird z zu groß. Bei normalverteilten Gewinnen ohne echten Vorteil (μ = 0) folgt z genau der <strong>t-Verteilung</strong> mit n − 1 Freiheitsgraden, die breitere Ränder hat. Ihre zweiseitige 5-%-Schwelle liegt für n = 5 bei ${num(T4, 2)} statt 1,96, für n = 30 bei ${num(T29, 2)}. Bei Hunderten von Trades ist der Unterschied vernachlässigbar.</p>`,
+          `<p>Exactly ${pct(T4_TAIL, 1)}. With 5 trades, s itself is very uncertain and often too small; then z becomes too large. With normal profits and no real edge (μ = 0), z follows exactly the <strong>t-distribution</strong> with n − 1 degrees of freedom, which has wider tails. Its two-sided 5% threshold is ${num(T4, 2)} instead of 1.96 for n = 5, and ${num(T29, 2)} for n = 30. With hundreds of trades the difference is negligible.</p>`)
       },
       {
         type: 'choice',
@@ -1244,7 +1246,7 @@
     const stats = h('p', { class: 'sim-stats', 'aria-live': 'polite' });
     const goal = h('p', { class: 'sim-goal' });
     el.append(simButtons([[L('20 Runden', '20 rounds'), () => run(20), true], [L('1 Runde', '1 round'), () => run(1)]]),
-      h('p', { class: 'muted small' }, L('Letzte Runde: z-Wert jeder der 20 Strategien', 'Last round: the z-value of each of the 20 strategies')), top,
+      h('p', { class: 'muted small' }, L('Letzte Runde: z-Wert jeder der 20 Strategien; gestrichelt die Schwelle für p = 0,05', 'Last round: the z-value of each of the 20 strategies; dashed, the threshold for p = 0.05')), top,
       SL.ui.legend([{ cls: 'c-emp', label: L('p > 0,05', 'p > 0.05') }, { cls: 'c-bad', label: L('„Gewinner“: p ≤ 0,05', '“winner”: p ≤ 0.05') }]),
       h('p', { class: 'muted small' }, L('Alle Runden: Anteil der Runden mit k Gewinnern', 'All rounds: share of rounds with k winners')), bottom,
       SL.ui.legend([{ cls: 'c-emp', label: L('simuliert', 'simulated') }, { cls: 'c-theory', label: L('Binomialverteilung, n = 20; p = 0,05', 'binomial distribution, n = 20; p = 0.05') }]),
@@ -1275,7 +1277,7 @@
       clear(top);
       const chart = SL.Chart(top, { x: [0.3, 20.7], y: [-3.5, 3.5], height: 170, xLabel: L('Strategie', 'Strategy'), integerX: true, xTicks: [1, 5, 10, 15, 20] })
         .hline(0, { cls: 'c-muted' })
-        .hline(L5_Z05, { cls: 'c-bad', label: L('p = 0,05', 'p = 0.05') });
+        .hline(L5_Z05, { cls: 'c-bad' });
       last.forEach((d, i) => {
         const y = Math.max(-3.4, Math.min(3.4, d.z));
         chart.marks([i + 1], { cls: d.win ? 'c-bad' : 'c-emp', lo: 0, hi: y }).dots([[i + 1, y]], { cls: d.win ? 'c-bad' : 'c-emp', r: 4 });
@@ -1486,8 +1488,8 @@
           { value: 'power', label: L('Der Test hat zu wenig Power', 'The test has too little power'), why: L('Power betrifft übersehene echte Effekte. Hier droht das Gegenteil: ein Fehlalarm.', 'Power concerns missed real effects. Here the danger is the opposite: a false alarm.') }
         ],
         answer: 'hidden',
-        explain: L(T`<p>Varianten durchzuprobieren, bis etwas signifikant wird, heißt <strong>p-Hacking</strong>. Weil sich ähnliche Varianten gleichen, ist die Chance auf einen Zufallstreffer kleiner als ${pct(L5_HACK, 0)} – meist aber ein Vielfaches von 1 %. Der Backtest ist <strong>überangepasst</strong>: Er passt zum Rauschen genau dieser Daten. Abhilfe: alle Varianten zählen (Bonferroni: \(0{,}05/${L5_VARIANTS} \approx ${tex(L5_HACK_CUT, 5)}\)) und die Siegerin auf frischen Daten prüfen (Märkte 4).</p>`,
-          T`<p>Trying variants until something becomes significant is called <strong>p-hacking</strong>. Because similar variants resemble each other, the chance of a lucky hit is smaller than ${pct(L5_HACK, 0)} – but usually still several times 1%. The backtest is <strong>overfitted</strong>: it fits the noise of exactly these data. The remedy: count every variant (Bonferroni: \(0.05/${L5_VARIANTS} \approx ${tex(L5_HACK_CUT, 5)}\)) and check the winner on fresh data (Markets 4).</p>`)
+        explain: L(T`<p>Varianten durchzuprobieren, bis etwas signifikant wird, heißt <strong>p-Hacking</strong>. Weil sich ähnliche Varianten gleichen, ist die Chance auf einen Zufallstreffer kleiner als ${pct(L5_HACK, 0)} – meist aber deutlich größer als 1 %. Der Backtest ist <strong>überangepasst</strong>: Er passt zum Rauschen genau dieser Daten. Abhilfe: alle Varianten zählen (Bonferroni: \(0{,}05/${L5_VARIANTS} \approx ${tex(L5_HACK_CUT, 5)}\)) und die Siegerin auf frischen Daten prüfen (Märkte 4).</p>`,
+          T`<p>Trying variants until something becomes significant is called <strong>p-hacking</strong>. Because similar variants resemble each other, the chance of a lucky hit is smaller than ${pct(L5_HACK, 0)} – but usually still well above 1%. The backtest is <strong>overfitted</strong>: it fits the noise of exactly these data. The remedy: count every variant (Bonferroni: \(0.05/${L5_VARIANTS} \approx ${tex(L5_HACK_CUT, 5)}\)) and check the winner on fresh data (Markets 4).</p>`)
       },
       {
         type: 'number',
@@ -1693,6 +1695,8 @@
         : L(T`<p>Ein Händler sagt bei ${n} Kurssprüngen ${k}-mal die Richtung richtig vorher. \(H_0\): Er rät, und jede Vorhersage stimmt unabhängig mit Wahrscheinlichkeit ½. Wie groß ist der einseitige p-Wert?</p>`,
           T`<p>A trader calls the direction of ${n} price jumps correctly ${k} times. \(H_0\): he is guessing, and each call is right independently with probability ½. What is the one-sided p-value?</p>`),
       answer: ans,
+      // Relative tolerance only: p-values down to 1/4096 must not be accepted within the default 0.0001.
+      tol: { rel: 0.01, abs: 1e-7 },
       hints: [
         L(`Mindestens ${k} von ${n}: zähle die Folgen mit ${terms.join(L(' oder ', ' or '))} Treffern.`, `At least ${k} of ${n}: count the sequences with ${terms.join(' or ')} hits.`),
         L(T`Unter \(H_0\) sind alle \(2^{${n}} = ${total}\) Folgen gleich wahrscheinlich.`, T`Under \(H_0\) all \(2^{${n}} = ${total}\) sequences are equally likely.`)
@@ -1846,8 +1850,8 @@
       solution: mode === 'z2'
         ? L(T`\(\sqrt n = 2 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), also \(n = ${tex(root)}^2 = ${ans}\) Trades.`,
           T`\(\sqrt n = 2 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), so \(n = ${tex(root)}^2 = ${ans}\) trades.`)
-        : L(T`\(\sqrt n \ge 1{,}96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), also \(n \ge ${tex(raw)}\): mindestens ${ans} Trades.`,
-          T`\(\sqrt n \ge 1.96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), so \(n \ge ${tex(raw)}\): at least ${ans} trades.`),
+        : L(T`\(\sqrt n \ge 1{,}96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), also \(n \ge ${tex(raw)}\): mindestens ${int(ans)} Trades.`,
+          T`\(\sqrt n \ge 1.96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), so \(n \ge ${tex(raw)}\): at least ${int(ans)} trades.`),
       mistakes: distinct(ans, [
         { value: root, message: L('Das ist √n. Quadriere noch.', 'That is √n. Now square it.') },
         { value: ratio * ratio, message: L(mode === 'z2' ? 'Damit wäre z = 1. Für z = 2 brauchst du viermal so viele Trades.' : 'Hier fehlt der Faktor 1,96.', mode === 'z2' ? 'That would give z = 1. For z = 2 you need four times as many trades.' : 'The factor 1.96 is missing here.') },
@@ -1987,8 +1991,8 @@
         L('Liegt die Schwelle genau beim wahren Vorteil, ist die Power 50 %.', 'If the threshold lies exactly at the true edge, the power is 50%.'),
         L(T`\(1{,}96 \cdot s/\sqrt n \le \mu\) nach \(n\) auflösen und aufrunden.`, T`Solve \(1.96 \cdot s/\sqrt n \le \mu\) for \(n\) and round up.`)
       ],
-      solution: L(T`\(\sqrt n \ge 1{,}96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), also \(n \ge ${tex(raw)}\): ${ans} Trades. Vorher geht ein Vorteil dieser Größe meist im Rauschen unter.`,
-        T`\(\sqrt n \ge 1.96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), so \(n \ge ${tex(raw)}\): ${ans} trades. Before that, an edge of this size mostly drowns in the noise.`),
+      solution: L(T`\(\sqrt n \ge 1{,}96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), also \(n \ge ${tex(raw)}\): ${int(ans)} Trades. Vorher geht ein Vorteil dieser Größe meist im Rauschen unter.`,
+        T`\(\sqrt n \ge 1.96 \cdot ${tex(s)}/${tex(mu)} = ${tex(root)}\), so \(n \ge ${tex(raw)}\): ${int(ans)} trades. Before that, an edge of this size mostly drowns in the noise.`),
       mistakes: distinct(ans, [
         { value: root, message: L('Das ist √n. Quadriere noch.', 'That is √n. Now square it.') },
         { value: ratio * ratio, message: L('Hier fehlt der Faktor 1,96.', 'The factor 1.96 is missing here.') },
@@ -2048,8 +2052,8 @@
       'A test tells you whether the profit of a new quoting rule is more than luck – and how many trades you need before you can see anything at all.'),
     situation: L(`<p>Du hast eine neue Quotierregel ausprobiert. Über ${MM_N} Trades verdiente sie im Mittel +0,05 Ticks pro Trade mehr als die alte, bei einer Standardabweichung von 1 Tick pro Trade. Eine Kollegin will sie sofort einführen. Echter Vorteil oder Glück?</p>`,
       `<p>You have tried out a new quoting rule. Over ${MM_N} trades it earned +0.05 ticks per trade more than the old one on average, with a standard deviation of 1 tick per trade. A colleague wants to adopt it at once. A real edge or luck?</p>`),
-    contributes: L(T`<p>Unter \(H_0\): „kein Vorteil“ ist der Standardfehler \(1/\sqrt{${MM_N}} = ${tex(MM_SE)}\), also \(z = ${tex(MM_Z)}\) und der einseitige p-Wert \(1 - \Phi(${tex(MM_Z)}) \approx ${tex(MM_P, 2)}\): kein Beleg. Aber auch kein Gegenbeweis: Selbst ein echter Vorteil von 0,05 Ticks würde nach ${MM_N} Trades nur mit Power ${pct(L3_POWER_MM, 0)} erkannt (Schwelle \(z \ge 1{,}96\)). Und wer 20 Regeln ausprobiert, findet mit ${pct(L5_FWER, 0)} Wahrscheinlichkeit einen Zufallsgewinner.</p>`,
-      T`<p>Under \(H_0\): “no edge” the standard error is \(1/\sqrt{${MM_N}} = ${tex(MM_SE)}\), so \(z = ${tex(MM_Z)}\) and the one-sided p-value is \(1 - \Phi(${tex(MM_Z)}) \approx ${tex(MM_P, 2)}\): no evidence. But no disproof either: even a real edge of 0.05 ticks would be detected after ${MM_N} trades only with power ${pct(L3_POWER_MM, 0)} (threshold \(z \ge 1.96\)). And trying 20 rules finds a lucky winner with probability ${pct(L5_FWER, 0)}.</p>`),
+    contributes: L(T`<p>Unter \(H_0\): „kein Vorteil“ ist der Standardfehler \(1/\sqrt{${MM_N}} = ${tex(MM_SE)}\), also \(z = ${tex(MM_Z)}\) und der einseitige p-Wert \(1 - \Phi(${tex(MM_Z)}) \approx ${tex(MM_P, 2)}\): kein Beleg. Aber auch kein Gegenbeweis: Selbst ein echter Vorteil von 0,05 Ticks würde nach ${MM_N} Trades nur mit Power ${pct(L3_POWER_MM, 0)} erkannt (Schwelle \(z \ge 1{,}96\)). Und wer 20 Regeln ohne jeden Vorteil unabhängig zum Niveau 5 % testet, findet mit ${pct(L5_FWER, 0)} Wahrscheinlichkeit mindestens einen Zufallsgewinner.</p>`,
+      T`<p>Under \(H_0\): “no edge” the standard error is \(1/\sqrt{${MM_N}} = ${tex(MM_SE)}\), so \(z = ${tex(MM_Z)}\) and the one-sided p-value is \(1 - \Phi(${tex(MM_Z)}) \approx ${tex(MM_P, 2)}\): no evidence. But no disproof either: even a real edge of 0.05 ticks would be detected after ${MM_N} trades only with power ${pct(L3_POWER_MM, 0)} (threshold \(z \ge 1.96\)). And testing 20 rules without any edge independently at the 5% level turns up at least one lucky winner with probability ${pct(L5_FWER, 0)}.</p>`),
     later: L('<p>Schon in Märkte 3 prüft dasselbe Werkzeug, ob die Steigung einer Regression mehr ist als Zufall. In Märkte 4 liest du Backtests ehrlich: Die Sharpe-Ratio mal √(Jahre) ist ungefähr ein t-Wert, und es zählt, wie viele Strategien du ausprobiert hast.</p>',
       '<p>First, in Markets 3, the same tool checks whether the slope of a regression is more than chance. In Markets 4 you read backtests honestly: the Sharpe ratio times √(years) is roughly a t-statistic, and the number of strategies you tried counts.</p>'),
     tasks: [bridgePValue, bridgeTradesNeeded, bridgeDecision]
@@ -2115,7 +2119,7 @@
       title: L('Der Trader mit der Glückssträhne', 'The trader on a lucky streak'),
       difficulty: 1,
       tags: ['statistics', 'counting'],
-      prompt: L(`<p>Ein Trader auf deinem Floor hat in ${I1_WINS} der letzten ${I1_WEEKS} Wochen besser abgeschnitten als seine Benchmark. Er hält das für Können.</p><p>Nimm an, niemand hat Können: Jede Woche schlägt jeder Trader die Benchmark unabhängig mit Wahrscheinlichkeit ½. Auf dem Floor sitzen ${I1_TRADERS} Trader. Wie wahrscheinlich hat <strong>mindestens einer</strong> von ihnen eine Bilanz von mindestens ${I1_WINS} aus ${I1_WEEKS} Wochen?</p>`,
+      prompt: L(`<p>Ein Trader auf deinem Floor hat in ${I1_WINS} der letzten ${I1_WEEKS} Wochen besser abgeschnitten als seine Benchmark. Er hält das für Können.</p><p>Nimm an, niemand hat Können: Jede Woche schlägt jeder Trader die Benchmark unabhängig mit Wahrscheinlichkeit ½. Auf dem Floor sitzen ${I1_TRADERS} Trader. Wie wahrscheinlich ist es, dass <strong>mindestens einer</strong> von ihnen eine Bilanz von mindestens ${I1_WINS} aus ${I1_WEEKS} Wochen hat?</p>`,
         `<p>A trader on your floor has beaten his benchmark in ${I1_WINS} of the last ${I1_WEEKS} weeks. He puts it down to skill.</p><p>Assume nobody has any skill: each week every trader beats the benchmark independently with probability ½. There are ${I1_TRADERS} traders on the floor. How likely is it that <strong>at least one</strong> of them has a record of at least ${I1_WINS} out of ${I1_WEEKS} weeks?</p>`),
       answer: I1_ANS,
       mistakes: [
@@ -2130,7 +2134,7 @@
       ],
       steps: [
         L('Formuliert die Nullhypothese: jede Woche ein fairer Münzwurf, unabhängig über Wochen und Trader.', 'States the null hypothesis: each week a fair coin toss, independent across weeks and traders.'),
-        L(`Ein Trader: ${I1_HITS} von ${I1_TOTAL} Folgen, also p ≈ ${num(I1_ONE, 4)} – für sich allein hoch signifikant.`, `One trader: ${I1_HITS} of ${I1_TOTAL} sequences, so p ≈ ${num(I1_ONE, 4)} – highly significant on its own.`),
+        L(`Ein Trader: ${I1_HITS} von ${I1_TOTAL} Folgen, also p ≈ ${num(I1_ONE, 4)} – für sich allein hoch signifikant.`, `One trader: ${I1_HITS} of ${int(I1_TOTAL)} sequences, so p ≈ ${num(I1_ONE, 4)} – highly significant on its own.`),
         L(`${I1_TRADERS} Trader: 1 − (1 − ${I1_HITS}/${I1_TOTAL})^${I1_TRADERS} ≈ ${num(I1_ANS, 3)} über das Gegenereignis.`, `${I1_TRADERS} traders: 1 − (1 − ${I1_HITS}/${I1_TOTAL})^${I1_TRADERS} ≈ ${num(I1_ANS, 3)} via the complement.`),
         L('Deutet: Der Beste wurde erst hinterher ausgewählt, seine Bilanz allein ist ein schwacher Beleg.', 'Interprets: the best was picked only afterwards, so his record alone is weak evidence.')
       ],

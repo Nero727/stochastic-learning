@@ -501,10 +501,17 @@ test('mastery: a learner without any data stands at 0 everywhere', () => {
 test('mastery: lessons, the level test, mixed review and interview problems raise a level step by step', () => {
   const id = 'werkzeuge-1';
   // Pinned: the interview page is left out, and unless `page` is false the test registers a stand-in for it;
-  // the level gets the stub problems `problems` (default three).
+  // the level gets the stub problems `problems` (default three). Loading the app takes the time, so there is
+  // one app per such setting, and each case replaces its progress as an import does.
+  const apps = {};
   const describe = (stored, page, problems) => {
-    const SL = withInterview(loadApp('de', { stored, skip: INTERVIEW_PAGE }), problems);
-    if (page !== false) SL.registerRoute('interview', { render: () => false });
+    const key = (page !== false) + '|' + (problems ? problems.join() : 'default');
+    if (!apps[key]) {
+      apps[key] = withInterview(loadApp('de', { skip: INTERVIEW_PAGE }), problems);
+      if (page !== false) apps[key].registerRoute('interview', { render: () => false });
+    }
+    const SL = apps[key];
+    SL.store.importText(JSON.stringify(Object.assign({ version: 1, lessons: {} }, stored)));
     return SL.mastery.describe(SL.levelById(id), DAY);
   };
 

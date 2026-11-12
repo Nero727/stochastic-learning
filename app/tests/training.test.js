@@ -208,6 +208,44 @@ test('calibration: a single group like 8.000 is not silently read as 8', () => {
   assert.equal(EN.calibration.widthText('fact', [1.5]), 'factor 1.5');
 });
 
+test('calibration: a mantissa before an exponent ("1.234e5") is not taken for a thousands group', () => {
+  // A German learner writing scientific notation with a point used to be told to write "1234".
+  const de = C.readBounds('1.234e5', '2e5', 'log');
+  assert.ok(de.ok, JSON.stringify(de));
+  near(de.lo, 123400, 1e-6, 'mantissa with a point');
+  assert.equal(C.ambiguousGroup('1.234E5'), null);
+  assert.equal(C.ambiguousGroup('1.234'), '1.234', 'a lone group stays ambiguous');
+  assert.ok(EN.calibration.readBounds('1.234e5', '2e5', 'log').ok);
+});
+
+test('calibration: a bound shows as typed, and a miss by a hair never looks like a hit', () => {
+  // A lower bound of 156.617 used to be previewed and reported as "156,6".
+  assert.equal(C.short(156.617, 6), '156,617');
+  assert.equal(C.short(156.617), '156,6');
+  assert.equal(EN.calibration.short(0.123456, 6), '0.123456');
+  // Truth 130.5144…, interval from 130.52: both would read "130,5", so the truth gets six digits.
+  const truth = Math.sqrt(17034);
+  assert.equal(C.truthDigits(130.52, 140, truth), 6);
+  assert.equal(C.full(truth, false, 6), '130,514');
+  assert.notEqual(C.short(130.52, 6), C.full(truth, false, 6));
+  assert.equal(C.truthDigits(120, 140, truth), 4);
+  assert.equal(C.full(truth), '130,5');
+  // Large values keep their form: every digit of an integer, m · 10^k beyond.
+  assert.equal(C.full(Math.pow(2, 48), false, 4), '281.474.976.710.656 \\((\\approx 2{,}81 \\cdot 10^{14})\\)');
+  assert.equal(C.short(2.815e14, 6), '\\(2{,}815 \\cdot 10^{14}\\)');
+  assert.equal(C.short(2.815e14), '\\(2{,}82 \\cdot 10^{14}\\)');
+});
+
+test('calibration: probability widths are counted in percentage points, singular and below one point', () => {
+  // The summary used to say "1 Prozentpunkte", and a width of 0.4 points read as "0 percentage points".
+  assert.equal(C.widthText('prob', [0.01]), '1 Prozentpunkt');
+  assert.equal(EN.calibration.widthText('prob', [0.01]), '1 percentage point');
+  assert.equal(C.widthText('prob', [0.004, 0.004]), '0,4 Prozentpunkte');
+  assert.equal(EN.calibration.widthText('prob', [0.2]), '20 percentage points');
+  assert.equal(C.widthText('prob', [0, 0]), '0 Prozentpunkte');
+  assert.equal(C.widthText('prob', []), '–');
+});
+
 // ---------- Calibration: questions ----------
 
 const ROUNDS_PER_GENERATOR = 40;
