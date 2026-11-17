@@ -106,8 +106,9 @@ SL.app.route()           // browser only: draws the current address again, from 
 
 - The page lives at `#/<kind>/<id>/<sub>/…`. `kind`: lower-case letters,
   digits and hyphens; each kind once; not one of the app's own (`bereich`,
-  `l`, `wiederholen`, `uebung`, `test`, `wozu`, `lektion`, `modul`, `check`,
-  `training`).
+  `kurs`, `l`, `wiederholen`, `uebung`, `test`, `wozu`, `lektion`, `modul`,
+  `check`, `training`; `kurs` is the course overview the polish package
+  added).
 - `render(el, id, sub, rest)`: `el` is the emptied `<main>`. `id` and `sub`
   are the next two parts of the address, decoded, or `undefined`; `rest` is
   the list of all parts after the kind. Before `render` the router clears the
@@ -120,8 +121,14 @@ SL.app.route()           // browser only: draws the current address again, from 
   throws, the page shows a message and the error goes to the console.
 - `title`: text for the browser tab, or `(id, sub) → text`.
 - `nav`: which link of the top navigation is marked: `'training'` (default),
-  `'home'` or an area id such as `'wahrscheinlichkeit'`; or `(id, sub) →` one
-  of these.
+  `'home'`, `'kurs'` or an area id such as `'wahrscheinlichkeit'`; or
+  `(id, sub) →` one of these. Since the polish package the navigation has
+  three links, *Start* · *Kurs* · *Training* (on a phone behind a menu
+  button); `'kurs'` and every area id mark *Kurs*. A page below *Kurs* that
+  has a breadcrumb (area page, five-phase lesson, *Wozu?*, the interview
+  problems of a level) starts it with *Kurs* (`#/kurs`), a training page
+  with *Start* › *Training*; card lessons, practice and tests use the
+  player's layout without one.
 - `player`: `true` or `(id, sub) → bool` for the card player's layout (no
   footer, room for a fixed bar at the bottom).
 
@@ -146,7 +153,9 @@ SL.toolStatus(tool)      // the status text or '', never throws
 
 - A card in the "Training" section of the home page and on the hub page
   `#/training`. The section and the "Training" link in the top navigation
-  appear with the first registered tool.
+  appear with the first registered tool. Since the polish package the home
+  page shows only title and status (the blurb is on `#/training`), and the
+  status of the tool `mix` also feeds the home page's "Heute" / "Today" card.
 - `id`: lower-case letters, digits, hyphens; unique. `order`: a number, cards
   are sorted ascending (the assigned values are in the table "Names" below).
   `title` and `blurb` (one sentence): plain text, no HTML or TeX. `href`: the
@@ -185,6 +194,13 @@ SL.levelExtras(level)          // what the area page draws: the nodes of all fea
   ascending, default 100.
 - The nodes follow "Level-Test" at the end of the path. A function that
   throws is logged to the console and left out.
+- Since the polish package the optional part of a level is folded: level
+  practice, the level test and every level extra (the interview problems,
+  for example) sit inside the group "Vertiefen (freiwillig)" / "Go deeper
+  (optional)" after the lessons, *Wozu?* and *Fehler wiederholen*
+  (`pathPlan()` and `deeperGroup()` in `app/js/levels.js`). The group's
+  summary lists the titles of its nodes, so keep `title` short. A locked
+  level keeps its placement test outside the group, right after its lessons.
 
 ```js
 SL.registerLevelExtra((level) => {
@@ -217,6 +233,12 @@ SL.store.dayKey(date?)             // 'YYYY-MM-DD' in local time, today by defau
   functions each time; never keep it in a variable while the file loads.
 - Features never touch `localStorage`. Progress stored before the upgrade has
   no `extras` and loads as before.
+- Since the polish package the progress can live in a file kept by the
+  helper (`app/js/features/sync.js`, page `#/fortschritt`), and two copies of
+  it are merged (`SL.store.merge` in `app/js/core/store.js`). Every key needs
+  a merge rule in the table `EXTRAS` there; without one the record is merged
+  as a whole and the side that saved last wins, so what the other copy
+  recorded is lost. `docs/AUTHORING.md`, "Features", has the rules.
 
 ```js
 const data = () => SL.store.extra('market', () => ({ best: {}, rounds: 0 }));
@@ -231,7 +253,8 @@ const interview = SL.store.extra('interview');   // another feature's record or 
 SL.tutor.activityContext({ where, title, description, state, unlocked, reference, assessment?, reason?, mode? })
 SL.tutor.registerMode(id, text)
 SL.tutor.setFocus(target)  SL.tutor.offerFocus(target)  SL.tutor.refresh()  SL.tutor.getFocus()
-// target: { id, label, snapshot() → context, alive?() → bool, onHelp?(), soft? }
+// target: { id, label, snapshot() → context, alive?() → bool, onHelp?(), soft?, role?, entry? }
+// entry (polish): the target's own button on the page that opens the panel; the floating button then stays hidden
 // task meta, in SL.ui.taskCard(task, { tutor: { label, meta: () => ({ mode, where, scenario?, assessment?, assessed? }) } })
 ```
 
@@ -446,6 +469,11 @@ into a file path.
 | B interview | `interview` | `interview` (20) | `interview` | `interview` | `.interview-` |
 | C market game | `markt` | `markt` (30) | `market` | `market` | `.market-` |
 | D calibration, sprint | `kalibrierung`, `sprint` | `kalibrierung` (40), `sprint` (50) | `calibration`, `sprint` | `calibration`, `sprint` | `.calib-`, `.sprint-` |
+| Polish: progress file | `fortschritt` (nav `'home'`) | – | `sync` (`hideFileNote`) | – | `.sync-` |
+
+The polish package also made `kurs` an app route (the course overview, not
+for features) and a nav value. Nav values: `'home'`, `'kurs'`, `'training'`
+or an area id.
 
 Each package registers its own tutor modes. A feature's style sheet styles only classes with its own prefix and uses the
 colour tokens of `app/styles.css` (`--surface`, `--border`, `--accent`,
@@ -888,3 +916,21 @@ Assumes: Prozesse 8, Märkte 1 and 5, Werkzeuge 4. Introduces: exponential utili
 | 11 | Märkte 6 – geometric Brownian motion | Quoting a €5 share and a €500 share: the same risk in per cent? | percentage moves, the lognormal distribution, estimating \(\sigma\) | Märkte 7–8 |
 | 12 | Märkte 7 – options, Black–Scholes | A client asks for a price on a call option | replication, the Black–Scholes formula, delta hedging, gamma against theta | Märkte 8 |
 | 12 | Märkte 8 – optimal market making | How wide, and how far skewed against your inventory? | reservation price and optimal spread derived, strategies simulated, the model's limits – the end of the thread | – |
+
+## Open ideas (not scheduled)
+
+The improvement suggestions at the end of Astra's audit of 17 November
+(`docs/astra/ASTRA_REVIEW_MAERKTE_1-4_1117.md`, `…_MAERKTE_5-8_1117.md`,
+`…_TRAINING_1117.md`); size S/M/L as Astra estimated it. Nothing here is
+planned yet.
+
+- **S** Märkte 1–4: put the essential model conditions directly on graded cards and generated tasks.
+- **M** Märkte 1–4: a lesson segment contrasting linear prediction, conditional expectation, mean-response intervals and prediction intervals.
+- **M** Märkte 1–4: a dependent-return example showing when Sharpe annualisation and the \(1/\sqrt{\text{years}}\) uncertainty approximation fail.
+- **M** Märkte 1–4: a small chronological backtest exercise covering overlapping labels, repeated holdout use and survivorship bias.
+- **S** Märkte 5–8: a worked P&L decomposition (delta, gamma, theta, vega) before the final Greeks transfer question – done in the polish package (new graded card in `m7-greeks`).
+- **M** Märkte 5–8: a time-step comparison in the market-making simulator, showing how profit and inventory statistics change under refinement.
+- **M** Märkte 5–8: a final interview capstone – estimate \(\sigma\) and \(\kappa\), choose quotes for a given inventory, defend the choice under parameter uncertainty and adverse selection.
+- **M** Training: an integrated market-making round with quote size and a bankroll or risk limit (adverse selection and inventory risk together).
+- **S** Training: ask for a short rationale before settlement (fair value, why this spread, what a fill would imply) and come back to it in the debrief.
+- **M** Training: unseen numerical variants of interview problems as evidence for the mastery map, since remembered answers show less transfer than fresh problems.

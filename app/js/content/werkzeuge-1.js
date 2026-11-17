@@ -1820,17 +1820,20 @@
 
   // Two stages: a quiet phase, then a busy one. Decay factors multiply, exponents add.
   function mmTwoPhases(rng) {
-    const l1 = rng.pick([0.1, 0.2, 0.25]);
-    const t1 = rng.pick([2, 4, 5]);
-    const l2 = rng.pick([0.5, 0.8, 1]);
-    const t2 = rng.pick([1, 2, 3]);
+    let l1, t1, l2, t2, answer;
+    do { // drawn again when the answer happens to match a given rate (e^(-0.7) ≈ 0.5)
+      l1 = rng.pick([0.1, 0.2, 0.25]);
+      t1 = rng.pick([2, 4, 5]);
+      l2 = rng.pick([0.5, 0.8, 1]);
+      t2 = rng.pick([1, 2, 3]);
+      answer = exp(-(l1 * t1 + l2 * t2));
+    } while ([l1, l2].some((l) => SL.ui.isCorrect(l, { answer })));
     const x1 = l1 * t1;
     const x2 = l2 * t2;
     const x = x1 + x2;
-    const answer = exp(-x);
     return {
-      prompt: L(T`<p>Im Modell ist es zuerst ruhig: ${t1} Sekunden lang kommen Orders mit \(\lambda = ${tex(l1)}\) pro Sekunde. Dann wird es lebhaft: ${t2} Sekunden lang mit \(\lambda = ${tex(l2)}\) pro Sekunde. Wie wahrscheinlich hat deine Quote nach diesen ${t1 + t2} Sekunden noch keine Order bekommen?</p>`,
-        T`<p>In the model it is quiet at first: for ${t1} seconds orders arrive at \(\lambda = ${tex(l1)}\) per second. Then it gets busy: for ${t2} seconds at \(\lambda = ${tex(l2)}\) per second. How likely is it that your quote has had no order after these ${t1 + t2} seconds?</p>`),
+      prompt: L(T`<p>Im Modell ist es zuerst ruhig: ${t1} Sekunden lang kommen Orders mit \(\lambda = ${tex(l1)}\) pro Sekunde. Dann wird es lebhaft: ${t2} ${t2 === 1 ? 'Sekunde' : 'Sekunden'} lang mit \(\lambda = ${tex(l2)}\) pro Sekunde. Wie wahrscheinlich hat deine Quote nach diesen ${t1 + t2} Sekunden noch keine Order bekommen?</p>`,
+        T`<p>In the model it is quiet at first: for ${t1} seconds orders arrive at \(\lambda = ${tex(l1)}\) per second. Then it gets busy: for ${t2} ${t2 === 1 ? 'second' : 'seconds'} at \(\lambda = ${tex(l2)}\) per second. How likely is it that your quote has had no order after these ${t1 + t2} seconds?</p>`),
       answer,
       hints: [
         L(T`Erst zerfällt die Wahrscheinlichkeit um den Faktor \(e^{-${tex(l1)} \cdot ${t1}}\), dann um \(e^{-${tex(l2)} \cdot ${t2}}\).`, T`First the probability decays by the factor \(e^{-${tex(l1)} \cdot ${t1}}\), then by \(e^{-${tex(l2)} \cdot ${t2}}\).`),

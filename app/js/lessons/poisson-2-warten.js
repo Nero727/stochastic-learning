@@ -69,13 +69,16 @@
   }
 
   function memoryless(rng) {
-    const rate = rng.pick([0.2, 0.3, 0.5, 0.8, 1]);
-    const waited = rng.pick([3, 4, 5, 8, 10]);
-    const u = rng.pick([1, 2, 3]);
-    const ans = 1 - Math.exp(-rate * u);
+    let rate, waited, u, ans;
+    do { // drawn again when the answer happens to repeat the rate (1 − e^(−1.6) ≈ 0.80 for λ = 0.8)
+      rate = rng.pick([0.2, 0.3, 0.5, 0.8, 1]);
+      waited = rng.pick([3, 4, 5, 8, 10]);
+      u = rng.pick([1, 2, 3]);
+      ans = 1 - Math.exp(-rate * u);
+    } while (SL.ui.isCorrect(rate, { answer: ans }));
     return {
-      prompt: L(T`<p>Fills kommen als Poisson-Prozess mit \(\lambda = ${tex(rate)}\) pro Minute. Seit <strong>${waited} Minuten</strong> gab es keinen Fill. Wie groß ist die Wahrscheinlichkeit für mindestens einen Fill in den <strong>nächsten ${u} Minuten</strong>?</p>`,
-        T`<p>Fills arrive as a Poisson process with \(\lambda = ${tex(rate)}\) per minute. There has been no fill for <strong>${waited} minutes</strong>. What is the probability of at least one fill in the <strong>next ${u} minutes</strong>?</p>`),
+      prompt: L(T`<p>Fills kommen als Poisson-Prozess mit \(\lambda = ${tex(rate)}\) pro Minute. Seit <strong>${waited} Minuten</strong> gab es keinen Fill. Wie groß ist die Wahrscheinlichkeit für mindestens einen Fill ${u === 1 ? 'in der <strong>nächsten Minute</strong>' : `in den <strong>nächsten ${u} Minuten</strong>`}?</p>`,
+        T`<p>Fills arrive as a Poisson process with \(\lambda = ${tex(rate)}\) per minute. There has been no fill for <strong>${waited} minutes</strong>. What is the probability of at least one fill in the <strong>${u === 1 ? 'next minute' : `next ${u} minutes`}</strong>?</p>`),
       answer: ans,
       hints: [L(T`Gedächtnislosigkeit: \(P(T \le s + u \mid T > s) = P(T \le u)\).`, T`Memorylessness: \(P(T \le s + u \mid T > s) = P(T \le u)\).`)],
       solution: L(T`Die bisherige Wartezeit spielt keine Rolle: \[P(T \le ${waited} + ${u} \mid T > ${waited}) = 1 - e^{-${tex(rate)}\cdot ${u}} \approx ${tex(ans, 4)}.\]`,
@@ -496,8 +499,8 @@
               solution: L(T`\(E[T_1] = 1/\lambda = 1/${tex(rate)} \approx ${tex(1 / rate, 3)}\) Minuten.`, T`\(E[T_1] = 1/\lambda = 1/${tex(rate)} \approx ${tex(1 / rate, 3)}\) minutes.`)
             },
             {
-              prompt: L(T`<p>Seit <strong>${waited} Minuten</strong> gab es keinen Fill. Ein Kollege meint, ein Fill sei „jetzt überfällig“. Wie groß ist im Modell die Wahrscheinlichkeit für einen Fill in den <strong>nächsten ${u} Minuten</strong>?</p>`,
-                T`<p>There has been no fill for <strong>${waited} minutes</strong>. A colleague says a fill is “overdue by now”. In the model, what is the probability of a fill in the <strong>next ${u} minutes</strong>?</p>`),
+              prompt: L(T`<p>Seit <strong>${waited} Minuten</strong> gab es keinen Fill. Ein Kollege meint, ein Fill sei „jetzt überfällig“. Wie groß ist im Modell die Wahrscheinlichkeit für einen Fill ${u === 1 ? 'in der <strong>nächsten Minute</strong>' : `in den <strong>nächsten ${u} Minuten</strong>`}?</p>`,
+                T`<p>There has been no fill for <strong>${waited} minutes</strong>. A colleague says a fill is “overdue by now”. In the model, what is the probability of a fill in the <strong>${u === 1 ? 'next minute' : `next ${u} minutes`}</strong>?</p>`),
               answer: pNext,
               hints: [L('Gedächtnislosigkeit.', 'Memorylessness.')],
               solution: L(T`\(P = 1 - e^{-${tex(rate)}\cdot ${u}} \approx ${tex(pNext, 4)}\) – genauso groß wie zu Beginn. Die ${waited} Minuten spielen im Modell keine Rolle.`,

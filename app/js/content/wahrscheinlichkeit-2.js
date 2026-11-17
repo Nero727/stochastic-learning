@@ -1214,7 +1214,8 @@
 
   function formulaDirect(rng) {
     const pB = rng.pick([0.2, 0.25, 0.4, 0.5, 0.8]);
-    const q = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75]);
+    let q;
+    do { q = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75]); } while (q === pB); // the answer should not repeat P(B)
     const pAB = Math.round(pB * q * 1000) / 1000;
     const answer = pAB / pB;
     return {
@@ -1370,10 +1371,15 @@
   // Difficulty 3: reverse a condition, combine steps, market-making contexts.
 
   function reverseCond(rng) {
+    // Drawn again while the answer would repeat a given share (for P(large) = P(buy) the two conditionals agree).
+    const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
     if (rng.bernoulli(0.5)) {
-      const pL = rng.pick([0.2, 0.25, 0.3, 0.4]);
-      const pBuy = rng.pick([0.4, 0.5, 0.6]);
-      const c = rng.pick([0.5, 0.6, 0.7, 0.75, 0.8]);
+      let pL, pBuy, c;
+      do {
+        pL = rng.pick([0.2, 0.25, 0.3, 0.4]);
+        pBuy = rng.pick([0.4, 0.5, 0.6]);
+        c = rng.pick([0.5, 0.6, 0.7, 0.75, 0.8]);
+      } while (repeats(pL * c / pBuy, [pL, pBuy, c]));
       const joint = pL * c;
       const answer = joint / pBuy;
       return {
@@ -1392,9 +1398,12 @@
         ])
       };
     }
-    const pI = rng.pick([0.05, 0.1, 0.15, 0.2]);
-    const c = rng.pick([0.6, 0.7, 0.8, 0.9]);
-    const pL = rng.pick([0.25, 0.3, 0.4]);
+    let pI, c, pL;
+    do {
+      pI = rng.pick([0.05, 0.1, 0.15, 0.2]);
+      c = rng.pick([0.6, 0.7, 0.8, 0.9]);
+      pL = rng.pick([0.25, 0.3, 0.4]);
+    } while (repeats(pI * c / pL, [pI, c, pL]));
     const joint = pI * c;
     const answer = joint / pL;
     return {
@@ -1483,7 +1492,8 @@
 
   function independenceBackwards(rng) {
     const p = rng.pick([0.2, 0.3, 0.4, 0.5]);
-    const q = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6]);
+    let q;
+    do { q = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6]); } while (q === p); // exchange 2 should not just repeat exchange 1
     const u = Math.round((p + q - p * q) * 10000) / 10000;
     const answer = 1 - (1 - u) / (1 - p);
     return {

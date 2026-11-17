@@ -1544,7 +1544,8 @@
   // Difficulty 3: optimal quote distance for G(δ) = A·δ·e^{-kδ}.
   function optimalQuote(rng) {
     const k = rng.pick([0.2, 0.25, 0.4, 0.5, 0.8]);
-    const A = rng.pick([1, 2, 5]);
+    let A;
+    do { A = rng.pick([1, 2, 5]); } while (A !== 1 && A === 1 / k); // the factor must not repeat the answer (5δe^(−0.2δ) peaks at δ = 5)
     const answer = 1 / k;
     const As = A === 1 ? '' : A + ' \\cdot ';
     return {

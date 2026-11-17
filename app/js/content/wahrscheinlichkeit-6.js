@@ -1956,14 +1956,17 @@
   }
 
   function cdfFormula(rng) {
-    const c = rng.pick([2, 4, 5, 10]);
-    const i = rng.int(0, 3);
-    let j = rng.int(i + 1, 4);
-    if (i === 0 && j === 4) j = 3;
-    const a = (i * c) / 4;
-    const b = (j * c) / 4;
-    const F = (x) => (x * x) / (c * c);
-    const p = F(b) - F(a);
+    let c, a, b, F, p;
+    do { // drawn again when the probability happens to repeat a bound (0.5 for 0.5 < X ≤ 1.5 on [0, 2])
+      c = rng.pick([2, 4, 5, 10]);
+      const i = rng.int(0, 3);
+      let j = rng.int(i + 1, 4);
+      if (i === 0 && j === 4) j = 3;
+      a = (i * c) / 4;
+      b = (j * c) / 4;
+      F = (x) => (x * x) / (c * c);
+      p = F(b) - F(a);
+    } while ([a, b].some((x) => SL.ui.isCorrect(x, { answer: p })));
     const what = rng.bernoulli(0.5) ? L('Der Spread X (in Cent)', 'The spread X (in cents)') : L('Die Wartezeit X (in Minuten)', 'The waiting time X (in minutes)');
     return {
       prompt: L(T`<p>${what} hat die Verteilungsfunktion \(F(x) = \tfrac{x^2}{${c * c}}\) für \(0 \le x \le ${c}\). Wie wahrscheinlich ist \(${tex(a)} < X \le ${tex(b)}\)?</p>`,
@@ -2103,8 +2106,12 @@
   function inversionTask(rng) {
     const lam = rng.pick([0.5, 1, 2, 4]);
     if (rng.bernoulli(0.5)) {
-      const u = rng.pick([0.1, 0.2, 0.3, 0.6, 0.8]);
-      const t = -Math.log(u) / lam;
+      let u;
+      let t;
+      do { // not when the waiting time happens to repeat U (−ln 0.3 / 4 ≈ 0.30)
+        u = rng.pick([0.1, 0.2, 0.3, 0.6, 0.8]);
+        t = -Math.log(u) / lam;
+      } while (SL.ui.isCorrect(u, { answer: t }));
       return {
         prompt: L(T`<p>Eine Simulation erzeugt Fill-Wartezeiten mit \(t = -\ln(U) / \lambda\), Rate \(\lambda = ${tex(lam)}\) pro Sekunde. Gezogen wird \(U = ${tex(u)}\). Welche Wartezeit in Sekunden ergibt sich?</p>`,
           T`<p>A simulation produces fill waiting times with \(t = -\ln(U) / \lambda\), rate \(\lambda = ${tex(lam)}\) per second. It draws \(U = ${tex(u)}\). Which waiting time in seconds results?</p>`),
@@ -2139,7 +2146,7 @@
 
   function quoteWidth(rng) {
     const sd = rng.pick([1.5, 2, 2.5, 3, 4]);
-    const k = rng.int(1, 3);
+    const k = rng.int(2, 3); // for 68% the answer would just be the given σ
     const w = k * sd;
     const share = pct(RULE[k - 1], k === 3 ? 1 : 0);
     const raw = [{ value: (k + 1) * sd, message: L('Das ist ±' + (k + 1) + 'σ – das deckt mehr ab als ' + share + '.', 'That is ±' + (k + 1) + 'σ – it covers more than ' + share + '.') }];
@@ -2216,7 +2223,7 @@
     const answer = 1 - phi;
     return {
       prompt: L(T`<p>Du bist long: Dein Inventar ist +1 Lot. Im Modell ist die Änderung des Mittelkurses in der nächsten Minute \(N(0, ${tex(sd)}^2)\) Cent. Wie wahrscheinlich <strong>fällt</strong> der Kurs um mehr als ${num(w)} Cent? Es ist \(\Phi(${tex(z)}) \approx ${tex(phi)}\).</p>`,
-        T`<p>You are long: your inventory is +1 lot. In the model, the change of the mid-price in the next minute is \(N(0, ${tex(sd)}^2)\) cents. How likely is the price to <strong>fall</strong> by more than ${num(w)} cents? You have \(\Phi(${tex(z)}) \approx ${tex(phi)}\).</p>`),
+        T`<p>You are long: your inventory is +1 lot. In the model, the change of the mid-price in the next minute is \(N(0, ${tex(sd)}^2)\) cents. How likely is the price to <strong>fall</strong> by more than ${num(w)} ${w === 1 ? 'cent' : 'cents'}? You have \(\Phi(${tex(z)}) \approx ${tex(phi)}\).</p>`),
       answer,
       hints: [
         L(T`Standardisieren: \(z = \tfrac{-${tex(w)} - 0}{${tex(sd)}}\).`, T`Standardise: \(z = \tfrac{-${tex(w)} - 0}{${tex(sd)}}\).`),

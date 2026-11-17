@@ -768,7 +768,9 @@
   // Short tick labels, so that they fit at 320 px; the axis label names the unit (minutes).
   const SIG_LABELS = ['10 s', '1', '5', '15', '30', '60'];
   const SIG_TARGET = 3;
-  // Expected measured daily volatility in per cent of the 50-€ price: √(50² + n · s²/2) cents, 50 cents = 1 %.
+  // Square root of the expected realised variance, in per cent of the 50-€ price: √(50² + n · s²/2) cents, 50 cents = 1 %.
+  // The widget compares it with the root of the realised variance averaged over the days (like with like): the average
+  // of the single days' roots lies below it on coarse grids (Jensen; about 0.96 % instead of 1 % at 60 minutes).
   const sigExpected = (k) => Math.sqrt(L3_TRUE * L3_TRUE + (SIG_TRADES / k) * L3_BOUNCE) / L3_TRUE;
 
   // A simplified 6-hour day: a mid-price with true daily volatility 1 %, a trade every 10 seconds at bid or ask;
@@ -794,8 +796,8 @@
     }, true]]), seg.el, box,
     SL.ui.legend([
       { cls: 'c-muted', label: L('einzelne Tage', 'single days') },
-      { cls: 'c-emp', label: L('Mittel über alle Tage', 'average over all days') },
-      { cls: 'c-theory is-line', label: L('erwartet', 'expected') },
+      { cls: 'c-emp', label: L('alle Tage: √(mittlere realisierte Varianz)', 'all days: √(average realised variance)') },
+      { cls: 'c-theory is-line', label: L('√(erwartete realisierte Varianz)', '√(expected realised variance)') },
       { cls: 'c-alt is-line', label: L('wahre Volatilität', 'true volatility') }
     ]), stats, goal);
 
@@ -829,11 +831,12 @@
       chart.line(SIG_STEPS.map((k, i) => [i, mode === 'trade' ? sigExpected(k) : 1]), { cls: 'c-theory' });
       days.forEach((d) => chart.dots(d[mode].map((v, i) => [i, v]), { cls: 'c-muted', r: 2.5 }));
       if (days.length) {
-        const means = SIG_STEPS.map((k, i) => S.mean(days.map((d) => d[mode][i])));
+        // Average the days' realised variances first, then take the root – the same order as for the orange curve.
+        const means = SIG_STEPS.map((k, i) => Math.sqrt(S.mean(days.map((d) => d[mode][i] * d[mode][i]))));
         chart.dots(means.map((v, i) => [i, v]), { cls: 'c-emp', r: 5 });
         const at = (i) => pct(means[i] / 100, 2);
-        stats.textContent = L(days.length + (days.length === 1 ? ' Tag' : ' Tage') + '; gemessene Tagesvolatilität im Mittel: alle 10 s ' + at(0) + '; alle 5 min ' + at(2) + '; alle 60 min ' + at(5) + ' (wahr: 1 %)',
-          days.length + (days.length === 1 ? ' day' : ' days') + '; measured daily volatility on average: every 10 s ' + at(0) + '; every 5 min ' + at(2) + '; every 60 min ' + at(5) + ' (true: 1%)');
+        stats.textContent = L(days.length + (days.length === 1 ? ' Tag' : ' Tage') + '; Wurzel der mittleren realisierten Varianz: alle 10 s ' + at(0) + '; alle 5 min ' + at(2) + '; alle 60 min ' + at(5) + ' (wahr: 1 %)',
+          days.length + (days.length === 1 ? ' day' : ' days') + '; root of the average realised variance: every 10 s ' + at(0) + '; every 5 min ' + at(2) + '; every 60 min ' + at(5) + ' (true: 1%)');
       } else {
         stats.textContent = L('Noch kein Handelstag simuliert.', 'No trading day simulated yet.');
       }
@@ -950,8 +953,8 @@
         body: L('<p>Ein vereinfachter Handelstag von 6 Stunden: Der Mittelkurs einer 50-€-Aktie schwankt mit der wahren Tagesvolatilität 1 % (50 Cent). Alle 10 Sekunden wird am Bid oder am Ask gehandelt, Spread 2 Cent. Die Tagesvolatilität wird aus Renditen im Abstand von 10 Sekunden bis 60 Minuten geschätzt. Simuliere mindestens drei Tage und schalte auch auf Mittelkurse um.</p>',
           '<p>A simplified 6-hour trading day: the mid-price of a €50 share fluctuates with the true daily volatility of 1% (50 cents). Every 10 seconds there is a trade at the bid or the ask, spread 2 cents. The daily volatility is estimated from returns spaced 10 seconds to 60 minutes apart. Simulate at least three days, and also switch to mid-prices.</p>'),
         widget: signatureSim,
-        explain: L('<p>Je feiner das Raster, desto höher die gemessene Volatilität: Alle 10 Sekunden misst du gut 1,6 % statt 1 %. Ab etwa 5 Minuten liegt die Messung nahe am wahren Wert, schwankt aber von Tag zu Tag stärker. Mit Mittelkursen verschwindet der Effekt.</p>',
-          '<p>The finer the grid, the higher the measured volatility: every 10 seconds you measure over 1.6% instead of 1%. From about 5 minutes on the measurement is close to the true value, but varies more from day to day. With mid-prices the effect disappears.</p>')
+        explain: L('<p>Je feiner das Raster, desto höher die gemessene Volatilität: Alle 10 Sekunden misst du gut 1,6 % statt 1 %. Ab etwa 5 Minuten liegt die Messung nahe am wahren Wert, schwankt aber von Tag zu Tag stärker. Mit Mittelkursen verschwindet der Effekt. Blau mittelt erst die realisierten Varianzen der Tage und zieht dann die Wurzel, wie Orange; das Mittel der grauen Tageswerte selbst läge bei groben Rastern etwas tiefer.</p>',
+          '<p>The finer the grid, the higher the measured volatility: every 10 seconds you measure over 1.6% instead of 1%. From about 5 minutes on the measurement is close to the true value, but varies more from day to day. With mid-prices the effect disappears. Blue first averages the days’ realised variances and then takes the root, as orange does; the average of the grey day values themselves would lie a little lower on coarse grids.</p>')
       },
       {
         type: 'choice',
@@ -993,8 +996,8 @@
           answer: 'a',
           explain: L('Das ist die Varianz einer Preisänderung bei festem Mittelkurs, aus der Lektion zur Autokorrelation.', 'That is the variance of a price change with a fixed mid-price, from the lesson on autocorrelation.')
         },
-        explain: L(T`<p>\(50^2 + ${L3_N} \cdot 2 = 2500 + ${L3_N * L3_BOUNCE} = ${L3_RV_BOUNCE}\) Cent². Gemessen wird also \(\sqrt{${L3_RV_BOUNCE}} \approx ${tex(Math.sqrt(L3_RV_BOUNCE), 1)}\) Cent \(\approx ${tpct(Math.sqrt(L3_RV_BOUNCE) / 5000, 2)}\) statt 1 %. Mit allen 2160 Zehn-Sekunden-Renditen wären es \(${L3_RV_FINE}\) Cent², also etwa \(${tpct(Math.sqrt(L3_RV_FINE) / 5000, 2)}\).</p>`,
-          T`<p>\(50^2 + ${L3_N} \cdot 2 = 2500 + ${L3_N * L3_BOUNCE} = ${L3_RV_BOUNCE}\) cents². So you measure \(\sqrt{${L3_RV_BOUNCE}} \approx ${tex(Math.sqrt(L3_RV_BOUNCE), 1)}\) cents \(\approx ${tpct(Math.sqrt(L3_RV_BOUNCE) / 5000, 2)}\) instead of 1%. With all 2160 ten-second returns it would be \(${L3_RV_FINE}\) cents², so about \(${tpct(Math.sqrt(L3_RV_FINE) / 5000, 2)}\).</p>`)
+        explain: L(T`<p>\(50^2 + ${L3_N} \cdot 2 = 2500 + ${L3_N * L3_BOUNCE} = ${L3_RV_BOUNCE}\) Cent². Das entspricht einer Tagesvolatilität von \(\sqrt{${L3_RV_BOUNCE}} \approx ${tex(Math.sqrt(L3_RV_BOUNCE), 1)}\) Cent \(\approx ${tpct(Math.sqrt(L3_RV_BOUNCE) / 5000, 2)}\) statt 1 %. Mit allen 2160 Zehn-Sekunden-Renditen wären es \(${L3_RV_FINE}\) Cent², also etwa \(${tpct(Math.sqrt(L3_RV_FINE) / 5000, 2)}\).</p>`,
+          T`<p>\(50^2 + ${L3_N} \cdot 2 = 2500 + ${L3_N * L3_BOUNCE} = ${L3_RV_BOUNCE}\) cents². That corresponds to a daily volatility of \(\sqrt{${L3_RV_BOUNCE}} \approx ${tex(Math.sqrt(L3_RV_BOUNCE), 1)}\) cents \(\approx ${tpct(Math.sqrt(L3_RV_BOUNCE) / 5000, 2)}\) instead of 1%. With all 2160 ten-second returns it would be \(${L3_RV_FINE}\) cents², so about \(${tpct(Math.sqrt(L3_RV_FINE) / 5000, 2)}\).</p>`)
       },
       {
         type: 'choice',
@@ -1688,7 +1691,7 @@
     do {
       xs = [];
       for (let i = 0; i < k; i += 1) xs.push(rng.pick([-1, 1]) * rng.int(1, 25) / 1000);
-    } while (Math.abs(sumOf(xs)) < 0.003);
+    } while (Math.abs(sumOf(xs)) < 0.003 || xs.some((x) => SL.ui.isCorrect(x, { answer: round6(sumOf(xs)) }))); // the others must not cancel
     const answer = round6(sumOf(xs));
     return {
       prompt: L('<p>Die täglichen Log-Renditen einer Aktie an ' + k + ' Tagen: ' + pctList(xs, 1) + '. Wie groß ist die Log-Rendite über alle ' + k + ' Tage?</p>',
@@ -1787,7 +1790,7 @@
     do {
       rs = [];
       for (let i = 0; i < k; i += 1) rs.push(rng.pick([-1, 1]) * rng.pick([5, 8, 10, 12, 15, 20, 25, 30]) / 100);
-    } while (Math.abs(sumOf(rs)) < 0.02 || Math.abs(total(rs)) < 0.005);
+    } while (Math.abs(sumOf(rs)) < 0.02 || Math.abs(total(rs)) < 0.005 || rs.some((r) => SL.ui.isCorrect(r, { answer: total(rs) })));
     const answer = total(rs);
     return {
       prompt: L('<p>Eine Aktie hat an ' + k + ' Tagen hintereinander die einfachen Renditen ' + pctList(rs, 0) + '. Wie groß ist die einfache Rendite über ' + (k === 2 ? 'beide Tage' : 'alle ' + k + ' Tage') + ' zusammen?</p>',
@@ -1925,7 +1928,7 @@
   function tStatTask(rng) {
     if (rng.bernoulli(0.5)) {
       const sr = rng.pick([1, 1.5, 2, 2.5, 3]);
-      const months = rng.pick([3, 6, 9, 12, 18, 24, 36, 48]);
+      const months = rng.pick([3, 6, 9, 18, 24, 36, 48]); // not 12: over one year t would just repeat the Sharpe ratio
       const answer = sr * Math.sqrt(months / 12);
       return {
         prompt: L('<p>Ein Backtest über ' + months + ' Monate zeigt eine annualisierte Sharpe-Ratio von ' + num(sr) + '. Wie groß ist der t-Wert des mittleren Tagesgewinns?</p>',
@@ -1941,8 +1944,9 @@
         ])
       };
     }
-    const sr = rng.pick([1, 1.5, 2, 2.5, 3, 4]);
     const t = rng.pick([2, 3]);
+    let sr;
+    do { sr = rng.pick([1, 1.5, 2, 2.5, 3, 4]); } while (sr === t); // SR = t would just give one year
     const answer = 12 * Math.pow(t / sr, 2);
     return {
       prompt: L('<p>Eine Quotierregel hat eine wahre annualisierte Sharpe-Ratio von ' + num(sr) + '. Nach wie vielen Monaten erreicht ihr t-Wert im Mittel ' + t + '?</p>',
@@ -1959,7 +1963,7 @@
     };
   }
 
-  // Difficulty 3: the measured daily volatility when every return also carries the bid–ask bounce.
+  // Difficulty 3: the root of the expected realised variance when every return also carries the bid–ask bounce.
   function bounceTask(rng) {
     const sigma = rng.pick([20, 30, 40, 50]);
     const s = rng.pick([1, 2, 3, 4]);
@@ -1967,8 +1971,8 @@
     const extra = n * s * s / 2;
     const answer = Math.sqrt(sigma * sigma + extra);
     return {
-      prompt: L(T`<p>Der Mittelkurs einer Aktie hat eine wahre Tagesvolatilität von ${sigma} Cent. Du schätzt sie aus ${n} gleich langen Renditen der Handelspreise, die zusammen den ganzen Tag abdecken; jeder Handelspreis liegt zufällig am Bid oder am Ask, Spread ${s} Cent. Welche Tagesvolatilität misst du im Mittel, in Cent (Wurzel der erwarteten realisierten Varianz)?</p>`,
-        T`<p>The mid-price of a share has a true daily volatility of ${sigma} cents. You estimate it from ${n} equally spaced returns of the trade prices that together cover the whole day; every trade price lies at random at the bid or the ask, spread ${s} ${s === 1 ? 'cent' : 'cents'}. What daily volatility do you measure on average, in cents (square root of the expected realised variance)?</p>`),
+      prompt: L(T`<p>Der Mittelkurs einer Aktie hat eine wahre Tagesvolatilität von ${sigma} Cent. Du schätzt sie aus ${n} gleich langen Renditen der Handelspreise, die zusammen den ganzen Tag abdecken; jeder Handelspreis liegt zufällig am Bid oder am Ask, Spread ${s} Cent. Welche Tagesvolatilität entspricht der erwarteten realisierten Varianz, also wie groß ist deren Wurzel, in Cent?</p>`,
+        T`<p>The mid-price of a share has a true daily volatility of ${sigma} cents. You estimate it from ${n} equally spaced returns of the trade prices that together cover the whole day; every trade price lies at random at the bid or the ask, spread ${s} ${s === 1 ? 'cent' : 'cents'}. What daily volatility does the expected realised variance correspond to, that is, what is its square root, in cents?</p>`),
       answer,
       unit: CENTS,
       percentHint: false,
@@ -1993,13 +1997,15 @@
   function multipleTestTask(rng) {
     if (rng.bernoulli(0.5)) {
       // Combinations whose answer would round to 1 (such as 50 variants at t = 1) are drawn again.
+      // Nor may the answer repeat the Sharpe ratio (0.749 next to 0.75).
       let k;
       let z;
+      let root;
       do {
         k = rng.pick([5, 10, 20, 30, 50]);
         z = rng.pick([1, 1.5, 2]);
-      } while (1 - Math.pow(PHI(z), k) > 0.97);
-      const root = rng.pick([0.5, 1, 2]);
+        root = rng.pick([0.5, 2]); // not one year, where the Sharpe ratio would already be the t-value
+      } while (1 - Math.pow(PHI(z), k) > 0.97 || SL.ui.isCorrect(round6(z / root), { answer: 1 - Math.pow(PHI(z), k) }));
       const sr = round6(z / root);
       const phi = PHI(z);
       const one = round6(1 - phi);
@@ -2023,7 +2029,7 @@
       };
     }
     const b = rng.pick(BONF);
-    const years = rng.pick([0.5, 1, 2, 3]);
+    const years = rng.pick([0.5, 2, 3, 4]); // not one year, where the answer would just repeat the threshold
     const answer = b.z / Math.sqrt(years);
     const span = years === 0.5 ? L('6 Monate', '6 months') : L(years + (years === 1 ? ' Jahr' : ' Jahre'), years + (years === 1 ? ' year' : ' years'));
     return {
@@ -2051,6 +2057,7 @@
     if (cost >= gross) return costTask(rng);
     const per = round6((gross - cost) / sd);
     const answer = per * ROOT252;
+    if (SL.ui.isCorrect(fee, { answer })) return costTask(rng); // a Sharpe ratio within rounding of the fee (0.397 next to €0.40)
     return {
       prompt: L('<p>Eine Quotierregel verdient im Backtest vor Gebühren ' + eur(gross) + ' pro Tag, bei einer Standardabweichung von ' + eur(sd) + ' pro Tag. Sie handelt ' + num(trades) + '-mal pro Tag, und jeder Trade kostet ' + price(fee) + ' Gebühr. Wie groß ist die annualisierte Sharpe-Ratio nach Gebühren (die Standardabweichung ändert sich nicht)?</p>',
         '<p>Before fees, a quoting rule earns ' + eur(gross) + ' a day in the backtest, with a standard deviation of ' + eur(sd) + ' a day. It trades ' + num(trades) + ' times a day, and every trade costs a fee of ' + price(fee) + '. What is the annualised Sharpe ratio after fees (the standard deviation does not change)?</p>'),
@@ -2070,9 +2077,10 @@
     };
   }
 
-  // Difficulty 3: how often a strategy with a given Sharpe ratio loses over a quarter, a year or four years.
+  // Difficulty 3: how often a strategy with a given Sharpe ratio loses over a quarter or four years.
   function losingTask(rng) {
-    const span = rng.pick([{ root: 0.5, de: 'ein Quartal', en: 'a quarter' }, { root: 1, de: 'ein Jahr', en: 'a year' }, { root: 2, de: 'vier Jahre', en: 'four years' }]);
+    // Not one year: there z would just be the given Sharpe ratio.
+    const span = rng.pick([{ root: 0.5, de: 'ein Quartal', en: 'a quarter' }, { root: 2, de: 'vier Jahre', en: 'four years' }]);
     const z = rng.pick([0.5, 1, 1.5, 2]);
     const sr = round6(z / span.root);
     const phi = PHI(z);
@@ -2190,7 +2198,7 @@
   // Task 2: the t-statistic behind a backtest's Sharpe ratio.
   function bridgeTValue(rng) {
     const sr = rng.pick([1.5, 2, 2.5, 3, 4]);
-    const months = rng.pick([3, 6, 9, 12, 18, 24]);
+    const months = rng.pick([3, 6, 9, 18, 24]); // not 12: over one year t would just repeat the Sharpe ratio
     const answer = sr * Math.sqrt(months / 12);
     return {
       prompt: L('<p>Ein Kollege zeigt dir den Backtest einer neuen Quotierregel: annualisierte Sharpe-Ratio ' + num(sr) + ' über die letzten ' + months + ' Monate, aus Tagesgewinnen berechnet. Wie groß ist der t-Wert des mittleren Tagesgewinns?</p>',
@@ -2434,8 +2442,8 @@
         },
         {
           q: L('Was, wenn die gemessene Autokovarianz positiv wäre?', 'What if the measured autocovariance were positive?'),
-          a: L('Dann liefert Rolls Formel keine Zahl: Die Wurzel aus einer negativen Zahl gibt es nicht. Eine Annahme ist verletzt, etwa weil Käufe auf Käufe folgen oder der Mittelkurs selbst Trends hat – das Modell passt nicht zu den Daten.',
-            'Then Roll’s formula gives no number: there is no square root of a negative number. An assumption is violated, for instance because buys follow buys or the mid-price itself trends – the model does not fit the data.')
+          a: L('Dann liefert Rolls Formel keine Zahl: Die Wurzel aus einer negativen Zahl gibt es nicht. Im Modell ist die wahre Autokovarianz −(s/2)² immer negativ; positiv kann nur ihre Schätzung aus den Daten sein. Dafür gibt es zwei mögliche Gründe: Zufall in der Stichprobe – bei kleinem Spread oder wenigen Trades rutscht die Schätzung leicht über 0 – oder ein Modell, das nicht passt, etwa weil Käufe auf Käufe folgen oder der Mittelkurs Trends hat. Gegen das Modell spricht eine positive Schätzung erst, wenn die Stichprobenunsicherheit berücksichtigt ist – etwa wenn sie mit wachsender Stichprobe deutlich positiv bleibt, gemessen an ihrem Standardfehler.',
+            'Then Roll’s formula gives no number: there is no square root of a negative number. In the model, though, the true autocovariance −(s/2)² is always negative; only its estimate from the data can be positive. There are two possible reasons: sampling noise – with a small spread or few trades the estimate easily slips above 0 – or a model that does not fit, for instance because buys follow buys or the mid-price trends. A positive estimate counts against the model only once sampling uncertainty is accounted for – for instance if it stays clearly positive relative to its standard error as the sample grows.')
         },
         {
           q: L('Auf wie viele Trades musst du mindestens abtasten, damit |ρ| unter 0,01 fällt?', 'On how many trades must you sample at least for |ρ| to fall below 0.01?'),

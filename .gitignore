@@ -1,3 +1,6 @@
 # Local reading copies and partial downloads
 *.pdf
 *.download
+
+# The tutor helper's local settings (the chosen progress folder)
+helper/config.json

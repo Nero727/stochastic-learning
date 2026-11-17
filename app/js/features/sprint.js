@@ -63,9 +63,11 @@
   // ---------- Tasks ----------
 
   /*
-   * A task: { cat, stage, prompt, answer, kind, tol, unit, note, show }.
+   * A task: { cat, stage, prompt, answer, kind, format, tol, unit, note, show }.
    * - kind: 'number'; 'percent' (the answer is a number of percent, so "35" and "35 %" are both right);
    *   'prob' (a probability: a fraction, a decimal or a percentage).
+   * - format: null, or the form a conversion task asks for – 'decimal' (no fraction bar, no percent sign) or
+   *   'percent' (no fraction bar): typing the fraction from the prompt must not count as the conversion.
    * - tol: the distance an answer may have from the exact one. 0 for a terminating decimal; otherwise
    *   half a unit of the asked rounding (three decimal places, one for a percentage), or the stated
    *   tolerance of an estimate.
@@ -90,6 +92,7 @@
       prompt,
       answer,
       kind,
+      format: o.format || null,
       tol,
       unit: o.unit || (kind === 'percent' ? '%' : ''),
       note,
@@ -109,12 +112,26 @@
   }
 
   /*
+   * Why an entry is not an answer in the form the task wants, or null. An answer is one number – a minus only in
+   * front, so "1/2 − 1/3" typed from the prompt is no answer – and a conversion task wants its format.
+   */
+  function formError(t, text) {
+    if (/[−-]/.test(text.replace(/^\s*[−-]/, ''))) return L('Gib eine einzelne Zahl ein, keine Rechnung.', 'Enter a single number, not a calculation.');
+    if (t.format === 'decimal' && /[\/%]/.test(text)) return L('Gib das Ergebnis als Dezimalzahl ein, ohne / und %.', 'Give the result as a decimal, without / or %.');
+    if (t.format === 'percent' && /\//.test(text)) return L('Gib das Ergebnis in Prozent ein, ohne /.', 'Give the result as a percentage, without /.');
+    return null;
+  }
+
+  /*
    * Checks a typed answer with the app's parser, so fractions and percentages work. Returns
-   * { valid: false, error } for an entry that cannot be read (it does not count), else { valid: true, value, correct }.
+   * { valid: false, error } for an entry that cannot be read or is not in the form asked for (it does not count),
+   * else { valid: true, value, correct }.
    */
   function check(t, raw) {
     const text = typeof raw === 'string' ? raw.trim() : '';
     if (!text) return { valid: false, error: L('Gib zuerst eine Zahl ein.', 'Type a number first.') };
+    const wrongForm = formError(t, text);
+    if (wrongForm) return { valid: false, error: wrongForm };
     const r = SL.expr.evaluate(text);
     if (!r.ok) return { valid: false, error: r.error };
     const hasPct = text.indexOf('%') >= 0;
@@ -145,12 +162,12 @@
     const asDecimal = (dens) => {
       const d = rng.pick(dens);
       const n = coprimeTo(rng, d);
-      return task(cat, stage, L(n + '/' + d + ' als Dezimalzahl', n + '/' + d + ' as a decimal'), n / d);
+      return task(cat, stage, L(n + '/' + d + ' als Dezimalzahl', n + '/' + d + ' as a decimal'), n / d, { format: 'decimal' });
     };
     const asPercent = (dens) => {
       const d = rng.pick(dens);
       const n = coprimeTo(rng, d);
-      return task(cat, stage, L(n + '/' + d + ' in Prozent', n + '/' + d + ' as a percentage'), 100 * n / d, { kind: 'percent' });
+      return task(cat, stage, L(n + '/' + d + ' in Prozent', n + '/' + d + ' as a percentage'), 100 * n / d, { kind: 'percent', format: 'percent' });
     };
     // a/b ± c/d over the common denominator b·d. A difference puts the larger fraction first; for two
     // equal fractions it becomes a sum, so the answer is never negative or zero.
@@ -664,6 +681,27 @@
     ['−', '−', 'Minus', 'Minus'], ['0', '0'], ['dec', null, 'Komma', 'Decimal point'], ['ok', 'OK', 'Prüfen', 'Check']
   ];
 
+  /*
+   * The line under the entry: the value it is read as ("= 0,139" for 5/36; both readings of "1.024") – but never
+   * for an entry in a form the task does not take, where it would do the asked conversion or calculation for
+   * the learner; the line then says which form is wanted. A percentage task shows no value at all: "70 %" read
+   * as "= 0,7" would only confuse.
+   */
+  function previewText(t, entry) {
+    if (!entry) return '';
+    if (formError(t, entry)) {
+      if (t.format === 'decimal' && /[\/%]/.test(entry)) return L('als Dezimalzahl, ohne / und %', 'as a decimal, without / or %');
+      if (t.format === 'percent' && /\//.test(entry)) return L('in Prozent, ohne /', 'as a percentage, without /');
+      return L('eine einzelne Zahl, keine Rechnung', 'a single number, not a calculation');
+    }
+    const r = SL.expr.evaluate(entry);
+    const group = ambiguousGroup(entry);
+    const alt = group ? SL.expr.evaluate(entry.replace(group, group.replace(/[.,]/, ''))) : null;
+    if (r.ok && alt && alt.ok) return '= ' + num(r.value, 6) + L(' oder ', ' or ') + num(alt.value, 6);
+    if (r.ok && t.format !== 'percent' && num(r.value, 6) !== entry.replace(/^-/, '−')) return '= ' + num(r.value, 6);
+    return '';
+  }
+
   // ---------- Page ----------
 
   const stat = (value, label, extra) => h('div', { class: 'sprint-stat' }, h('strong', null, String(value)), h('span', null, label), extra || null);
@@ -796,7 +834,7 @@
           h('ul', { class: 'sprint-rules' },
             h('li', null, h('strong', null, L('Punkte: ', 'Points: ')), L('Jede richtige Antwort zählt so viel wie ihre Stufe, 1 bis 5. Falsche und übersprungene Antworten bringen keine Punkte, senken aber die Genauigkeit.', 'each right answer counts as much as its stage, 1 to 5. Wrong and skipped answers score nothing but lower your accuracy.')),
             h('li', null, h('strong', null, L('Die Stufe passt sich an: ', 'The stage adapts: ')), L('Drei richtige Antworten in Folge machen eine Kategorie eine Stufe schwerer, eine falsche oder übersprungene eine Stufe leichter. Die Stufen bleiben von Runde zu Runde erhalten.', 'three right answers in a row make a category one stage harder, a wrong or skipped one one stage easier. The stages carry over from round to round.')),
-            h('li', null, h('strong', null, L('Genau oder mit Toleranz: ', 'Exact or within a tolerance: ')), L('Die meisten Aufgaben wollen das exakte Ergebnis; Brüche wie 5/36 und Prozente wie 12,5 % sind erlaubt. Wo gerundet oder geschätzt wird, steht die Toleranz unter der Aufgabe.', 'most tasks want the exact result; fractions such as 5/36 and percentages such as 12.5% are fine. Where you round or estimate, the tolerance is shown below the task.')),
+            h('li', null, h('strong', null, L('Genau oder mit Toleranz: ', 'Exact or within a tolerance: ')), L('Die meisten Aufgaben wollen das exakte Ergebnis; Brüche wie 5/36 und Prozente wie 12,5 % sind erlaubt. Fragt eine Aufgabe nach einer Dezimalzahl oder nach Prozent, zählt nur diese Form – 7/10 als Dezimalzahl ist 0,7, nicht 7/10. Eine Antwort ist eine Zahl, keine Rechnung. Wo gerundet oder geschätzt wird, steht die Toleranz unter der Aufgabe.', 'most tasks want the exact result; fractions such as 5/36 and percentages such as 12.5% are fine. Where a task asks for a decimal or a percentage, only that form counts – 7/10 as a decimal is 0.7, not 7/10. An answer is a number, not a calculation. Where you round or estimate, the tolerance is shown below the task.')),
             h('li', null, h('strong', null, L('Eingabe: ', 'Input: ')), L('Tippe auf den Ziffernblock oder nimm die Tastatur: Ziffern, Komma, / und %, Minus. Enter prüft, die Rücktaste löscht ein Zeichen, Esc die ganze Eingabe.', 'tap the number pad or use the keyboard: digits, decimal point, / and %, minus. Enter checks, Backspace deletes a character, Esc the whole entry.')),
             h('li', null, h('strong', null, L('Abbrechen: ', 'Stopping: ')), L('Eine abgebrochene Runde zählt nicht.', 'a round you stop early does not count.'))))]);
 
@@ -853,15 +891,7 @@
 
       function drawEntry() {
         display.textContent = entry;
-        let text = '';
-        if (entry) {
-          const r = SL.expr.evaluate(entry);
-          const group = ambiguousGroup(entry);
-          const alt = group ? SL.expr.evaluate(entry.replace(group, group.replace(/[.,]/, ''))) : null;
-          if (r.ok && alt && alt.ok) text = '= ' + num(r.value, 6) + L(' oder ', ' or ') + num(alt.value, 6);
-          else if (r.ok && num(r.value, 6) !== entry.replace(/^-/, '−')) text = '= ' + num(r.value, 6);
-        }
-        preview.textContent = text;
+        preview.textContent = current ? previewText(current.task, entry) : '';
       }
 
       function setFeedback(kind, text) {
@@ -1100,6 +1130,7 @@
     CATEGORIES,
     makeTask,
     check,
+    previewText,
     nextStage,
     newRound,
     nextTask,

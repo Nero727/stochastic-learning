@@ -123,6 +123,36 @@
     return { lo: values[i], hi: values[j], cover: Math.min(1, cover) };
   }
 
+  // The exact probability that lo ≤ X ≤ hi (dist: { values, pmf }).
+  function massOf(dist, lo, hi) {
+    let m = 0;
+    for (let i = 0; i < dist.values.length; i += 1) if (dist.values[i] >= lo && dist.values[i] <= hi) m += dist.pmf[i];
+    return Math.min(1, m);
+  }
+
+  /*
+   * The narrowest range of values (values ascending) that holds at least `level` (0…1); of equally narrow
+   * ones the one that holds the most. { lo, hi, cover }. Often narrower than the equal-tailed range, which
+   * splits what lies outside evenly between the two sides.
+   */
+  function narrowestRange(values, pmf, level) {
+    const eps = 1e-12;
+    let best = null;
+    let j = -1;
+    let mass = 0;
+    for (let i = 0; i < values.length; i += 1) {
+      while (mass < level - eps && j < values.length - 1) {
+        j += 1;
+        mass += pmf[j];
+      }
+      if (mass < level - eps) break;
+      const width = values[j] - values[i];
+      if (!best || width < best.width - eps || (Math.abs(width - best.width) <= eps && mass > best.cover + eps)) best = { lo: values[i], hi: values[j], cover: Math.min(1, mass), width };
+      mass -= pmf[i];
+    }
+    return best ? { lo: best.lo, hi: best.hi, cover: best.cover } : null;
+  }
+
   // The sum of n fair dice, exactly (convolution).
   function diceSumDist(n) {
     let pmf = [1];
@@ -218,9 +248,53 @@
     return [lower, upper];
   }
 
+  // A binomial(n, p) distribution without the far tails (each cut part below 1e-17): { start, pmf } for start…start + pmf.length − 1.
+  function trimmedBinomial(n, p) {
+    const pmf = binomialPmfs(n, p);
+    let a = 0;
+    let b = n;
+    while (a < b && pmf[a] < 1e-17) a += 1;
+    while (b > a && pmf[b] < 1e-17) b -= 1;
+    return { start: a, pmf: pmf.slice(a, b + 1) };
+  }
+
   /*
-   * What `hits` out of `n` intervals at confidence p (0…1) say. A well-calibrated player's hit count is
-   * binomial(n, p). Returns { n, hits, rate, p, lo, hi, cover, tail, verdict, ci, weaker, power }:
+   * The total of independent binomials, parts [{ n, p }], exactly by convolution: { values, pmf, expected }.
+   * A single question with its own hit chance is the part { n: 1, p }.
+   */
+  function sumOfBinomials(parts) {
+    let dist = { start: 0, pmf: [1] };
+    let expected = 0;
+    parts.forEach((part) => {
+      if (!(part.n > 0)) return;
+      const b = trimmedBinomial(part.n, part.p);
+      const out = new Array(dist.pmf.length + b.pmf.length - 1).fill(0);
+      for (let i = 0; i < dist.pmf.length; i += 1) {
+        if (!dist.pmf[i]) continue;
+        for (let j = 0; j < b.pmf.length; j += 1) out[i + j] += dist.pmf[i] * b.pmf[j];
+      }
+      dist = { start: dist.start + b.start, pmf: out };
+      expected += part.n * part.p;
+    });
+    return { values: dist.pmf.map((_, i) => dist.start + i), pmf: dist.pmf, expected };
+  }
+
+  /*
+   * The hit chances of a well-calibrated player for n questions at confidence p, as parts for sumOfBinomials:
+   * extra: [{ n, p }] for questions with a hit chance of their own (chance questions, see chanceTarget);
+   * every other question hits with probability p.
+   */
+  function hitParts(n, p, extra) {
+    const own = (extra || []).filter((b) => b && b.n > 0 && b.p >= 0 && b.p <= 1);
+    const rest = n - own.reduce((s, b) => s + b.n, 0);
+    return [{ n: Math.max(0, rest), p }].concat(own);
+  }
+
+  /*
+   * What `hits` out of `n` intervals at confidence p (0…1) say. A well-calibrated player hits each question
+   * with probability p – except the chance questions in extra ([{ n, p }], see chanceTarget), whose exact
+   * hit chance is known; without them the hit count is binomial(n, p).
+   * Returns { n, hits, rate, p, expected, lo, hi, cover, tail, verdict, ci, weaker, power }:
    * - lo…hi: the hit counts such a player lands in at least 90 % of the time; cover: exactly how often;
    * - verdict: 'narrow' below that range (overconfident), 'wide' above it (underconfident), else 'fits';
    *   tail: the chance of a result at least as far from the target, on that side;
@@ -228,16 +302,28 @@
    * - weaker: the true hit rate of a clearly overconfident player (p − 0.2), power: the chance that this
    *   many questions show such a player below the range, inRange: the chance that they land inside it.
    */
-  function judgeHits(hits, n, p) {
-    const range = plausibleRange(n, p);
-    const below = hits < n * p;
-    const tail = below ? binomialCdf(hits, n, p) : 1 - binomialCdf(hits - 1, n, p);
+  function judgeHits(hits, n, p, extra) {
+    const parts = hitParts(n, p, extra);
+    let range;
+    let tail;
+    let expected = n * p;
+    if (parts.length === 1) {
+      range = plausibleRange(n, p);
+      tail = hits < expected ? binomialCdf(hits, n, p) : 1 - binomialCdf(hits - 1, n, p);
+    } else {
+      const dist = sumOfBinomials(parts);
+      expected = dist.expected;
+      range = centralRange(dist.values, dist.pmf, TAIL);
+      tail = 0;
+      dist.pmf.forEach((q, i) => { if (hits < expected ? dist.values[i] <= hits : dist.values[i] >= hits) tail += q; });
+    }
     const weaker = Math.max(0.05, p - GAP);
     const power = binomialCdf(range.lo - 1, n, weaker);
     return {
       n,
       hits,
       p,
+      expected,
       rate: n ? hits / n : NaN,
       lo: range.lo,
       hi: range.hi,
@@ -251,45 +337,28 @@
     };
   }
 
-  // A binomial(n, p) distribution without the far tails (each cut part below 1e-17): { start, pmf } for start…start + pmf.length − 1.
-  function trimmedBinomial(n, p) {
-    const pmf = binomialPmfs(n, p);
-    let a = 0;
-    let b = n;
-    while (a < b && pmf[a] < 1e-17) a += 1;
-    while (b > a && pmf[b] < 1e-17) b -= 1;
-    return { start: a, pmf: pmf.slice(a, b + 1) };
-  }
-
   /*
-   * All confidence levels together. parts: [{ n, hits, p }] for each level played. A well-calibrated
-   * player's total is a sum of independent binomials (computed exactly by convolution). Returns
-   * { n, hits, expected, lo, hi, cover, tail, verdict } as in judgeHits.
+   * All confidence levels together. parts: [{ n, hits, p, extra? }] for each level played (extra as in
+   * judgeHits). A well-calibrated player's total is a sum of independent binomials (computed exactly by
+   * convolution). Returns { n, hits, expected, lo, hi, cover, tail, verdict } as in judgeHits.
    */
   function judgePooled(parts) {
-    let dist = { start: 0, pmf: [1] };
     let n = 0;
     let hits = 0;
-    let expected = 0;
+    const all = [];
     parts.forEach((part) => {
-      const b = trimmedBinomial(part.n, part.p);
-      const out = new Array(dist.pmf.length + b.pmf.length - 1).fill(0);
-      for (let i = 0; i < dist.pmf.length; i += 1) {
-        if (!dist.pmf[i]) continue;
-        for (let j = 0; j < b.pmf.length; j += 1) out[i + j] += dist.pmf[i] * b.pmf[j];
-      }
-      dist = { start: dist.start + b.start, pmf: out };
       n += part.n;
       hits += part.hits;
-      expected += part.n * part.p;
+      hitParts(part.n, part.p, part.extra).forEach((b) => all.push(b));
     });
-    const values = dist.pmf.map((_, i) => dist.start + i);
-    const range = centralRange(values, dist.pmf, TAIL);
+    const dist = sumOfBinomials(all);
+    const expected = dist.expected;
+    const range = centralRange(dist.values, dist.pmf, TAIL);
     let below = 0;
     let above = 0;
     dist.pmf.forEach((q, i) => {
-      if (values[i] <= hits) below += q;
-      if (values[i] >= hits) above += q;
+      if (dist.values[i] <= hits) below += q;
+      if (dist.values[i] >= hits) above += q;
     });
     return {
       n,
@@ -301,6 +370,20 @@
       tail: Math.min(1, hits < expected ? below : above),
       verdict: hits < range.lo ? 'narrow' : hits > range.hi ? 'wide' : 'fits'
     };
+  }
+
+  /*
+   * A chance question is judged by the exact probability m that the interval holds the outcome; c is the most
+   * a fitting interval holds at the same level – the larger of the probabilities of the equal-tailed reference
+   * and of the narrowest interval that reaches the level (at least p, often more: the outcomes are whole
+   * numbers). An interval with m from p to c is well calibrated, so a well-calibrated player hits it with
+   * probability m; one with m below p is too narrow and is held to p, one with m above c is wider than needed
+   * and is held to c. Following the reference therefore never counts as too wide, and any interval that
+   * reaches the target never as too narrow. null when m or c is missing (an older entry).
+   */
+  function chanceTarget(m, c, p) {
+    if (!Number.isFinite(m) || !Number.isFinite(c) || m < 0 || m > 1 || c < 0 || c > 1) return null;
+    return Math.min(Math.max(m, p), Math.max(p, c));
   }
 
   // ---------- Questions ----------
@@ -761,15 +844,57 @@
     }
   ];
 
-  // A random question: what is said about the distribution, the ideal interval and its exact probability.
+  /*
+   * A chance question with the interval lo…hi at `level` %: { mass, ref, narrowest, allow, target } – the exact
+   * probability that the interval holds the outcome, the equal-tailed reference interval, the narrowest
+   * interval that reaches the level, the most a fitting interval holds (c of chanceTarget) and the hit chance
+   * a well-calibrated player is held to.
+   */
+  function chanceFacts(dist, lo, hi, level) {
+    const p = level / 100;
+    const ref = centralRange(dist.values, dist.pmf, (1 - p) / 2);
+    const narrowest = narrowestRange(dist.values, dist.pmf, p);
+    const allow = Math.max(p, ref.cover, narrowest ? narrowest.cover : 0);
+    const mass = Number.isFinite(lo) && Number.isFinite(hi) ? massOf(dist, lo, hi) : null;
+    return { mass, ref, narrowest, allow, target: mass === null ? null : chanceTarget(mass, allow, p) };
+  }
+
+  // A probability in a sentence, with enough digits that 49.97 % never reads as 50.0 %, and a tiny one
+  // that is not 0 never as 0 %.
+  function exactPct(x, p) {
+    if (x > 0 && x < 0.0005) return L('unter ', 'below ') + pct(0.001, 1);
+    return Math.abs(x - p) < 0.0005 && Math.abs(x - p) > 1e-12 ? pct(x, 2) : pct(x, 1);
+  }
+
+  /*
+   * A random question: what is said about the distribution, the equal-tailed reference interval and its exact
+   * probability – and, once the learner's interval lo…hi is known, the exact probability of that interval.
+   */
   function randomExplain(dist, text) {
-    return (outcome, level) => {
+    return (outcome, level, lo, hi) => {
       const raw = moments(dist.values, dist.pmf);
       // The walk's mean is 0 up to rounding (−1e-15), which would read "−0".
       const m = { mean: Math.abs(raw.mean) < 5e-9 ? 0 : raw.mean, sd: raw.sd };
-      const ideal = centralRange(dist.values, dist.pmf, (1 - level / 100) / 2);
-      return text + ' ' + L('Erwartungswert ' + num(m.mean, 2) + ', Standardabweichung ' + num(m.sd, 2) + '. Ein ideales ' + level + '-%-Intervall wäre <strong>' + num(ideal.lo) + ' bis ' + num(ideal.hi) + '</strong> gewesen; es enthält das Ergebnis mit Wahrscheinlichkeit ' + pct(ideal.cover, 1) + '.',
-        'Expected value ' + num(m.mean, 2) + ', standard deviation ' + num(m.sd, 2) + '. An ideal ' + level + '% interval would have been <strong>' + num(ideal.lo) + ' to ' + num(ideal.hi) + '</strong>; it contains the outcome with probability ' + pct(ideal.cover, 1) + '.');
+      const p = level / 100;
+      const f = chanceFacts(dist, lo, hi, level);
+      const ref = f.ref;
+      const side = num(50 - level / 2) + L(' %', '%');
+      let out = text + ' ' + L('Erwartungswert ' + num(m.mean, 2) + ', Standardabweichung ' + num(m.sd, 2) + '. Das Referenzintervall mit gleichen Rändern (auf jeder Seite liegen höchstens ' + side + ' außerhalb) ist <strong>' + span(num(ref.lo), num(ref.hi)) + '</strong>; es enthält das Ergebnis mit Wahrscheinlichkeit ' + exactPct(ref.cover, p) + '.',
+        'Expected value ' + num(m.mean, 2) + ', standard deviation ' + num(m.sd, 2) + '. The equal-tailed reference interval (at most ' + side + ' outside on either side) is <strong>' + span(num(ref.lo), num(ref.hi)) + '</strong>; it holds the outcome with probability ' + exactPct(ref.cover, p) + '.');
+      const n = f.narrowest;
+      if (n && n.hi - n.lo < ref.hi - ref.lo) {
+        out += ' ' + L('Es ist nur eine von mehreren passenden Wahlen: Schon ' + span(num(n.lo), num(n.hi)) + ' enthält es mit Wahrscheinlichkeit ' + exactPct(n.cover, p) + '.',
+          'It is only one of several valid choices: ' + span(num(n.lo), num(n.hi)) + ' already holds it with probability ' + exactPct(n.cover, p) + '.');
+      }
+      if (f.mass !== null) {
+        const mass = '<strong>' + exactPct(f.mass, p) + '</strong>';
+        let verdict;
+        if (f.mass < p - 1e-12) verdict = L('weniger als die ' + level + ' %, die es halten soll: zu eng.', 'less than the ' + level + '% it should hold: too narrow.');
+        else if (f.mass > f.allow + 1e-12) verdict = L('genug für ' + level + ' %, sogar mehr als das Referenzintervall – breiter als nötig.', 'enough for ' + level + '%, even more than the reference interval – wider than needed.');
+        else verdict = L('genug für ' + level + ' %.', 'enough for ' + level + '%.');
+        out += ' ' + L('Dein Intervall enthält das Ergebnis mit Wahrscheinlichkeit ' + mass + ' – ' + verdict, 'Your interval holds the outcome with probability ' + mass + ' – ' + verdict);
+      }
+      return out;
     };
   }
 
@@ -997,13 +1122,15 @@
   /*
    * How wide an interval was, comparable within its scale: for quantities the factor upper ÷ lower bound
    * (null unless both are positive), for probabilities upper − lower bound, for random outcomes the width
-   * relative to the ideal interval at the round's level. null when it cannot be measured.
+   * relative to the equal-tailed reference interval at the round's level (still stored for older versions of
+   * the page; the page now judges a random outcome's interval by its exact probability, chanceFacts). null
+   * when it cannot be measured.
    */
   function widthOf(q, lo, hi, level) {
     if (q.scale === 'prob') return hi - lo;
     if (q.scale === 'count') {
-      const ideal = centralRange(q.dist.values, q.dist.pmf, (1 - level / 100) / 2);
-      return ideal.hi > ideal.lo ? (hi - lo) / (ideal.hi - ideal.lo) : null;
+      const ref = centralRange(q.dist.values, q.dist.pmf, (1 - level / 100) / 2);
+      return ref.hi > ref.lo ? (hi - lo) / (ref.hi - ref.lo) : null;
     }
     return lo > 0 && hi > 0 ? hi / lo : null;
   }
@@ -1016,9 +1143,12 @@
   //   level:  the confidence chosen for the next round (50, 80 or 90)
   //   round:  the round in progress, { day, level, items: [{ gen, seed, lo, hi, truth, hit }] }; gen and seed build
   //           the question again after a reload; lo, hi, truth and hit stay null until it is answered
-  //   rounds: finished rounds, oldest first, [{ day, level, items: [{ g, k, h, w }] }]: generator, kind, 1 for a hit,
-  //           the width (widthOf); the last KEEP rounds are kept one by one
-  //   older:  rounds dropped from that list, as counts per level: { '90': { n, hits, kinds: { compute: [n, hits], … } } }
+  //   rounds: finished rounds, oldest first, [{ day, level, items: [{ g, k, h, w, m?, c? }] }]: generator, kind, 1 for a hit,
+  //           the width (widthOf); for a random outcome also m, the exact probability that the interval held it, and c,
+  //           the most a fitting interval holds (chanceFacts' allow; both missing in entries from before). The last KEEP rounds
+  //           are kept one by one
+  //   older:  rounds dropped from that list, as counts per level: { '90': { n, hits, kinds: { compute: [n, hits], … },
+  //           chance?: [questions, sum of their chanceTarget] } } – chance for the random outcomes that had m and c
   //   facts:  how often each fact was asked, { 'fact-everest': 2, … }
 
   const stored = () => SL.store.extra(KEY);
@@ -1045,6 +1175,12 @@
     return sound && r.items.some((it) => it.hit === null) ? r : null;
   }
 
+  // The chance questions folded into a level's counts, [questions, sum of their chanceTarget], or null.
+  function olderChance(old) {
+    const ch = isRecord(old) ? old.chance : null;
+    return Array.isArray(ch) && count(ch[0]) === ch[0] && ch[0] > 0 && Number.isFinite(ch[1]) && ch[1] >= 0 && ch[1] <= ch[0] ? ch : null;
+  }
+
   // Adds a round dropped from the list to the counts of its level.
   function fold(d, entry) {
     if (!isRecord(entry) || !LEVELS.includes(entry.level) || !Array.isArray(entry.items)) return;
@@ -1059,6 +1195,11 @@
       old.hits += it.h;
       const pair = Array.isArray(old.kinds[it.k]) ? old.kinds[it.k] : [0, 0];
       old.kinds[it.k] = [count(pair[0]) + 1, count(pair[1]) + it.h];
+      const target = it.k === 'random' ? chanceTarget(it.m, it.c, entry.level / 100) : null;
+      if (target !== null) {
+        const ch = olderChance(old) || [0, 0];
+        old.chance = [ch[0] + 1, ch[1] + target];
+      }
     });
     d.older[key] = old;
   }
@@ -1070,7 +1211,16 @@
     const entry = {
       day,
       level: round.level,
-      items: done.map((it) => ({ g: it.gen, k: BY_ID[it.gen].kind, h: it.hit ? 1 : 0, w: roundOff(widthOf(questionOf(it), it.lo, it.hi, round.level)) }))
+      items: done.map((it) => {
+        const q = questionOf(it);
+        const out = { g: it.gen, k: BY_ID[it.gen].kind, h: it.hit ? 1 : 0, w: roundOff(widthOf(q, it.lo, it.hi, round.level)) };
+        if (q.dist) {
+          const f = chanceFacts(q.dist, it.lo, it.hi, round.level);
+          out.m = roundOff(f.mass);
+          out.c = roundOff(f.allow);
+        }
+        return out;
+      })
     };
     d.rounds.push(entry);
     while (d.rounds.length > KEEP) fold(d, d.rounds.shift());
@@ -1116,13 +1266,18 @@
   }
 
   /*
-   * Everything at one confidence level, oldest first: { level, rounds, n, hits, kinds, path, start }.
-   * kinds: { compute: { n, hits, widths }, … }; path: [[questions so far, hit rate so far], …] for the
-   * rounds kept one by one; start: the questions counted only in the totals. Damaged entries are passed over.
+   * Everything at one confidence level, oldest first: { level, rounds, n, hits, kinds, path, start, extra, chances, olderExtra }.
+   * kinds: { compute: { n, hits, widths }, …, random: { …, masses } }; path: [[questions so far, hit rate so far], …]
+   * for the rounds kept one by one; start: the questions counted only in the totals. Chance questions with a
+   * known probability: extra, their hit chances for judgeHits ([{ n, p }]); chances, the hit chance of every kept
+   * question in the order of path (p for the others); olderExtra, the part of extra in the counts (or null);
+   * masses, [[m, c], …] of the kept ones (see chanceTarget). Damaged entries are passed over.
    */
   function aggregate(d, level) {
-    const out = { level, rounds: 0, n: 0, hits: 0, kinds: {}, path: [], start: 0 };
+    const p = level / 100;
+    const out = { level, rounds: 0, n: 0, hits: 0, kinds: {}, path: [], start: 0, extra: [], chances: [], olderExtra: null };
     KINDS.forEach((k) => { out.kinds[k] = { n: 0, hits: 0, widths: [] }; });
+    out.kinds.random.masses = [];
     if (!d) return out;
     const old = isRecord(d.older) && isRecord(d.older[String(level)]) ? d.older[String(level)] : null;
     if (old) {
@@ -1138,6 +1293,13 @@
           }
         });
       }
+      // Folded chance questions: one binomial with their mean hit chance – the same mean as their exact sum
+      // of Bernoullis and a little more spread, so the range errs on the generous side.
+      const ch = olderChance(old);
+      if (ch && ch[0] <= out.n) {
+        out.olderExtra = { n: ch[0], p: Math.min(1, Math.max(p, ch[1] / ch[0])) };
+        out.extra.push(out.olderExtra);
+      }
     }
     (Array.isArray(d.rounds) ? d.rounds : []).forEach((entry) => {
       if (!isRecord(entry) || entry.level !== level || !Array.isArray(entry.items)) return;
@@ -1150,11 +1312,62 @@
         out.kinds[it.k].n += 1;
         out.kinds[it.k].hits += it.h;
         if (Number.isFinite(it.w) && it.w >= 0) out.kinds[it.k].widths.push(it.w);
+        const target = it.k === 'random' ? chanceTarget(it.m, it.c, p) : null;
+        if (target !== null) {
+          out.kinds.random.masses.push([it.m, it.c]);
+          out.extra.push({ n: 1, p: target });
+        }
+        out.chances.push(target === null ? p : target);
         out.path.push([out.n, out.hits / out.n]);
       });
       if (any) out.rounds += 1;
     });
     return out;
+  }
+
+  /*
+   * The band of the hit-rate chart: for each number of questions x in xs (ascending, each above agg.start), the
+   * hit rates [x, lo / x, hi / x] a well-calibrated player stays within with at least 90 % – the distribution
+   * of the first x questions, built up question by question, since chance questions have hit chances of their own.
+   */
+  function funnelBand(agg, xs) {
+    const p = agg.level / 100;
+    if (!agg.extra.length) return xs.map((x) => { const r = plausibleRange(x, p); return [x, r.lo / x, r.hi / x]; });
+    const first = sumOfBinomials(hitParts(agg.start, p, agg.olderExtra ? [agg.olderExtra] : []));
+    const start = first.values[0];
+    let pmf = first.pmf;
+    let done = agg.start;
+    return xs.map((x) => {
+      while (done < x && done - agg.start < agg.chances.length) {
+        const e = agg.chances[done - agg.start];
+        const next = new Array(pmf.length + 1).fill(0);
+        for (let k = 0; k < pmf.length; k += 1) {
+          next[k] += pmf[k] * (1 - e);
+          next[k + 1] += pmf[k] * e;
+        }
+        pmf = next;
+        done += 1;
+      }
+      const r = centralRange(pmf.map((_, i) => start + i), pmf, TAIL);
+      return [x, r.lo / x, r.hi / x];
+    });
+  }
+
+  /*
+   * The chance questions over all kept rounds, judged by the exact probability of the intervals (masses as in
+   * aggregate), so luck plays no part: { n, median, refMedian, verdict } – 'narrow' when the typical interval
+   * held clearly less than the target (more than 10 points below), 'wide' when it missed less than half as
+   * often as a fitting interval (refMedian: the typical c of chanceTarget); null with fewer than four questions
+   * or in between. Intervals that reach the target are never 'narrow', and fitting ones – the equal-tailed
+   * reference, the narrowest – never 'wide'.
+   */
+  function judgeChance(masses, level) {
+    const p = level / 100;
+    if (!Array.isArray(masses) || masses.length < 4) return null;
+    const med = median(masses.map((x) => x[0]));
+    const ref = median(masses.map((x) => Math.max(p, x[1])));
+    const verdict = med < p - 0.1 ? 'narrow' : 1 - med < (1 - ref) / 2 ? 'wide' : null;
+    return { n: masses.length, median: med, refMedian: ref, verdict };
   }
 
   // The first question the hit-rate chart shows (aggregate's agg), or null when the kept rounds give it
@@ -1285,8 +1498,13 @@
 
   const verdictShort = (v) => (v === 'narrow' ? L('zu eng', 'too narrow') : v === 'wide' ? L('zu breit', 'too wide') : L('passt', 'consistent'));
 
-  // The typical width of a kind's intervals as text, or '–'.
+  // The typical width of a kind's intervals as text, or '–'. For random outcomes widths are the masses
+  // ([[m, c], …], see aggregate): the typical exact probability that the interval held the outcome.
   function widthText(kind, widths) {
+    if (kind === 'random') {
+      const held = median((widths || []).map((x) => x[0]));
+      return Number.isFinite(held) ? L('hält das Ergebnis mit ' + pct(held, 0), 'holds the outcome with ' + pct(held, 0)) : '–';
+    }
     const m = median(widths);
     if (!Number.isFinite(m)) return '–';
     // Two decimals near 1, so a factor of 1.04 does not read as "factor 1".
@@ -1296,12 +1514,24 @@
       const points = num(100 * m, 100 * m < 1 ? 1 : 0);
       return points + (points === '1' ? L(' Prozentpunkt', ' percentage point') : L(' Prozentpunkte', ' percentage points'));
     }
-    if (kind === 'random') return L(factor + '-mal so breit wie ideal', factor + ' × the ideal width');
     return L('Faktor ', 'factor ') + factor;
   }
 
-  const WIDTH_NOTE = L('Breite (Median): bei Rechen- und Wissensfragen obere ÷ untere Grenze, bei Wahrscheinlichkeiten obere − untere Grenze, bei Zufallsergebnissen im Vergleich zum idealen Intervall.',
-    'Width (median): for calculations and facts upper ÷ lower bound, for probabilities upper − lower bound, for chance outcomes compared with the ideal interval.');
+  const WIDTH_NOTE = L('Breite (Median): bei Rechen- und Wissensfragen obere ÷ untere Grenze, bei Wahrscheinlichkeiten obere − untere Grenze, bei Zufallsergebnissen die genaue Wahrscheinlichkeit, mit der dein Intervall das Ergebnis enthielt.',
+    'Width (median): for calculations and facts upper ÷ lower bound, for probabilities upper − lower bound, for chance outcomes the exact probability that your interval held the outcome.');
+
+  // What the chance questions say over all rounds (j: judgeChance), or null when they say nothing clear.
+  function chanceHtml(j, level) {
+    if (!j || !j.verdict) return null;
+    const held = pct(j.median, 0);
+    const lead = L('Bei den Zufallsfragen kennt die App die genaue Wahrscheinlichkeit, mit der dein Intervall das Ergebnis enthält: typischerweise (Median über ' + j.n + ' Fragen) ' + held + '.',
+      'In the chance questions the app knows the exact probability that your interval holds the outcome: typically (median over ' + j.n + ' questions) ' + held + '.');
+    return lead + ' ' + (j.verdict === 'narrow'
+      ? L('Das ist deutlich weniger als die ' + level + ' %, die es halten soll – ein Zeichen für Überkonfidenz, unabhängig vom Glück der Treffer.',
+        'That is clearly less than the ' + level + '% it should hold – a sign of overconfidence that does not depend on lucky hits.')
+      : L('Damit lagen sie weniger als halb so oft daneben wie ein passendes Intervall, das hier höchstens ' + pct(j.refMedian, 0) + ' hält: Schmalere Intervalle hätten gereicht.',
+        'So they missed less than half as often as a fitting interval, which holds at most ' + pct(j.refMedian, 0) + ' here: narrower intervals would have done.'));
+  }
 
   // ---------- Page ----------
 
@@ -1360,7 +1590,7 @@
         box.appendChild(h('p', { class: 'muted' }, L('Das war deine erste Runde mit ' + intervalsName(level) + '. Ab der nächsten wächst hier dein Bild über alle Runden – erst damit wird sichtbar, wo du wirklich stehst.',
           'That was your first round with ' + intervalsName(level) + '. From the next one on, your picture across all rounds grows here – only that shows where you really stand.')));
       } else {
-        const j = judgeHits(agg.hits, agg.n, level / 100);
+        const j = judgeHits(agg.hits, agg.n, level / 100, agg.extra);
         box.appendChild(h('div', { class: 'calib-stats' },
           stat(agg.hits + '/' + agg.n, L('Treffer bei ' + intervalsName(level), 'hits with ' + intervalsName(level))),
           stat(pct(agg.hits / agg.n, 0), L('Trefferquote, Ziel ', 'hit rate, target ') + percent(level)),
@@ -1376,15 +1606,11 @@
             { cls: 'c-theory is-line', label: L('Ziel ', 'target ') + percent(level) }]));
           after.push(() => drawFunnel(chart, agg));
         }
-        const rows = KINDS.filter((k) => agg.kinds[k].n > 0).map((k) => [KIND_LABEL[k](), agg.kinds[k].hits + '/' + agg.kinds[k].n + ' (' + pct(agg.kinds[k].hits / agg.kinds[k].n, 0) + ')', widthText(k, agg.kinds[k].widths)]);
+        const rows = KINDS.filter((k) => agg.kinds[k].n > 0).map((k) => [KIND_LABEL[k](), agg.kinds[k].hits + '/' + agg.kinds[k].n + ' (' + pct(agg.kinds[k].hits / agg.kinds[k].n, 0) + ')', widthText(k, k === 'random' ? agg.kinds.random.masses : agg.kinds[k].widths)]);
         box.appendChild(h('h3', null, L('Nach Art der Frage', 'By kind of question')));
         box.appendChild(h('div', { class: 'table-scroll calib-table' }, SL.ui.statTable([L('Art', 'Kind'), L('Treffer', 'Hits'), L('typische Breite', 'typical width')], rows)));
-        const ratio = median(agg.kinds.random.widths);
-        if (agg.kinds.random.widths.length >= 4 && (ratio < 0.75 || ratio > 1.4)) {
-          box.appendChild(h('p', { class: 'small' }, ratio < 0.75
-            ? L('Bei den Zufallsfragen, wo das ideale Intervall bekannt ist, waren deine Intervalle deutlich schmaler als ideal – ein Zeichen für Überkonfidenz, unabhängig vom Glück der Treffer.', 'In the chance questions, where the ideal interval is known, your intervals were clearly narrower than ideal – a sign of overconfidence that does not depend on lucky hits.')
-            : L('Bei den Zufallsfragen, wo das ideale Intervall bekannt ist, waren deine Intervalle deutlich breiter als ideal.', 'In the chance questions, where the ideal interval is known, your intervals were clearly wider than ideal.')));
-        }
+        const chance = chanceHtml(judgeChance(agg.kinds.random.masses, level), level);
+        if (chance) box.appendChild(h('p', { class: 'small', html: chance }));
         box.appendChild(h('p', { class: 'muted small' }, WIDTH_NOTE));
       }
       if (all.length > 1 || !agg.n) {
@@ -1392,11 +1618,11 @@
         box.appendChild(h('div', { class: 'table-scroll calib-table' }, SL.ui.statTable(
           [L('Sicherheit', 'Confidence'), L('Treffer', 'Hits'), L('wahre Quote (95 %)', 'true rate (95%)'), L('Urteil', 'Verdict')],
           all.map((a) => {
-            const j = judgeHits(a.hits, a.n, a.level / 100);
+            const j = judgeHits(a.hits, a.n, a.level / 100, a.extra);
             return [percent(a.level), a.hits + '/' + a.n, pct(j.ci[0], 0) + '–' + pct(j.ci[1], 0), verdictShort(j.verdict)];
           }))));
         if (all.length > 1) {
-          const pooled = judgePooled(all.map((a) => ({ n: a.n, hits: a.hits, p: a.level / 100 })));
+          const pooled = judgePooled(all.map((a) => ({ n: a.n, hits: a.hits, p: a.level / 100, extra: a.extra })));
           box.appendChild(callout(pooled.verdict === 'fits' ? 'info' : 'warn', pooledHtml(pooled)));
         }
       }
@@ -1431,10 +1657,7 @@
         const x = Math.round(first + (agg.n - first) * k / 48);
         if (!xs.includes(x)) xs.push(x);
       }
-      const band = xs.map((n) => {
-        const r = plausibleRange(n, p);
-        return [n, r.lo / n, r.hi / n];
-      });
+      const band = funnelBand(agg, xs);
       const lowest = Math.min(Math.min.apply(null, band.map((b) => b[1])), Math.min.apply(null, path.map((pt) => pt[1])));
       const y0 = Math.max(0, Math.floor(lowest * 10 - 0.5) / 10);
       const chart = SL.Chart(container, {
@@ -1500,6 +1723,7 @@
           h('li', null, h('strong', null, L('Ein Treffer: ', 'A hit: ')), L('Die Wahrheit liegt zwischen deinen Grenzen, die Grenzen eingeschlossen.', 'the truth lies between your bounds, the bounds included.')),
           h('li', null, h('strong', null, L('Danebenliegen gehört dazu: ', 'Missing is part of it: ')), L('Von 90-%-Intervallen soll etwa jedes zehnte danebenliegen, von 50-%-Intervallen jedes zweite. Liegst du nie daneben, sind deine Intervalle zu breit.', 'about one in ten 90% intervals should miss, and one in two 50% intervals. If you never miss, your intervals are too wide.')),
           h('li', null, h('strong', null, L('Vier Arten von Fragen: ', 'Four kinds of question: ')), L('Größen, die man ausrechnen kann; Wahrscheinlichkeiten aus dem Kurs; Zufallsergebnisse, die die App erst nach deiner Antwort auswürfelt; feste Werte aus Physik, Astronomie und Geografie. Rechne im Kopf, ohne Taschenrechner – es geht um dein Gefühl für die eigene Unsicherheit.', 'quantities you can work out; probabilities from the course; chance outcomes that the app draws only after you answer; fixed values from physics, astronomy and geography. Work in your head, without a calculator – the point is your sense of your own uncertainty.')),
+          h('li', null, h('strong', null, L('Zufallsfragen: ', 'Chance questions: ')), L('Hier kennt die App die Verteilung genau und sagt dir nach jeder Frage, mit welcher Wahrscheinlichkeit dein Intervall das Ergebnis enthielt. Weil die Ergebnisse ganze Zahlen sind, enthält ein passendes Intervall oft etwas mehr als das Ziel; die Auswertung deiner Treffer rechnet mit genau dieser Wahrscheinlichkeit.', 'here the app knows the distribution exactly and tells you after each question how likely your interval was to hold the outcome. Because the outcomes are whole numbers, a fitting interval often holds a little more than the target; the judgement of your hits counts with exactly that probability.')),
           h('li', null, h('strong', null, L('Zehn Fragen sagen wenig: ', 'Ten questions say little: ')), L('Die Auswertung zeigt, welche Trefferzahlen auch ein gut kalibrierter Spieler erzielt. Ein klares Bild ergeben erst viele Runden zusammen.', 'the summary shows which hit counts a well-calibrated player also gets. A clear picture only comes from many rounds together.')),
           h('li', null, h('strong', null, L('Wozu im Market Making: ', 'Why it matters in market making: ')), L('Wer seine Unsicherheit unterschätzt, stellt zu enge Kurse und wird von besser informierten Händlern ausgenutzt. Wer sie überschätzt, stellt so breite Kurse, dass niemand mit ihm handelt.', 'underrate your uncertainty and you quote too tightly and get picked off by better-informed traders; overrate it and your quotes are so wide that nobody trades with you.'))));
       show([
@@ -1517,7 +1741,7 @@
       focusOverview('Overview', agg.n
         ? ['Confidence level chosen: ' + level + '%', 'Hits so far at this level: ' + agg.hits + ' of ' + agg.n + ' (' + agg.rounds + ' rounds)']
         : ['Confidence level chosen: ' + level + '%', 'No round played at this level yet'],
-      agg.n ? SL.tutor.plain(verdictHtml(judgeHits(agg.hits, agg.n, level / 100), 'all')) : '');
+      agg.n ? SL.tutor.plain(verdictHtml(judgeHits(agg.hits, agg.n, level / 100, agg.extra), 'all')) : '');
     }
 
     // ----- One question -----
@@ -1585,14 +1809,14 @@
       }, k[0])));
     }
 
-    // The interval, the truth and, for a random question, the ideal interval on one line.
+    // The interval, the truth and, for a random question, the equal-tailed reference interval on one line.
     function numberLine(q, lo, hi, truth, level) {
       const ideal = q.dist ? centralRange(q.dist.values, q.dist.pmf, (1 - level / 100) / 2) : null;
       const scale = lineScale([lo, hi, truth].concat(ideal ? [ideal.lo, ideal.hi] : []), q.scale === 'log');
       const at = (x) => scale.pos(x).toFixed(2) + '%';
       const bar = (cls, a, b) => h('span', { class: cls, style: 'left:' + at(a) + ';width:' + (scale.pos(b) - scale.pos(a)).toFixed(2) + '%' });
       const items = [{ cls: 'calib-swatch', label: L('dein Intervall', 'your interval') }];
-      if (ideal) items.push({ cls: 'calib-swatch is-ideal', label: L('ideales Intervall', 'ideal interval') });
+      if (ideal) items.push({ cls: 'calib-swatch is-ideal', label: L('Referenz mit gleichen Rändern', 'equal-tailed reference') });
       items.push({ cls: 'calib-swatch is-truth', label: q.dist ? L('Ergebnis', 'outcome') : L('Wahrheit', 'truth') });
       const legend = SL.ui.legend(items);
       if (scale.log) legend.appendChild(h('span', { class: 'legend-item' }, L('(logarithmische Skala)', '(logarithmic scale)')));
@@ -1614,7 +1838,7 @@
         (q.dist ? L('Die Simulation ergab ', 'The simulation gave ') : L('Die Wahrheit: ', 'The truth: ')) + full(truth, q.exact, truthDigits(item.lo, item.hi, truth)) + unitHtml(q) +
         (q.scale === 'prob' ? ' (' + pct(truth, 2) + ')' : '') + '. ' +
         L('Dein Intervall: ', 'Your interval: ') + bound(item.lo) + L(' bis ', ' to ') + bound(item.hi) + unitHtml(q) + '.';
-      const explain = q.explain(truth, level);
+      const explain = q.explain(truth, level, item.lo, item.hi);
       return h('div', { class: 'calib-result' },
         callout(item.hit ? 'ok' : 'warn', lead),
         numberLine(q, item.lo, item.hi, truth, level),
@@ -1669,7 +1893,7 @@
             unlocked: done,
             assessment: true,
             reason: L('Bei der Kalibrierung zählt deine eigene Einschätzung. Sobald die Frage aufgelöst ist, bespricht der Tutor sie gern mit dir.', 'In calibration your own judgement is what counts. Once the question is revealed, the tutor will gladly discuss it with you.'),
-            reference: done ? 'Truth: ' + num(item.truth, 8) + (q.unit ? ' ' + q.unit : '') + '. ' + SL.tutor.plain(q.explain(item.truth, P)) : ''
+            reference: done ? 'Truth: ' + num(item.truth, 8) + (q.unit ? ' ' + q.unit : '') + '. ' + SL.tutor.plain(q.explain(item.truth, P, item.lo, item.hi)) : ''
           });
         }
       };
@@ -1737,14 +1961,22 @@
       const done = round.items.filter(answered);
       const hits = done.filter((it) => it.hit).length;
       const P = round.level;
-      const j = judgeHits(hits, done.length, P / 100);
       const questions = round.items.map(questionOf);
       const widths = {};
+      const extra = [];
       done.forEach((it) => {
         const k = BY_ID[it.gen].kind;
-        const w = widthOf(questions[round.items.indexOf(it)], it.lo, it.hi, P);
+        const q = questions[round.items.indexOf(it)];
+        if (q.dist) {
+          const f = chanceFacts(q.dist, it.lo, it.hi, P);
+          (widths.random = widths.random || []).push([f.mass, f.allow]);
+          extra.push({ n: 1, p: f.target });
+          return;
+        }
+        const w = widthOf(q, it.lo, it.hi, P);
         if (Number.isFinite(w)) (widths[k] = widths[k] || []).push(w);
       });
+      const j = judgeHits(hits, done.length, P / 100, extra);
       const widthLine = KINDS.filter((k) => widths[k]).map((k) => KIND_LABEL[k]() + ': ' + widthText(k, widths[k])).join('; ');
       const list = h('ol', { class: 'calib-list' }, round.items.map((it, i) => {
         if (!answered(it)) return null;
@@ -1807,6 +2039,13 @@
     FACTS,
     GENERATORS,
     centralRange,
+    massOf,
+    narrowestRange,
+    chanceFacts,
+    chanceTarget,
+    judgeChance,
+    funnelBand,
+    sumOfBinomials,
     diceSumDist,
     couponDist,
     longestRunDist,

@@ -25,85 +25,183 @@
 
   // ---------- Home ----------
 
-  function renderHome(el) {
-    const next = SL.nextUp();
-    const streak = SL.store.streak();
-    const started = Object.keys(SL.store.state.cards).length > 0 || Object.values(SL.store.state.lessons).some((l) => l.prediction !== null);
-    let cta;
-    if (next) {
-      const area = SL.areaById(next.level.area);
-      cta = h('div', { class: 'cta-card' },
-        h('div', null,
-          h('p', { class: 'eyebrow' }, started ? L('Weitermachen', 'Continue') : L('Hier beginnen', 'Start here')),
-          h('p', { class: 'cta-title' }, next.title),
-          h('p', { class: 'muted' }, area.title + ' · Level ' + next.level.n + ': ' + next.level.title)),
-        h('a', { class: 'btn btn-primary btn-large', href: next.href }, started ? L('Fortsetzen', 'Resume') : L('Loslegen', 'Get started')));
-    } else {
-      cta = h('div', { class: 'cta-card' },
-        h('div', null,
-          h('p', { class: 'eyebrow' }, L('Alles Verfügbare erledigt', 'Everything available is done')),
-          h('p', { class: 'cta-title' }, L('Neue Level folgen – bis dahin: Level-Übungen und Fehler wiederholen', 'New levels are coming – until then: level practice and reviewing mistakes'))));
-    }
+  const levelLine = (level) => SL.areaById(level.area).title + ' · Level ' + level.n + ': ' + level.title;
 
-    el.appendChild(h('section', { class: 'hero' },
-      h('p', { class: 'eyebrow' }, L('Vorbereitung auf die Vorlesung Stochastische Prozesse', 'Preparing for the Stochastic Processes lecture')),
-      h('h1', null, L('Stochastik lernen – in kleinen Schritten', 'Learning probability – in small steps')),
-      h('p', { class: 'lead' }, L('Vier Bereiche mit je acht Leveln. Jede Lektion besteht aus kurzen Karten mit einer Idee und einer Aufgabe: erst ausprobieren und schätzen, dann verstehen, dann selbst rechnen.', 'Four areas with eight levels each. Every lesson is a series of short cards with one idea and one task: try and estimate first, then understand, then calculate yourself.')),
-      cta,
-      streak ? h('p', { class: 'streak' }, h('span', { 'aria-hidden': 'true' }, '🔥 '), L(streak + (streak === 1 ? ' Tag' : ' Tage') + ' in Folge gelernt', streak + (streak === 1 ? ' day' : ' days') + ' in a row')) : null));
+  // The home page: "Today" first, the one place that says what to do now; then the areas and the training
+  // tools; everything longer (the plan, the checkpoint, the background) folded away below.
+  function renderHome(el) {
+    const plan = SL.todayPlan();
+    el.appendChild(plan.started ? todayCard(plan) : startCard(plan));
 
     el.appendChild(h('section', { class: 'section' },
-      h('h2', null, L('Deine Bereiche', 'Your areas')),
-      h('div', { class: 'area-grid' }, SL.areas.map(areaCard))));
+      h('div', { class: 'section-head' },
+        h('h2', null, L('Deine Bereiche', 'Your areas')),
+        h('a', { href: '#/kurs' }, L('Kursübersicht', 'Course overview'))),
+      h('div', { class: 'area-rows' }, SL.areas.map(areaRow))));
 
     // Training tools come from the features (SL.registerTool); without any, the section is left out.
     if (SL.tools().length) {
       el.appendChild(h('section', { class: 'section' },
-        h('h2', null, 'Training'),
-        h('p', { class: 'muted' }, TRAINING_LEAD),
-        toolGrid()));
+        h('div', { class: 'section-head' },
+          h('h2', null, 'Training'),
+          h('a', { href: '#/training' }, L('Alle Werkzeuge', 'All tools'))),
+        h('div', { class: 'tool-grid is-compact' }, SL.tools().map((tool) => toolCard(tool, true)))));
     }
 
-    el.appendChild(h('section', { class: 'section why-section' },
-      h('h2', null, L('Wozu das alles?', 'What is it all for?')),
-      h('p', null, L('Am Ende jedes Levels steht ein kurzer Bezug zum Market Making: eine Situation aus dem Alltag eines Market Makers und was das Level dazu beiträgt. Zusammen ergeben sie einen roten Faden bis zum Modell von Avellaneda und Stoikov.',
-        'Every level ends with a short link to market making: a situation from a market maker’s day and what the level adds to it. Together they form a common thread up to the model of Avellaneda and Stoikov.')),
-      h('a', { class: 'btn', href: '#/wozu' }, L('Den roten Faden ansehen', 'See the common thread'))));
-
     el.appendChild(h('section', { class: 'section' },
-      h('h2', null, L('So funktionieren die Lektionen', 'How the lessons work')),
-      h('ul', { class: 'feature-list' },
-        h('li', null, h('strong', null, L('Eine Karte, eine Idee. ', 'One card, one idea. ')), L('Jede Karte stellt eine kleine Frage – schätzen, markieren, ausprobieren oder rechnen. Nach jeder Antwort erklärt sie, warum.', 'Every card asks a small question – estimate, mark, try out or calculate. After each answer it explains why.')),
-        h('li', null, h('strong', null, L('Hilfe in Stufen. ', 'Help in stages. ')), L('Nach einem Fehler gibt es gezieltes Feedback, oft einen kleineren Zwischenschritt, und erst dann die Lösung.', 'After a mistake you get targeted feedback, often a smaller intermediate step, and only then the solution.')),
-        h('li', null, h('strong', null, L('Selbstständig zum Schluss. ', 'On your own at the end. ')), L('Jede Lektion endet mit Aufgaben ohne Hilfe. Was nur mit Hilfe klappte, kommt später in „Fehler wiederholen“ zurück.', 'Every lesson ends with tasks without help. Anything that only worked with help comes back later in “Review mistakes”.')),
-        h('li', null, h('strong', null, L('Level-Übung und Level-Test. ', 'Level practice and level test. ')), L('Die Übung passt die Schwierigkeit an; der Test schließt ein Level ab – oder überspringt es, wenn du den Stoff schon kannst.', 'Practice adapts the difficulty; the test completes a level – or skips it if you already know the material.')))));
+      h('h2', null, L('Plan und Hintergrund', 'Plan and background')),
+      h('div', { class: 'folds' }, weekFold(plan.next), howFold(), whyFold(), renderCheckpoint(), standardFold())));
+  }
 
-    el.appendChild(h('section', { class: 'section' },
-      h('h2', null, L('Dein Acht-Wochen-Plan', 'Your eight-week plan')),
+  const streakText = (n) => L(n + (n === 1 ? ' Tag' : ' Tage') + ' in Folge', n + (n === 1 ? ' day' : ' days') + ' in a row');
+
+  // A row of the "Today" card that leads to one thing to do.
+  function todayRow(mark, title, meta, href) {
+    return h('a', { class: 'today-row', href },
+      h('span', { class: 'tool-mark', 'aria-hidden': 'true' }, mark),
+      h('span', { class: 'today-row-text' },
+        h('span', { class: 'today-row-title' }, title),
+        h('span', { class: 'today-row-meta' }, meta)),
+      h('span', { class: 'today-go', 'aria-hidden': 'true' }, '›'));
+  }
+
+  function todayCard(plan) {
+    const next = plan.next;
+    const date = new Date().toLocaleDateString(SL.lang === 'en' ? 'en-GB' : 'de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    const main = next
+      ? h('div', { class: 'today-main' },
+        h('div', { class: 'today-text' },
+          h('p', { class: 'eyebrow' }, plan.resume ? L('Weitermachen', 'Carry on') : L('Nächste Lektion', 'Next lesson')),
+          h('p', { class: 'today-title' }, next.title),
+          h('p', { class: 'muted small' }, levelLine(next.level))),
+        h('a', { class: 'btn btn-primary btn-large', href: next.href }, plan.resume ? L('Fortsetzen', 'Resume') : L('Starten', 'Start')))
+      : h('div', { class: 'today-main' },
+        h('div', { class: 'today-text' },
+          h('p', { class: 'eyebrow' }, L('Alles Verfügbare erledigt', 'Everything available is done')),
+          h('p', { class: 'today-title' }, L('Bis neue Level kommen: Training, Level-Übungen und Fehler wiederholen.', 'Until new levels arrive: training, level practice and reviewing mistakes.'))));
+    const rows = [];
+    if (plan.review) rows.push(todayRow(plan.review.mark || '↻', plan.review.title, plan.review.text, plan.review.href));
+    if (plan.interview) {
+      const at = plan.interview.level;
+      rows.push(todayRow('?', L('Interview-Aufgabe', 'Interview problem') + ': ' + plan.interview.problem.title,
+        SL.areaById(at.area).short + ' ' + at.n + ' · ' + at.title + L(' · Level abgeschlossen', ' · level completed'), plan.interview.href));
+    }
+    return h('section', { class: 'today' },
+      h('div', { class: 'today-head' },
+        h('div', null,
+          h('h1', { class: 'today-heading' }, L('Heute', 'Today')),
+          h('p', { class: 'muted small today-date' }, date)),
+        h('span', { class: 'chip today-streak' + (plan.streak ? ' is-on' : '') },
+          plan.streak ? [h('span', { 'aria-hidden': 'true' }, '🔥 '), streakText(plan.streak)] : L('Noch keine Serie', 'No streak yet'))),
+      main,
+      rows.length ? h('div', { class: 'today-rows' }, rows) : null);
+  }
+
+  // For a learner without any progress: where to begin, and what a lesson is like.
+  function startCard(plan) {
+    const next = plan.next;
+    const lesson = next && SL.cardLessons[next.href.replace(/^#\/l\//, '')];
+    return h('section', { class: 'today is-start' },
+      h('p', { class: 'eyebrow' }, L('Hier beginnen', 'Start here')),
+      h('h1', null, L('Stochastik lernen – in kleinen Schritten', 'Learning probability – in small steps')),
+      h('p', { class: 'lead' }, L('Vier Bereiche mit je acht Leveln. Jede Lektion besteht aus kurzen Karten mit einer Idee und einer Aufgabe: erst ausprobieren und schätzen, dann verstehen, dann selbst rechnen.', 'Four areas with eight levels each. Every lesson is a series of short cards with one idea and one task: try and estimate first, then understand, then calculate yourself.')),
+      next ? h('div', { class: 'today-main' },
+        h('div', { class: 'today-text' },
+          h('p', { class: 'eyebrow' }, L('Deine erste Lektion', 'Your first lesson')),
+          h('p', { class: 'today-title' }, next.title),
+          h('p', { class: 'muted small' }, levelLine(next.level) + (lesson ? ' · ≈ ' + lesson.minutes + ' min' : ''))),
+        h('a', { class: 'btn btn-primary btn-large', href: next.href }, L('Loslegen', 'Get started'))) : null,
+      h('p', { class: 'muted small today-note' }, L('Danach sagt dir diese Karte jeden Tag, was als Nächstes dran ist.', 'After that, this card tells you every day what comes next.')));
+  }
+
+  // An area on the home page: one row with its progress.
+  function areaRow(area) {
+    const prog = SL.areaProgress(area);
+    return h('a', { class: 'area-row', href: '#/bereich/' + area.id },
+      h('span', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
+      h('div', { class: 'area-row-text' },
+        h('span', { class: 'area-row-title' }, area.title),
+        prog.total ? progressBar(prog.done, prog.total) : null,
+        h('span', { class: 'area-row-meta' }, prog.total
+          ? L(prog.done + ' von ' + prog.total + ' Lektionen', prog.done + ' of ' + prog.total + ' lessons')
+          : L('In Vorbereitung', 'In preparation'))),
+      h('span', { class: 'today-go', 'aria-hidden': 'true' }, '›'));
+  }
+
+  // A folded part of the home page; the summary says what is inside.
+  function fold(title, meta, ...content) {
+    return h('details', { class: 'fold' },
+      h('summary', null, h('span', { class: 'fold-title' }, title), meta ? h('span', { class: 'fold-meta' }, meta) : null),
+      h('div', { class: 'fold-body' }, content));
+  }
+
+  function weekFold(next) {
+    return fold(L('Dein Wochenplan', 'Your weekly plan'),
+      L('12 Wochen', '12 weeks') + (next ? L(' · gerade Woche ', ' · now in week ') + next.level.week : ''),
       h('p', { class: 'muted' }, L('Rund 5–7 konzentrierte Stunden pro Woche, davon ein guter Teil für Rechnen von Hand und Lesen. Wenn ein „Bereit, wenn“ schwerfällt: die Woche wiederholen statt weiterzuhetzen.', 'About 5–7 focused hours per week, a good part of it for working by hand and reading. If a “Ready when” is hard, repeat the week rather than rushing on.')),
       h('div', { class: 'week-list' }, SL.weeks.filter((w) => !w.extension).map(weekRow)),
       h('h3', { class: 'week-extension' }, L('Erweiterung: Wochen 9–12', 'Extension: weeks 9–12')),
       h('p', { class: 'muted' }, L('Nach den acht Wochen geht es mit dem Bereich „Statistik und Märkte“ weiter: von Daten und Tests über Itô-Kalkül und Optionen bis zum hergeleiteten Market-Making-Modell.',
         'After the eight weeks the area “Statistics and Markets” carries on: from data and tests through Itô calculus and options to the derived market-making model.')),
-      h('div', { class: 'week-list' }, SL.weeks.filter((w) => w.extension).map(weekRow))));
-
-    el.appendChild(renderCheckpoint());
-
-    el.appendChild(h('section', { class: 'section' },
-      h('h2', null, L('Arbeitsstandard für jedes Modell', 'Working standard for every model')),
-      h('ol', { class: 'standard' }, SL.workingStandard.map((w) => h('li', null, w.q))),
-      h('p', { class: 'muted' }, L('Diese Gewohnheit ist die direkte Brücke von der Vorlesungsmathematik zu belastbarer Market-Making-Forschung.', 'This habit is the direct bridge from classroom mathematics to defensible market-making research.'))));
+      h('div', { class: 'week-list' }, SL.weeks.filter((w) => w.extension).map(weekRow)));
   }
 
-  function areaCard(area) {
+  function howFold() {
+    return fold(L('So funktionieren die Lektionen', 'How the lessons work'), L('Karten, Hilfe, Übung und Test', 'Cards, help, practice and test'),
+      h('ul', { class: 'feature-list' },
+        h('li', null, h('strong', null, L('Eine Karte, eine Idee. ', 'One card, one idea. ')), L('Jede Karte stellt eine kleine Frage – schätzen, markieren, ausprobieren oder rechnen. Nach jeder Antwort erklärt sie, warum.', 'Every card asks a small question – estimate, mark, try out or calculate. After each answer it explains why.')),
+        h('li', null, h('strong', null, L('Hilfe in Stufen. ', 'Help in stages. ')), L('Nach einem Fehler gibt es gezieltes Feedback, oft einen kleineren Zwischenschritt, und erst dann die Lösung.', 'After a mistake you get targeted feedback, often a smaller intermediate step, and only then the solution.')),
+        h('li', null, h('strong', null, L('Selbstständig zum Schluss. ', 'On your own at the end. ')), L('Jede Lektion endet mit Aufgaben ohne Hilfe. Was nur mit Hilfe klappte, kommt später in „Fehler wiederholen“ zurück.', 'Every lesson ends with tasks without help. Anything that only worked with help comes back later in “Review mistakes”.')),
+        h('li', null, h('strong', null, L('Level-Übung und Level-Test. ', 'Level practice and level test. ')), L('Die Übung passt die Schwierigkeit an; der Test schließt ein Level ab – oder überspringt es, wenn du den Stoff schon kannst.', 'Practice adapts the difficulty; the test completes a level – or skips it if you already know the material.'))));
+  }
+
+  function whyFold() {
+    return fold(L('Wozu das alles?', 'What is it all for?'), L('Der rote Faden zum Market Making', 'The common thread to market making'),
+      h('p', null, L('Am Ende jedes Levels steht ein kurzer Bezug zum Market Making: eine Situation aus dem Alltag eines Market Makers und was das Level dazu beiträgt. Zusammen ergeben sie einen roten Faden bis zum Modell von Avellaneda und Stoikov.',
+        'Every level ends with a short link to market making: a situation from a market maker’s day and what the level adds to it. Together they form a common thread up to the model of Avellaneda and Stoikov.')),
+      h('a', { class: 'btn', href: '#/wozu' }, L('Den roten Faden ansehen', 'See the common thread')));
+  }
+
+  function standardFold() {
+    return fold(L('Arbeitsstandard für jedes Modell', 'Working standard for every model'), L('Vier Fragen', 'Four questions'),
+      h('ol', { class: 'standard' }, SL.workingStandard.map((w) => h('li', null, w.q))),
+      h('p', { class: 'muted' }, L('Diese Gewohnheit ist die direkte Brücke von der Vorlesungsmathematik zu belastbarer Market-Making-Forschung.', 'This habit is the direct bridge from classroom mathematics to defensible market-making research.')));
+  }
+
+  // ---------- Course: the four areas at a glance ----------
+
+  function renderCourse(el) {
+    el.appendChild(breadcrumb([{ label: L('Start', 'Home'), href: '#/' }, { label: L('Kurs', 'Course') }]));
+    el.appendChild(h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, L('Kurs', 'Course')),
+      h('h1', null, L('Vier Bereiche, ein Weg', 'Four areas, one path')),
+      h('p', { class: 'lead' }, L('Je acht Level, verzahnt nach dem Wochenplan. Abgeschlossen ist ein Level, wenn seine Lektionen erledigt sind; Übung, Test und Interview-Aufgaben sind freiwillig.',
+        'Eight levels each, interleaved by the weekly plan. A level is complete once its lessons are done; practice, the test and interview problems are optional.'))));
+    el.appendChild(h('div', { class: 'course-list' }, SL.areas.map(courseArea)));
+    el.appendChild(h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/wozu' }, L('Der rote Faden: wozu das alles?', 'The common thread: what it is all for'))));
+  }
+
+  function courseArea(area) {
     const prog = SL.areaProgress(area);
-    return h('article', { class: 'area-card' },
-      h('div', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
-      h('h3', null, area.title),
-      h('p', { class: 'muted small' }, area.blurb),
-      h('p', { class: 'small' }, area.levels.length + L(' Level · ', ' levels · ') + (prog.levelsBuilt ? prog.levelsBuilt + L(' verfügbar', ' available') : L('in Vorbereitung', 'in preparation'))),
+    const next = SL.nextInArea(area);
+    const complete = area.levels.filter((l) => SL.levelComplete(l)).length;
+    return h('article', { class: 'course-area' },
+      h('a', { class: 'course-area-head', href: '#/bereich/' + area.id },
+        h('span', { class: 'area-mark area-' + area.id, 'aria-hidden': 'true' }, area.mark),
+        h('span', { class: 'course-area-text' },
+          h('span', { class: 'course-area-title' }, area.title),
+          h('span', { class: 'muted small' }, area.blurb))),
       prog.total ? progressBar(prog.done, prog.total) : null,
-      h('a', { class: 'btn ' + (prog.total ? 'btn-primary' : 'btn-ghost'), href: '#/bereich/' + area.id }, prog.total ? (prog.done ? L('Weiter', 'Continue') : L('Öffnen', 'Open')) : L('Aufbau ansehen', 'See the outline')));
+      h('p', { class: 'small course-area-meta' }, prog.total
+        ? L(prog.done + ' von ' + prog.total + ' Lektionen · ' + complete + ' von ' + area.levels.length + ' Leveln abgeschlossen',
+          prog.done + ' of ' + prog.total + ' lessons · ' + complete + ' of ' + area.levels.length + ' levels complete')
+        : L('In Vorbereitung – der geplante Aufbau ist schon zu sehen.', 'In preparation – the planned outline can already be seen.')),
+      h('ol', { class: 'course-levels' }, area.levels.map((l) => {
+        const state = !SL.levelBuilt(l) ? 'is-planned' : SL.levelComplete(l) ? 'is-done' : SL.levelUnlocked(l) ? 'is-open' : 'is-locked';
+        const label = 'Level ' + l.n + ': ' + l.title;
+        return h('li', null, h('a', { class: 'course-level ' + state, href: '#/bereich/' + area.id + '/' + l.n, title: label, 'aria-label': label }, String(l.n)));
+      })),
+      next ? h('p', { class: 'small course-next' }, h('span', { class: 'muted' }, L('Als Nächstes: ', 'Next: ')), h('a', { href: next.href }, next.title)) : null);
   }
 
   // ---------- Training: the tools that features register ----------
@@ -111,18 +209,19 @@
   const TRAINING_LEAD = L('Üben über die Lektionen hinaus: Werkzeuge, die alten Stoff wachhalten und ihn unter Zeitdruck und im Gespräch abrufbar machen.',
     'Practice beyond the lessons: tools that keep old material alive and make it available under time pressure and in conversation.');
 
-  function toolCard(tool) {
+  // compact: the home page shows title and status only; the blurb is on #/training.
+  function toolCard(tool, compact) {
     const status = SL.toolStatus(tool);
-    return h('a', { class: 'tool-card', href: tool.href },
+    return h('a', { class: 'tool-card', href: tool.href, title: compact ? tool.blurb : null },
       h('span', { class: 'tool-mark', 'aria-hidden': 'true' }, tool.mark || tool.title.charAt(0)),
       h('span', { class: 'tool-text' },
         h('span', { class: 'tool-title' }, tool.title),
-        h('span', { class: 'tool-blurb' }, tool.blurb),
+        compact ? null : h('span', { class: 'tool-blurb' }, tool.blurb),
         status ? h('span', { class: 'chip chip-live tool-status' }, status) : null));
   }
 
   function toolGrid() {
-    return h('div', { class: 'tool-grid' }, SL.tools().map(toolCard));
+    return h('div', { class: 'tool-grid' }, SL.tools().map((tool) => toolCard(tool)));
   }
 
   function renderTraining(el) {
@@ -158,11 +257,7 @@
   function renderCheckpoint() {
     const state = SL.store.state;
     const count = () => SL.checkpoint.filter((c) => state.checklist[c.id]).length;
-    const summary = h('span', { class: 'muted' });
-    const update = () => { summary.textContent = count() + L(' von ', ' of ') + SL.checkpoint.length + L(' sicher', ' confident'); };
-    update();
-    return h('section', { class: 'section' },
-      h('h2', null, L('Mindest-Checkpoint vor der Vorlesung', 'Minimum checkpoint before the lecture')),
+    const box = fold(L('Mindest-Checkpoint vor der Vorlesung', 'Minimum checkpoint before the lecture'), ' ',
       h('p', { class: 'muted' }, L('Hake nur ab, was du ohne Unterlagen kannst. Was noch schwerfällt, ist eine Diagnose, kein Scheitern.', 'Only tick what you can do without notes. What is still hard is a diagnosis, not a failure.')),
       h('ul', { class: 'checklist' }, SL.checkpoint.map((c) => h('li', null,
         h('label', null,
@@ -175,8 +270,12 @@
               update();
             }
           }),
-          h('span', null, c.text))))),
-      summary);
+          h('span', null, c.text))))));
+    // The summary counts what is ticked.
+    const meta = box.querySelector('.fold-meta');
+    const update = () => { meta.textContent = count() + L(' von ', ' of ') + SL.checkpoint.length + L(' sicher', ' confident'); };
+    update();
+    return box;
   }
 
   // ---------- Lesson ----------
@@ -201,7 +300,7 @@
     SL.store.save();
 
     el.appendChild(breadcrumb([
-      { label: L('Start', 'Home'), href: '#/' },
+      { label: L('Kurs', 'Course'), href: '#/kurs' },
       { label: area.title, href: '#/bereich/' + area.id },
       { label: 'Level ' + level.n, href: levelHref },
       { label: lesson.title }
@@ -664,47 +763,53 @@
     // After clearing, so a tutor request about the previous page counts as gone and is cancelled.
     SL.tutor.setFocus(null);
     let title = 'Stochastic Learning';
-    let navArea = null;
+    // The marked link of the top navigation: 'home', 'kurs' (areas, lessons, practice, tests) or 'training'.
     let navKey = null;
     let focused = false;
     const level = (kind === 'uebung' || kind === 'test' || kind === 'wiederholen') ? SL.levelById(id) : null;
     const feature = SL.routeFor(kind);
-    document.body.classList.toggle('is-player', (kind === 'l' && !!SL.cardLessons[id]) || (kind === 'wiederholen' && !!level) ||
+    // Card lessons, review of mistakes, level practice and level test share the player's layout.
+    document.body.classList.toggle('is-player', (kind === 'l' && !!SL.cardLessons[id]) || !!level ||
       (!!feature && !!resolve(feature.player, id, sub)));
 
     if (kind === 'bereich' && SL.areaById(id)) {
       SL.levels.renderArea(el, SL.areaById(id), sub ? parseInt(sub, 10) : 0);
       title = SL.areaById(id).title + ' · ' + title;
-      navArea = id;
+      navKey = 'kurs';
       focused = !!sub;
+    } else if (kind === 'kurs' && !id) {
+      renderCourse(el);
+      title = L('Kurs · ', 'Course · ') + title;
+      navKey = 'kurs';
     } else if (kind === 'l' && SL.cardLessons[id]) {
       SL.player.renderCardLesson(el, id, sub);
       title = SL.cardLessons[id].title + ' · ' + title;
-      navArea = SL.cardLessons[id].area;
+      navKey = 'kurs';
     } else if (kind === 'wiederholen' && level) {
       SL.player.renderReview(el, level, sub);
       title = L('Fehler wiederholen · ', 'Review mistakes · ') + title;
-      navArea = level.area;
+      navKey = 'kurs';
     } else if (kind === 'uebung' && level) {
       SL.levels.renderPractice(el, level);
       title = L('Übung Level ', 'Practice level ') + level.n + ' · ' + title;
-      navArea = level.area;
+      navKey = 'kurs';
     } else if (kind === 'test' && level) {
       SL.levels.renderTest(el, level);
       title = L('Level-Test ', 'Level test ') + level.n + ' · ' + title;
-      navArea = level.area;
+      navKey = 'kurs';
     } else if (kind === 'wozu' && id && SL.levelById(id) && SL.levelById(id).bridge) {
       SL.levels.renderBridge(el, SL.levelById(id));
       title = L('Wozu? · ', 'What for? · ') + title;
-      navArea = SL.levelById(id).area;
+      navKey = 'kurs';
     } else if (kind === 'wozu' && !id) {
       SL.levels.renderBridges(el);
       title = L('Wozu das alles? · ', 'What is it all for? · ') + title;
+      navKey = 'kurs';
     } else if (kind === 'lektion' && SL.lessons[id]) {
       const phase = SL.phases.some((p) => p.id === sub) ? sub : SL.firstOpenPhase(id);
       renderLesson(el, SL.lessons[id], phase);
       title = SL.lessons[id].title + ' · ' + title;
-      navArea = 'prozesse';
+      navKey = 'kurs';
     } else if (kind === 'modul' || kind === 'check') {
       // Addresses of the first app version.
       location.replace('#/bereich/prozesse');
@@ -717,7 +822,7 @@
       const own = resolve(feature.title, id, sub);
       if (own) title = own + ' · ' + title;
       const nav = resolve(feature.nav, id, sub) || 'training';
-      navKey = SL.areaById(nav) ? 'bereich/' + nav : nav;
+      navKey = SL.areaById(nav) ? 'kurs' : nav;
     } else {
       if (feature) {
         // The feature does not know this address; whatever it has drawn or set so far is undone.
@@ -728,19 +833,46 @@
       renderHome(el);
     }
     document.title = title;
-    if (!navKey) navKey = navArea ? 'bereich/' + navArea : 'home';
-    let active = null;
-    document.querySelectorAll('[data-nav]').forEach((a) => {
-      a.classList.toggle('is-active', a.dataset.nav === navKey);
-      if (a.dataset.nav === navKey) active = a;
-    });
-    // On a phone the navigation scrolls sideways; the marked link is brought into view.
-    const nav = active && active.parentNode;
-    if (nav && (active.offsetLeft < nav.scrollLeft || active.offsetLeft + active.offsetWidth > nav.scrollLeft + nav.clientWidth)) {
-      nav.scrollLeft = Math.max(0, active.offsetLeft - 12);
-    }
+    markNav(navKey || 'home');
     typeset(el);
     if (!focused) window.scrollTo(0, 0);
+  }
+
+  // Marks the link of the current section. On a phone the links sit behind the menu button, which names it.
+  function markNav(key) {
+    let active = null;
+    document.querySelectorAll('[data-nav]').forEach((a) => {
+      const on = a.dataset.nav === key;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+      if (on) active = a;
+    });
+    const current = document.querySelector('.nav-current');
+    if (current) current.textContent = active ? active.textContent : '';
+    setMenu(false);
+  }
+
+  // The menu of a phone opens below the top bar; a choice, a click elsewhere or Escape closes it.
+  function setMenu(open) {
+    const bar = document.querySelector('.topbar');
+    const toggle = document.getElementById('nav-toggle');
+    if (!bar || !toggle) return;
+    bar.classList.toggle('is-menu-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function initMenu() {
+    const toggle = document.getElementById('nav-toggle');
+    const menuOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    toggle.addEventListener('click', () => setMenu(!menuOpen()));
+    document.getElementById('topnav').addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+    document.addEventListener('click', (e) => { if (menuOpen() && !e.target.closest('.topbar')) setMenu(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !menuOpen()) return;
+      setMenu(false);
+      toggle.focus();
+    });
   }
 
   function applyTheme() {
@@ -804,6 +936,7 @@
   function init() {
     applyLanguage();
     applyTheme();
+    initMenu();
     document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
     document.getElementById('export-progress').addEventListener('click', exportProgress);
     const fileInput = document.getElementById('import-file');
@@ -813,13 +946,22 @@
       fileInput.value = '';
     });
     document.getElementById('reset-progress').addEventListener('click', () => {
-      if (window.confirm(L('Gesamten Lernfortschritt in diesem Browser löschen?', 'Delete all learning progress in this browser?'))) {
+      // Served by the helper, the reset reaches the progress file too; the helper keeps the old version as a backup.
+      const inFile = !!SL.sync && SL.sync.mode === 'file';
+      const ask = inFile
+        ? L('Gesamten Lernfortschritt löschen, hier und in der Fortschrittsdatei? Der jetzige Stand bleibt als Sicherung erhalten.',
+          'Delete all learning progress, here and in the progress file? The current version is kept as a backup.')
+        : L('Gesamten Lernfortschritt in diesem Browser löschen?', 'Delete all learning progress in this browser?');
+      if (window.confirm(ask)) {
         SL.store.resetAll();
         applyTheme();
         route();
       }
     });
     window.addEventListener('hashchange', route);
+    // Takes progress carried over in the address out of it before the first page is drawn, then reads the
+    // progress file (features/sync.js); the page is drawn again if the file adds something.
+    if (SL.sync) SL.sync.start({ redraw: () => { applyTheme(); route(); } });
     route();
     SL.ui.loadKatex(() => typeset(view()));
   }

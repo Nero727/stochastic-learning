@@ -1615,7 +1615,8 @@
 
   function nextBuy(rng) {
     const l1 = rng.pick([1, 2, 3, 4]);
-    const l2 = rng.pick([1, 2, 5, 6]);
+    let l2;
+    do { l2 = rng.pick([1, 2, 5, 6]); } while (l2 === l1); // equal rates would give ½ at a glance
     const ans = l1 / (l1 + l2);
     return {
       prompt: L(T`<p>Kauforders kommen mit \(${tex(l1)}\), Verkaufsorders unabhängig davon mit \(${tex(l2)}\) pro Minute (zwei Poisson-Prozesse). Wie wahrscheinlich ist die <strong>nächste</strong> Order eine Kauforder?</p>`,
@@ -1671,10 +1672,13 @@
 
   function dispersionTask(rng) {
     const n = rng.pick([30, 40, 60]);
-    const mean = rng.pick([2, 2.5, 3, 4, 5, 6]);
-    const target = rng.pick([0.4, 0.8, 1, 1.5, 2.5, 3]);
-    const v = Math.round(mean * target * 10) / 10;
-    const ans = v / mean;
+    let mean, v, ans;
+    do { // drawn again when D happens to repeat the mean (6.3 / 2.5 ≈ 2.52)
+      mean = rng.pick([2, 2.5, 3, 4, 5, 6]);
+      const target = rng.pick([0.4, 0.8, 1, 1.5, 2.5, 3]);
+      v = Math.round(mean * target * 10) / 10;
+      ans = v / mean;
+    } while ([mean, v].some((x) => SL.ui.isCorrect(x, { answer: ans })));
     const band = 2 * Math.sqrt(2 / (n - 1));
     const verdict = ans > 1 + band
       ? L('Das liegt über dem Poisson-Bereich: Überdispersion, etwa durch Bündelung oder eine schwankende Rate.', 'That is above the Poisson range: overdispersion, for example from clustering or a varying rate.')
@@ -1743,10 +1747,13 @@
   }
 
   function thinnedNone(rng) {
-    const lam = rng.pick([6, 8, 10, 12]);
-    const p = rng.pick([0.1, 0.2, 0.25, 0.3]);
-    const t = rng.pick([0.5, 1, 2]);
-    const ans = Math.exp(-p * lam * t);
+    let lam, p, t, ans;
+    do { // drawn again when the answer happens to repeat p (e^(−1.6) ≈ 0.20)
+      lam = rng.pick([6, 8, 10, 12]);
+      p = rng.pick([0.1, 0.2, 0.25, 0.3]);
+      t = rng.pick([0.5, 1, 2]);
+      ans = Math.exp(-p * lam * t);
+    } while (SL.ui.isCorrect(p, { answer: ans }));
     const tText = L(t === 1 ? '1 Minute' : num(t) + ' Minuten', t === 1 ? '1 minute' : num(t) + ' minutes');
     return {
       prompt: L(T`<p>Marktorders kommen mit \(\lambda = ${tex(lam)}\) pro Minute. Jede trifft deine Quote unabhängig mit Wahrscheinlichkeit \(p = ${tex(p)}\). Wie wahrscheinlich bekommst du in <strong>${tText}</strong> keinen einzigen Fill?</p>`,
@@ -1782,17 +1789,24 @@
     };
   }
 
+  // A rate, not a probability: a bound just below 1 (21 orders in 30 minutes give 0.9994) must still accept 0.999.
+  const RATE_TOL = { rel: 0.01, abs: 0.0001 };
+
   function intervalBound(rng) {
-    const minutes = rng.pick([10, 15, 20, 30]);
-    const count = rng.int(20, 90);
-    const est = count / minutes;
-    const half = Z * Math.sqrt(count) / minutes;
-    const upper = rng.bernoulli(0.5);
-    const ans = upper ? est + half : est - half;
+    let minutes, count, est, half, upper, ans;
+    do { // drawn again when the bound is within rounding of the 95% of the question
+      minutes = rng.pick([10, 15, 20, 30]);
+      count = rng.int(20, 90);
+      est = count / minutes;
+      half = Z * Math.sqrt(count) / minutes;
+      upper = rng.bernoulli(0.5);
+      ans = upper ? est + half : est - half;
+    } while (SL.ui.isCorrect(0.95, { answer: ans, tol: RATE_TOL }));
     return {
       prompt: L(T`<p>In <strong>${minutes} Minuten</strong> wurden <strong>${count} Orders</strong> gezählt. Wo liegt die <strong>${upper ? 'obere' : 'untere'} Grenze</strong> des 95-%-Konfidenzintervalls für die Rate, pro Minute?</p>`,
         T`<p><strong>${count} orders</strong> were counted in <strong>${minutes} minutes</strong>. Where is the <strong>${upper ? 'upper' : 'lower'} bound</strong> of the 95% confidence interval for the rate, per minute?</p>`),
       answer: ans,
+      tol: RATE_TOL,
       unit: PER_MIN,
       percentHint: false,
       hints: [L(T`\(\hat\lambda \pm 1{,}96\,\sqrt{N}/T\).`, T`\(\hat\lambda \pm 1.96\,\sqrt{N}/T\).`)],
@@ -1840,8 +1854,8 @@
     const lam = A * Math.exp(-kappa * delta);
     const ans = 1 - Math.exp(-lam * secs / 60);
     return {
-      prompt: L(T`<p>Marktorders kommen mit \(A = ${tex(A)}\) pro Minute. Eine Order reicht mit Wahrscheinlichkeit \(e^{-\kappa\delta}\) mindestens \(\delta\) Ticks tief ins Buch, mit \(\kappa = ${tex(kappa)}\). Deine Quote steht \(\delta = ${delta}\) Ticks vom Mittelkurs. Wie wahrscheinlich bekommst du in den nächsten <strong>${secs} Sekunden</strong> mindestens einen Fill?</p>`,
-        T`<p>Market orders arrive at \(A = ${tex(A)}\) per minute. An order reaches at least \(\delta\) ticks deep into the book with probability \(e^{-\kappa\delta}\), with \(\kappa = ${tex(kappa)}\). Your quote sits \(\delta = ${delta}\) ticks from the mid-price. How likely is at least one fill in the next <strong>${secs} seconds</strong>?</p>`),
+      prompt: L(T`<p>Marktorders kommen mit \(A = ${tex(A)}\) pro Minute. Eine Order reicht mit Wahrscheinlichkeit \(e^{-\kappa\delta}\) mindestens \(\delta\) Ticks tief ins Buch, mit \(\kappa = ${tex(kappa)}\). Deine Quote steht \(\delta = ${delta}\) ${delta === 1 ? 'Tick' : 'Ticks'} vom Mittelkurs. Wie wahrscheinlich bekommst du in den nächsten <strong>${secs} Sekunden</strong> mindestens einen Fill?</p>`,
+        T`<p>Market orders arrive at \(A = ${tex(A)}\) per minute. An order reaches at least \(\delta\) ticks deep into the book with probability \(e^{-\kappa\delta}\), with \(\kappa = ${tex(kappa)}\). Your quote sits \(\delta = ${delta}\) ${delta === 1 ? 'tick' : 'ticks'} from the mid-price. How likely is at least one fill in the next <strong>${secs} seconds</strong>?</p>`),
       answer: ans,
       hints: [
         L(T`Ausdünnung: Fill-Rate \(\lambda(\delta) = A e^{-\kappa\delta}\).`, T`Thinning: fill rate \(\lambda(\delta) = A e^{-\kappa\delta}\).`),
@@ -1858,7 +1872,8 @@
 
   function sameSideRun(rng) {
     const l1 = rng.pick([2, 3, 4]);
-    const l2 = rng.pick([1, 2, 3]);
+    let l2;
+    do { l2 = rng.pick([1, 2, 3]); } while (l2 === l1); // equal rates would give ½ per fill at a glance, a coin-toss run
     const k = rng.pick([3, 4, 5]);
     const q = l1 / (l1 + l2);
     const ans = Math.pow(q, k);
@@ -1907,7 +1922,8 @@
     const n = rng.pick([0.25, 0.5, 0.6, 0.75]);
     const back = rng.bernoulli(0.5);
     if (back) {
-      const total = rng.pick([2, 3, 4, 6]);
+      let total;
+      do { total = rng.pick([2, 3, 4, 6]); } while (SL.ui.isCorrect(n, { answer: total * (1 - n) })); // not 3 · 0.25 = 0.75 = n
       const ans = total * (1 - n);
       return {
         prompt: L(T`<p>In einem Hawkes-Modell kommen langfristig \(${tex(total)}\) Orders pro Minute; jede Order löst im Mittel \(${tex(n)}\) Folge-Orders direkt aus. Mit welcher Rate kommen die spontanen Orders?</p>`,
@@ -2052,11 +2068,14 @@
 
     // Two steps: how precisely do you know your fill rate?
     const mmRateInterval = (rng) => {
-      const n = rng.pick([16, 25, 36, 49, 64, 81, 100]);
-      const T0 = rng.pick([5, 8, 10, 16, 20]);
-      const rate = n / T0;
-      const se = Math.sqrt(n) / T0;
-      const answer = rate - 1.96 * se;
+      let n, T0, rate, se, answer;
+      do { // not when the bound lands on the 95% of the question (25 fills in 16 minutes give 0.95)
+        n = rng.pick([16, 25, 36, 49, 64, 81, 100]);
+        T0 = rng.pick([5, 8, 10, 16, 20]);
+        rate = n / T0;
+        se = Math.sqrt(n) / T0;
+        answer = rate - 1.96 * se;
+      } while (SL.ui.isCorrect(0.95, { answer }));
       return {
         prompt: L(T`<p>Du zählst ${n} Fills an deiner Quote in ${T0} Minuten. Im Poisson-Modell: Wo liegt die untere Grenze des 95-%-Intervalls für deine Fill-Rate?</p>`,
           T`<p>You count ${n} fills at your quote in ${T0} minutes. In the Poisson model: where is the lower end of the 95% interval for your fill rate?</p>`),

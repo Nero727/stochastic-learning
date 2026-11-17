@@ -826,7 +826,7 @@
   }
 
   function coinSequence(rng) {
-    const n = rng.int(2, 5);
+    const n = rng.int(3, 5); // from 3 tosses on: for 2, "2 more per toss" would also give 4 sequences
     let seq = '';
     for (let i = 0; i < n; i += 1) seq += rng.bernoulli(0.5) ? 'K' : 'Z';
     const total = Math.pow(2, n);
@@ -863,8 +863,9 @@
   }
 
   function sumProbability(rng) {
-    const s = rng.int(2, 12);
     const kind = rng.pick(['eq', 'ge', 'le']);
+    // "At least 2" and "at most 12" would be certain.
+    const s = kind === 'ge' ? rng.int(3, 12) : kind === 'le' ? rng.int(2, 11) : rng.int(2, 12);
     let count = 0;
     for (let r = 1; r <= 6; r += 1) {
       for (let c = 1; c <= 6; c += 1) {
@@ -926,11 +927,14 @@
   }
 
   function additionRule(rng) {
-    const pA = rng.pick([0.3, 0.4, 0.5, 0.6]);
-    const pB = rng.pick([0.2, 0.25, 0.3, 0.35]);
-    const pAB = Math.round(rng.between(0.05, Math.min(pA, pB) - 0.05) * 20) / 20;
-    const union = pA + pB - pAB;
-    const kind = rng.pick(['union', 'cap', 'neither']);
+    let pA, pB, pAB, union, kind;
+    do { // drawn again when "neither" repeats a given value or equals P(A ∪ B) itself (both 0.5)
+      pA = rng.pick([0.3, 0.4, 0.5, 0.6]);
+      pB = rng.pick([0.2, 0.25, 0.3, 0.35]);
+      pAB = Math.round(rng.between(0.05, Math.min(pA, pB) - 0.05) * 20) / 20;
+      union = pA + pB - pAB;
+      kind = rng.pick(['union', 'cap', 'neither']);
+    } while (kind === 'neither' && [pA, pB, pAB, union].some((x) => SL.ui.isCorrect(x, { answer: 1 - union })));
     const given = kind === 'cap'
       ? L(T`\(P(A) = ${tex(pA)}\), \(P(B) = ${tex(pB)}\) und \(P(A \cup B) = ${tex(union)}\)`, T`\(P(A) = ${tex(pA)}\), \(P(B) = ${tex(pB)}\) and \(P(A \cup B) = ${tex(union)}\)`)
       : L(T`\(P(A) = ${tex(pA)}\), \(P(B) = ${tex(pB)}\) und \(P(A \cap B) = ${tex(pAB)}\)`, T`\(P(A) = ${tex(pA)}\), \(P(B) = ${tex(pB)}\) and \(P(A \cap B) = ${tex(pAB)}\)`);

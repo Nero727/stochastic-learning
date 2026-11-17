@@ -1556,10 +1556,13 @@
   }
 
   function fillTime(rng) {
-    const lam = rng.pick([0.5, 1, 2, 3, 4]);
-    const q = rng.pick([0.75, 0.8, 0.9, 0.95, 0.99]);
+    let lam, q, answer;
+    do { // drawn again when the time happens to match the target share (ln 5 / 2 ≈ 0.80 for 80%)
+      lam = rng.pick([0.5, 1, 2, 3, 4]);
+      q = rng.pick([0.75, 0.8, 0.9, 0.95, 0.99]);
+      answer = -ln(1 - q) / lam;
+    } while (SL.ui.isCorrect(q, { answer }));
     const miss = 1 - q;
-    const answer = -ln(miss) / lam;
     const rateTex = lam === 1 ? '' : tex(lam) + '\\,';
     return {
       prompt: L(T`<p>Marktorders, die deine Quote füllen, kommen mit Rate \(\lambda = ${tex(lam)}\) pro Minute. Die Wahrscheinlichkeit für mindestens einen Fill in \(t\) Minuten ist \(1 - e^{-\lambda t}\). Wie viele Minuten muss die Quote stehen, damit diese Wahrscheinlichkeit ${pct(q, 0)} erreicht?</p>`,
@@ -1668,10 +1671,13 @@
 
   // Direct: after how many minutes is the quote hit in a given share of cases?
   function mmHitBy(rng) {
-    const lam = rng.pick([2, 3, 4, 5, 6]);
-    const q = rng.pick([0.8, 0.9, 0.95, 0.99]);
+    let lam, q, answer;
+    do { // drawn again when the time happens to match the given share (ln 5 / 2 ≈ 0.80 for 80%)
+      lam = rng.pick([2, 3, 4, 5, 6]);
+      q = rng.pick([0.8, 0.9, 0.95, 0.99]);
+      answer = -ln(1 - q) / lam;
+    } while (SL.ui.isCorrect(q, { answer }));
     const miss = 1 - q;
-    const answer = -ln(miss) / lam;
     return {
       prompt: L(T`<p>Im Modell treffen Orders deine Quote mit \(\lambda = ${lam}\) pro Minute. Nach wie vielen Minuten ist die Quote in ${pct(q, 0)} der Fälle getroffen worden – noch wartend also nur in ${pct(miss, 0)}?</p>`,
         T`<p>In the model, orders hit your quote at \(\lambda = ${lam}\) per minute. After how many minutes has the quote been hit in ${pct(q, 0)} of cases – so that it is still waiting in only ${pct(miss, 0)}?</p>`),

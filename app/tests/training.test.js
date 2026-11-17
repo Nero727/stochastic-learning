@@ -920,3 +920,281 @@ test('training: both tools and pages are registered, with English texts', () => 
   const tools = EN.tools().filter((t) => t.id === 'kalibrierung' || t.id === 'sprint');
   assertEnglish(tools.map((t) => t.title + ' ' + t.blurb), 'tools');
 });
+
+// ---------- Review findings: chance questions by their exact probability, sprint formats ----------
+
+// Binary sequences of length n whose longest run of ones is at most r, counted exactly (state: the current run).
+function bigNoRunLonger(n, r) {
+  let state = new Array(r + 1).fill(0n);
+  state[0] = 1n;
+  for (let i = 0; i < n; i += 1) {
+    const next = new Array(r + 1).fill(0n);
+    next[0] = state.reduce((a, b) => a + b, 0n);
+    for (let j = 0; j < r; j += 1) next[j + 1] = state[j];
+    state = next;
+  }
+  return state.reduce((a, b) => a + b, 0n);
+}
+
+// Every variant of every chance question (each generator picks from a short list), found through the seeds.
+function chanceVariants(app) {
+  const out = [];
+  app.calibration.GENERATORS.filter((g) => g.kind === 'random').forEach((g) => {
+    const seen = new Set();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const q = app.calibration.questionOf({ gen: g.id, seed });
+      if (!seen.has(q.prompt)) {
+        seen.add(q.prompt);
+        out.push({ id: g.id, seed, q });
+      }
+    }
+  });
+  return out;
+}
+
+test('calibration: a chance question is judged by the exact probability of its interval, not by its width', () => {
+  // The reviewer's case: the longest run of heads in 50 tosses at 50 %. The equal-tailed reference is 4 to 6;
+  // 4 to 5 is half as wide and still holds 577385783693163 / 2^50 = 51.28 %.
+  let seed = 1;
+  while (!/ 50-mal /.test(C.questionOf({ gen: 'longest-run', seed }).prompt)) seed += 1;
+  const q = C.questionOf({ gen: 'longest-run', seed });
+  const exact45 = ratio(bigNoRunLonger(50, 5) - bigNoRunLonger(50, 3), 2n ** 50n);
+  near(exact45, 577385783693163 / 2 ** 50, 1e-15, 'independent count');
+  const f = C.chanceFacts(q.dist, 4, 5, 50);
+  near(f.mass, exact45, 1e-12, 'mass of 4 to 5');
+  assert.deepEqual([f.ref.lo, f.ref.hi], [4, 6]);
+  near(f.ref.cover, ratio(bigNoRunLonger(50, 6) - bigNoRunLonger(50, 3), 2n ** 50n), 1e-12, 'reference');
+  assert.deepEqual([f.narrowest.lo, f.narrowest.hi], [4, 5], 'the narrowest interval with at least 50 %');
+  near(f.target, f.mass, 1e-15, 'a valid interval is held to its own probability');
+  // The result says so, and calls the equal-tailed interval a reference, not ideal.
+  const de = q.explain(5, 50, 4, 5);
+  const en = EN.calibration.questionOf({ gen: 'longest-run', seed }).explain(5, 50, 4, 5);
+  assert.match(de, /Referenzintervall mit gleichen Rändern/);
+  assert.match(de, /Schon 4 bis 5 enthält es mit Wahrscheinlichkeit 51,3\s%/);
+  assert.match(de, /Dein Intervall enthält das Ergebnis mit Wahrscheinlichkeit <strong>51,3\s%<\/strong> – genug für 50\s%/);
+  assert.match(en, /equal-tailed reference interval/);
+  assert.match(en, /holds the outcome with probability <strong>51\.3%<\/strong> – enough for 50%/);
+  assertEnglish([en], 'chance explain');
+  assert.match(q.explain(5, 50, 5, 5), /zu eng/);
+  assert.match(q.explain(5, 50, 3, 7), /breiter als nötig/);
+  // Four such intervals are no sign of overconfidence any more (the width ratio 0.5 used to say they were).
+  const four = (pair) => [pair, pair, pair, pair];
+  assert.equal(C.judgeChance(four([f.mass, f.ref.cover]), 50).verdict, null);
+  assert.equal(C.judgeChance(four([f.ref.cover, f.ref.cover]), 50).verdict, null);
+  assert.equal(C.judgeChance(four([0.3, f.ref.cover]), 50).verdict, 'narrow');
+  assert.equal(C.judgeChance(four([0.9, f.ref.cover]), 50).verdict, 'wide');
+  assert.equal(C.judgeChance(four([0.3, f.ref.cover]).slice(1), 50), null, 'three questions say nothing');
+});
+
+test('calibration: the reference and every interval that reaches the target are judged consistently', () => {
+  for (const { id, seed, q } of chanceVariants(SL)) {
+    for (const level of C.LEVELS) {
+      const p = level / 100;
+      const where = id + ' seed ' + seed + ' at ' + level;
+      const ref = C.centralRange(q.dist.values, q.dist.pmf, (1 - p) / 2);
+      const narrow = C.narrowestRange(q.dist.values, q.dist.pmf, p);
+      // Independent: the narrowest interval by trying every pair of ends.
+      let best = Infinity;
+      for (let i = 0; i < q.dist.values.length; i += 1) {
+        let m = 0;
+        for (let j = i; j < q.dist.values.length; j += 1) {
+          m += q.dist.pmf[j];
+          if (m >= p - 1e-12) {
+            best = Math.min(best, q.dist.values[j] - q.dist.values[i]);
+            break;
+          }
+        }
+      }
+      assert.equal(narrow.hi - narrow.lo, best, where + ': narrowest');
+      assert.ok(narrow.cover >= p - 1e-12 && ref.cover >= p - 1e-12, where);
+      near(C.massOf(q.dist, narrow.lo, narrow.hi), narrow.cover, 1e-12, where + ': mass');
+      // Both fitting choices – the reference and the narrowest interval – are never too wide or too narrow,
+      // and a well-calibrated player is expected to hit them with their own probability.
+      const allow = C.chanceFacts(q.dist, ref.lo, ref.hi, level).allow;
+      near(allow, Math.max(ref.cover, narrow.cover), 1e-15, where + ': allowance');
+      const many = (m) => Array.from({ length: 6 }, () => [m, allow]);
+      assert.equal(C.judgeChance(many(ref.cover), level).verdict, null, where + ': reference');
+      assert.equal(C.judgeChance(many(narrow.cover), level).verdict, null, where + ': narrowest');
+      near(C.chanceTarget(ref.cover, allow, p), ref.cover, 1e-15, where);
+      near(C.chanceTarget(narrow.cover, allow, p), narrow.cover, 1e-15, where);
+      assert.ok(!/breiter als nötig/.test(q.explain(0, level, narrow.lo, narrow.hi)) && !/breiter als nötig/.test(q.explain(0, level, ref.lo, ref.hi)), where + ': not called too wide');
+      assert.equal(C.chanceTarget(p / 2, allow, p), p, where + ': too narrow is held to the target');
+      near(C.chanceTarget(1, allow, p), allow, 1e-15, where + ': too wide is held to the allowance');
+    }
+  }
+});
+
+test('calibration: hits on chance questions are expected with their exact probability', () => {
+  // The hit count of a well-calibrated player, question by question, as an independent check of judgeHits.
+  const byQuestion = (chances) => {
+    let d = [1];
+    chances.forEach((e) => {
+      const next = new Array(d.length + 1).fill(0);
+      d.forEach((x, k) => { next[k] += x * (1 - e); next[k + 1] += x * e; });
+      d = next;
+    });
+    return d;
+  };
+  const extra = [0.6621, 0.5128, 0.55, 0.7].map((p) => ({ n: 1, p }));
+  const chances = extra.map((b) => b.p).concat(new Array(16).fill(0.5));
+  const d = byQuestion(chances);
+  for (const hits of [3, 8, 12, 17]) {
+    const j = C.judgeHits(hits, 20, 0.5, extra);
+    const below = d.slice(0, j.lo).reduce((a, b) => a + b, 0);
+    const above = d.slice(j.hi + 1).reduce((a, b) => a + b, 0);
+    assert.ok(below <= 0.05 + 1e-12 && above <= 0.05 + 1e-12 && below + d[j.lo] > 0.05 && above + d[j.hi] > 0.05, JSON.stringify(j));
+    near(j.cover, 1 - below - above, 1e-12, 'cover');
+    near(j.expected, chances.reduce((a, b) => a + b, 0), 1e-12, 'expected');
+    const tail = hits < j.expected ? d.slice(0, hits + 1) : d.slice(hits);
+    near(j.tail, tail.reduce((a, b) => a + b, 0), 1e-12, 'tail at ' + hits);
+  }
+  // Someone who always gives the reference of a coarse chance question hits more often than 50 %; the nominal
+  // judgement would in the long run call that too wide, the exact one does not.
+  const many = Array.from({ length: 1000 }, () => ({ n: 1, p: 0.6621 }));
+  assert.equal(C.judgeHits(662, 1000, 0.5).verdict, 'wide');
+  assert.equal(C.judgeHits(662, 1000, 0.5, many).verdict, 'fits');
+  assert.equal(C.judgeHits(520, 1000, 0.5, many).verdict, 'narrow', 'fewer hits than its intervals promise');
+  // All levels together, with chance questions inside.
+  const pooled = C.judgePooled([{ n: 20, hits: 12, p: 0.5, extra }, { n: 10, hits: 9, p: 0.9 }]);
+  const dp = byQuestion(chances.concat(new Array(10).fill(0.9)));
+  near(pooled.cover, 1 - dp.slice(0, pooled.lo).reduce((a, b) => a + b, 0) - dp.slice(pooled.hi + 1).reduce((a, b) => a + b, 0), 1e-12, 'pooled cover');
+  // A round played with the reference stores, for each chance question, its exact probability and the reference's.
+  const app = fresh();
+  const K = app.calibration;
+  const round = playRound(app, 50, '2026-11-11', (qq) => (qq.dist ? (() => { const r = K.centralRange(qq.dist.values, qq.dist.pmf, 0.25); return [r.lo, r.hi]; })() : hitting(qq)));
+  const entry = app.store.extra('calibration').rounds[0];
+  const randoms = entry.items.filter((it) => it.k === 'random');
+  assert.equal(randoms.length, 2);
+  round.items.forEach((it) => {
+    const qq = K.questionOf(it);
+    if (!qq.dist) return;
+    const stored = entry.items[round.items.indexOf(it)];
+    const f = K.chanceFacts(qq.dist, it.lo, it.hi, 50);
+    near(stored.m, f.mass, 5e-4 * f.mass, 'stored mass');
+    near(stored.c, f.allow, 5e-4, 'stored allowance');
+    assert.ok(stored.m <= stored.c + 1e-12, 'the reference is a fitting interval');
+    near(K.chanceTarget(stored.m, stored.c, 0.5), stored.m, 1e-15, 'held to its own probability');
+  });
+  const agg = K.aggregate(app.store.extra('calibration'), 50);
+  assert.equal(agg.extra.length, 2);
+  assert.equal(agg.kinds.random.masses.length, 2);
+  assert.equal(agg.chances.length, 10);
+});
+
+test('calibration: chance entries from before keep counting, and folded ones keep their chance', () => {
+  const old = { g: 'heads', k: 'random', h: 1, w: 1 };
+  const now = { g: 'heads', k: 'random', h: 1, w: 1, m: 0.62, c: 0.66 };
+  const plainItem = { g: 'pow2', k: 'compute', h: 0, w: 2 };
+  const rounds = [];
+  for (let i = 0; i < C.KEEP; i += 1) rounds.push({ day: '2026-01-01', level: 50, items: [i % 2 ? now : old, plainItem] });
+  const app = fresh({ extras: { calibration: { level: 50, round: null, rounds, older: {}, facts: {} } } });
+  const K = app.calibration;
+  const before = K.aggregate(app.store.extra('calibration'), 50);
+  assert.equal(before.extra.length, C.KEEP / 2, 'only entries with m and c have a chance of their own');
+  assert.ok(before.extra.every((b) => b.n === 1 && b.p === 0.62));
+  assert.equal(before.kinds.random.masses.length, C.KEEP / 2);
+  assert.equal(K.widthText('random', before.kinds.random.masses), 'hält das Ergebnis mit ' + app.fmt.pct(0.62, 0));
+  // Two more rounds: the two oldest entries (one without, one with m and c) are folded into the counts.
+  playRound(app, 50, '2026-11-11', (q) => hitting(q));
+  playRound(app, 50, '2026-11-12', (q) => hitting(q));
+  const d = app.store.extra('calibration');
+  assert.equal(d.rounds.length, C.KEEP);
+  assert.deepEqual(plain(d.older['50'].chance), [1, 0.62]);
+  const after = K.aggregate(d, 50);
+  assert.deepEqual(plain(after.olderExtra), { n: 1, p: 0.62 });
+  assert.equal(after.n, before.n + 20);
+  // The band of the chart is the distribution of the first x questions, built here independently.
+  const xs = [after.start + 1, after.start + 40, after.n];
+  const band = K.funnelBand(after, xs);
+  // The counts: three questions at 50 % and the folded chance question at 62 %; then the kept ones.
+  assert.equal(after.start, 4);
+  const chances = [0.5, 0.5, 0.5, 0.62].concat(Array.from(after.chances));
+  let dist = [1];
+  let done = 0;
+  xs.forEach((x, i) => {
+    while (done < x) {
+      const e = chances[done];
+      const next = new Array(dist.length + 1).fill(0);
+      dist.forEach((v, k) => { next[k] += v * (1 - e); next[k + 1] += v * e; });
+      dist = next;
+      done += 1;
+    }
+    const r = K.centralRange(dist.map((_, k) => k), dist, 0.05);
+    near(band[i][1], r.lo / x, 1e-12, 'band low at ' + x);
+    near(band[i][2], r.hi / x, 1e-12, 'band high at ' + x);
+  });
+  // Damaged chance counts are passed over, never thrown away.
+  const broken = fresh({ extras: { calibration: { level: 50, rounds: [], older: { 50: { n: 4, hits: 2, kinds: {}, chance: ['x', 3] } } } } });
+  const agg = broken.calibration.aggregate(broken.store.extra('calibration'), 50);
+  assert.equal(agg.olderExtra, null);
+  assert.deepEqual(plain(broken.store.extra('calibration').older['50'].chance), ['x', 3]);
+});
+
+test('calibration: no text calls the equal-tailed interval ideal', () => {
+  for (const app of [SL, EN]) {
+    for (const { q } of chanceVariants(app)) {
+      for (const level of app.calibration.LEVELS) {
+        const text = q.explain(q.dist.values[0], level, q.dist.values[0], q.dist.values[q.dist.values.length - 1]);
+        assert.ok(!/ideal/i.test(text), text);
+        assert.ok(!/NaN|undefined/.test(text), text);
+      }
+    }
+    assert.ok(!/ideal/i.test(app.calibration.widthText('random', [[0.5, 0.6]])));
+  }
+});
+
+test('sprint: a conversion task wants its format, and the preview never does the conversion', () => {
+  const find = (app, cat, stage, re) => {
+    for (let seed = 1; seed < 2000; seed += 1) {
+      const t = app.sprint.makeTask(cat, stage, app.random.createRng(seed));
+      if (re.test(t.prompt)) return t;
+    }
+    return null;
+  };
+  const ok = (app, t, raw) => { const r = app.sprint.check(t, raw); return r.valid && r.correct; };
+  // The reviewer's case: 7/10 as a decimal, answered by typing 7/10.
+  const dec = find(SL, 'fractions', 1, /^7\/10 als Dezimalzahl$/);
+  assert.ok(dec, 'a task 7/10 as a decimal');
+  assert.equal(dec.format, 'decimal');
+  assert.equal(S.check(dec, '7/10').valid, false, 'the fraction from the prompt does not count');
+  assert.match(S.check(dec, '7/10').error, /Dezimalzahl/);
+  assert.equal(S.check(dec, '70 %').valid, false);
+  assert.ok(ok(SL, dec, '0,7'));
+  assert.equal(ok(SL, dec, '0,8'), false);
+  for (const entry of ['7/10', '7/1', '70%']) {
+    const shown = S.previewText(dec, entry);
+    assert.ok(!/\d/.test(shown), entry + ': ' + shown);
+    assert.match(shown, /Dezimalzahl/);
+  }
+  assert.equal(S.previewText(dec, '0,7'), '');
+  // A percentage: the fraction (or a fraction worked out to the percentage) does not count either.
+  const per = find(SL, 'fractions', 1, /^\d+\/\d+ in Prozent$/);
+  assert.equal(per.format, 'percent');
+  const [n, d] = per.prompt.split(' ')[0].split('/').map(Number);
+  assert.equal(S.check(per, n + '/' + d).valid, false);
+  assert.equal(S.check(per, (100 * n) + '/' + d).valid, false);
+  assert.ok(ok(SL, per, String(100 * n / d).replace('.', ',')));
+  assert.ok(ok(SL, per, String(100 * n / d).replace('.', ',') + ' %'));
+  assert.ok(!/\d/.test(S.previewText(per, (100 * n) + '/' + d)), 'no evaluated preview');
+  assert.equal(S.previewText(per, '25 %'), '', 'a percentage is not shown as 0.25');
+  // An answer is one number: the difference typed from the prompt is no answer.
+  const diff = find(SL, 'fractions', 4, / − /);
+  assert.ok(diff);
+  const typed = diff.prompt.replace(/ /g, '');
+  assert.equal(S.check(diff, typed).valid, false);
+  assert.ok(!/=/.test(S.previewText(diff, typed)));
+  const frac = /^(−?\d+\/\d+)/.exec(diff.show);
+  if (frac) assert.ok(ok(SL, diff, frac[1]), 'the result as a fraction still counts where no format is asked');
+  // A negative answer keeps its sign in front.
+  const neg = { cat: 'ev', stage: 2, prompt: '', answer: -1.5, kind: 'number', format: null, tol: 0, unit: '€', note: '', show: '' };
+  assert.ok(ok(SL, neg, '−1,5') && ok(SL, neg, '-3/2'));
+  // Probabilities still take every form.
+  const prob = find(SL, 'dice', 2, /Pasch/);
+  assert.equal(prob.format, null);
+  for (const raw of ['1/6', '6/36', '16,6667 %']) assert.equal(S.check(prob, raw).valid, true, raw);
+  assert.equal(S.previewText(prob, '6/36'), '= 0,166667');
+  // English.
+  const en = find(EN, 'fractions', 1, /^7\/10 as a decimal$/);
+  assert.equal(EN.sprint.check(en, '7/10').valid, false);
+  assertEnglish([EN.sprint.check(en, '7/10').error, EN.sprint.previewText(en, '7/10'), EN.sprint.check(diff, '1/2−1/3').error], 'sprint format');
+});

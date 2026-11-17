@@ -31,7 +31,8 @@
 
   function standardError(rng) {
     const minutes = rng.pick([5, 10, 20, 30]);
-    const count = rng.int(10, 80);
+    let count;
+    do { count = rng.int(10, 80); } while (count === minutes * minutes); // a standard error of 1 would equal the variance
     const ans = Math.sqrt(count) / minutes;
     return {
       prompt: L(T`<p>In <strong>${minutes} Minuten</strong> wurden <strong>${count} Orders</strong> gezählt. Schätze den <strong>Standardfehler</strong> von \(\hat\lambda = N/T\) (pro Minute).</p>`,
@@ -50,12 +51,15 @@
   }
 
   function intervalBound(rng) {
-    const minutes = rng.pick([10, 15, 20, 30]);
-    const count = rng.int(20, 90);
-    const est = count / minutes;
-    const half = Z95 * Math.sqrt(count) / minutes;
-    const upper = rng.bernoulli(0.5);
-    const ans = upper ? est + half : est - half;
+    let minutes, count, est, half, upper, ans;
+    do { // drawn again when the bound is within rounding of the 95% of the question (41 orders in 30 minutes)
+      minutes = rng.pick([10, 15, 20, 30]);
+      count = rng.int(20, 90);
+      est = count / minutes;
+      half = Z95 * Math.sqrt(count) / minutes;
+      upper = rng.bernoulli(0.5);
+      ans = upper ? est + half : est - half;
+    } while (SL.ui.isCorrect(0.95, { answer: ans }));
     return {
       prompt: L(T`<p>In <strong>${minutes} Minuten</strong> wurden <strong>${count} Orders</strong> gezählt. Berechne die <strong>${upper ? 'obere' : 'untere'} Grenze</strong> des 95-%-Konfidenzintervalls für \(\lambda\) mit der Normalapproximation (pro Minute).</p>`,
         T`<p><strong>${count} orders</strong> were counted in <strong>${minutes} minutes</strong>. Compute the <strong>${upper ? 'upper' : 'lower'} bound</strong> of the 95% confidence interval for \(\lambda\) using the normal approximation (per minute).</p>`),

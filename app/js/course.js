@@ -334,4 +334,60 @@
     }
     return null;
   };
+
+  // ---------- Today: what the home page suggests ----------
+
+  const own = (obj, key) => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
+
+  // One interview problem to try: not yet solved and its solution not opened, from a complete level, in the
+  // order of the weekly plan; one already begun comes first. Null without the interview page or such a problem.
+  function suggestedInterview() {
+    if (!SL.routeFor || !SL.routeFor('interview')) return null;
+    const data = SL.store.extra('interview');
+    const records = data && data.problems && typeof data.problems === 'object' ? data.problems : {};
+    let first = null;
+    for (const level of SL.studyOrder()) {
+      if (!SL.levelComplete(level)) continue;
+      const problems = SL.interviewProblems(level);
+      for (let i = 0; i < problems.length; i += 1) {
+        const r = own(records, problems[i].id) ? records[problems[i].id] : null;
+        if (r && (r.solved || r.viewed)) continue;
+        const pick = { problem: problems[i], level, href: '#/interview/' + level.id + '/' + (i + 1) };
+        if (r) return pick;
+        if (!first) first = pick;
+      }
+    }
+    return first;
+  }
+
+  /*
+   * The "Today" card of the home page: { started, next, resume, review, interview, streak }.
+   * - started: false for a learner without any progress, who is shown "start here" instead.
+   * - next: SL.nextUp(); resume: true if it is a lesson already begun.
+   * - review: { title, mark, text, href } of the mixed review while levels are due (text: the status of its
+   *   tool, "3 Level fällig"), else null.
+   * - interview: { problem, level, href } from suggestedInterview(), or null.
+   * Features may be missing; their parts are then null.
+   */
+  SL.todayPlan = function () {
+    const st = SL.store.state;
+    const started = Object.keys(st.cards).some((id) => st.cards[id] && (st.cards[id].started || Object.keys(st.cards[id].done || {}).length > 0)) ||
+      Object.keys(st.lessons).some((id) => st.lessons[id] && st.lessons[id].prediction !== null) ||
+      Object.keys(st.levels).some((id) => st.levels[id] && (st.levels[id].testPassed || st.levels[id].practiceSolved > 0)) ||
+      Object.keys(st.activity).length > 0;
+    const next = SL.nextUp();
+    const id = next ? next.href.replace(/^#\/(l|lektion)\//, '') : '';
+    const resume = !!next && ((own(st.cards, id) && Object.keys(st.cards[id].done || {}).length > 0) ||
+      (own(st.lessons, id) && st.lessons[id].prediction !== null));
+    const mix = SL.tools ? SL.tools().find((t) => t.id === 'mix') : null;
+    const due = mix ? SL.toolStatus(mix) : '';
+    return {
+      started,
+      next,
+      resume,
+      review: due ? { title: mix.title, mark: mix.mark, text: due, href: mix.href } : null,
+      interview: suggestedInterview(),
+      streak: SL.store.streak()
+    };
+  };
 })(window.SL = window.SL || {});

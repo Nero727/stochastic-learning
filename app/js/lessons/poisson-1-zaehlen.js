@@ -11,14 +11,18 @@
   // ---------- Calculation tasks ----------
 
   function exactCount(rng) {
-    const rate = rng.pick([0.5, 1, 1.5, 2, 2.5, 3, 4]);
-    const t = rng.pick([0.5, 1, 2, 3]);
+    let rate;
+    let t;
+    do { // at most 6 orders expected, and k not far below the mean: "exactly 0 in 3 minutes at 4 per minute" is almost impossible
+      rate = rng.pick([0.5, 1, 1.5, 2, 2.5, 3, 4]);
+      t = rng.pick([0.5, 1, 2, 3]);
+    } while (rate * t > 6);
     const mu = rate * t;
-    const k = rng.int(0, Math.min(6, Math.round(mu) + 2));
+    const k = rng.int(Math.max(0, Math.round(mu) - 3), Math.min(6, Math.round(mu) + 2));
     const ans = S.poissonPmf(k, mu);
     return {
-      prompt: L(T`<p>Orders kommen als Poisson-Prozess mit \(\lambda = ${tex(rate)}\) pro Minute an. Wie groß ist die Wahrscheinlichkeit, dass in einem Fenster von \(${tex(t)}\) Minuten <strong>genau ${k}</strong> Orders ankommen?</p>`,
-        T`<p>Orders arrive as a Poisson process with \(\lambda = ${tex(rate)}\) per minute. What is the probability that <strong>exactly ${k}</strong> orders arrive in a window of \(${tex(t)}\) minutes?</p>`),
+      prompt: L(T`<p>Orders kommen als Poisson-Prozess mit \(\lambda = ${tex(rate)}\) pro Minute an. Wie groß ist die Wahrscheinlichkeit, dass in einem Fenster von \(${tex(t)}\) ${t === 1 ? 'Minute' : 'Minuten'} <strong>genau ${k}</strong> ${k === 1 ? 'Order ankommt' : 'Orders ankommen'}?</p>`,
+        T`<p>Orders arrive as a Poisson process with \(\lambda = ${tex(rate)}\) per minute. What is the probability that <strong>exactly ${k}</strong> ${k === 1 ? 'order arrives' : 'orders arrive'} in a window of \(${tex(t)}\) ${t === 1 ? 'minute' : 'minutes'}?</p>`),
       answer: ans,
       hints: [
         L(T`Berechne zuerst die erwartete Anzahl \(\mu = \lambda t\).`, T`First compute the expected number \(\mu = \lambda t\).`),
@@ -71,8 +75,8 @@
     const ans = S.sum(terms);
     const parts = terms.map((_, i) => T`\frac{${tex(mu)}^{${i}}}{${i}!}`).join(' + ');
     return {
-      prompt: L(T`<p>Bei \(\lambda = ${tex(rate)}\) Orders pro Minute: Wie groß ist die Wahrscheinlichkeit, dass in \(${tex(t)}\) Minute${t === 1 ? '' : 'n'} <strong>höchstens ${k}</strong> Orders ankommen?</p>`,
-        T`<p>With \(\lambda = ${tex(rate)}\) orders per minute: what is the probability that <strong>at most ${k}</strong> orders arrive in \(${tex(t)}\) minute${t === 1 ? '' : 's'}?</p>`),
+      prompt: L(T`<p>Bei \(\lambda = ${tex(rate)}\) Orders pro Minute: Wie groß ist die Wahrscheinlichkeit, dass in \(${tex(t)}\) Minute${t === 1 ? '' : 'n'} <strong>höchstens ${k}</strong> ${k === 1 ? 'Order ankommt' : 'Orders ankommen'}?</p>`,
+        T`<p>With \(\lambda = ${tex(rate)}\) orders per minute: what is the probability that <strong>at most ${k}</strong> ${k === 1 ? 'order arrives' : 'orders arrive'} in \(${tex(t)}\) minute${t === 1 ? '' : 's'}?</p>`),
       answer: ans,
       hints: [
         L(T`„Höchstens ${k}“ heißt \(N \in \{0, \dots, ${k}\}\). Addiere die Einzelwahrscheinlichkeiten.`, T`“At most ${k}” means \(N \in \{0, \dots, ${k}\}\). Add up the individual probabilities.`),
@@ -87,15 +91,18 @@
   }
 
   function increments(rng) {
-    const rate = rng.pick([1, 1.5, 2]);
-    const a = rng.int(0, 3);
-    const b = rng.int(0, 3);
-    const p1 = S.poissonPmf(a, rate);
-    const p2 = S.poissonPmf(b, 2 * rate);
-    const ans = p1 * p2;
+    let rate, a, b, p1, p2, ans;
+    do { // drawn again when the overlapping-intervals slip happens to give the same three digits
+      rate = rng.pick([1, 1.5, 2]);
+      a = rng.int(0, 3);
+      b = rng.int(0, 3);
+      p1 = S.poissonPmf(a, rate);
+      p2 = S.poissonPmf(b, 2 * rate);
+      ans = p1 * p2;
+    } while (Number(ans.toPrecision(3)) === Number((p1 * S.poissonPmf(a + b, 3 * rate)).toPrecision(3)));
     return {
-      prompt: L(T`<p>Orders kommen mit \(\lambda = ${tex(rate)}\) pro Minute. Wie groß ist \(P\big(N(1) = ${a},\; N(3) = ${a + b}\big)\), also: genau ${a} Orders in der ersten Minute und insgesamt ${a + b} nach drei Minuten?</p>`,
-        T`<p>Orders arrive at \(\lambda = ${tex(rate)}\) per minute. What is \(P\big(N(1) = ${a},\; N(3) = ${a + b}\big)\), i.e. exactly ${a} orders in the first minute and ${a + b} in total after three minutes?</p>`),
+      prompt: L(T`<p>Orders kommen mit \(\lambda = ${tex(rate)}\) pro Minute. Wie groß ist \(P\big(N(1) = ${a},\; N(3) = ${a + b}\big)\), also: genau ${a} ${a === 1 ? 'Order' : 'Orders'} in der ersten Minute und insgesamt ${a + b} nach drei Minuten?</p>`,
+        T`<p>Orders arrive at \(\lambda = ${tex(rate)}\) per minute. What is \(P\big(N(1) = ${a},\; N(3) = ${a + b}\big)\), i.e. exactly ${a} ${a === 1 ? 'order' : 'orders'} in the first minute and ${a + b} in total after three minutes?</p>`),
       answer: ans,
       hints: [
         L(T`Zerlege in disjunkte Intervalle: \(N(1)\) und den Zuwachs \(N(3) - N(1)\).`, T`Split into disjoint intervals: \(N(1)\) and the increment \(N(3) - N(1)\).`),
@@ -115,8 +122,8 @@
     const mu = rate * t;
     const ans = Math.sqrt(mu);
     return {
-      prompt: L(T`<p>Fills kommen mit \(\lambda = ${tex(rate)}\) pro Minute. Wie groß ist die <strong>Standardabweichung</strong> der Anzahl der Fills in \(${tex(t)}\) Minuten?</p>`,
-        T`<p>Fills arrive at \(\lambda = ${tex(rate)}\) per minute. What is the <strong>standard deviation</strong> of the number of fills in \(${tex(t)}\) minutes?</p>`),
+      prompt: L(T`<p>Fills kommen mit \(\lambda = ${tex(rate)}\) pro Minute. Wie groß ist die <strong>Standardabweichung</strong> der Anzahl der Fills in \(${tex(t)}\) ${t === 1 ? 'Minute' : 'Minuten'}?</p>`,
+        T`<p>Fills arrive at \(\lambda = ${tex(rate)}\) per minute. What is the <strong>standard deviation</strong> of the number of fills in \(${tex(t)}\) ${t === 1 ? 'minute' : 'minutes'}?</p>`),
       answer: ans,
       tol: { rel: 0.01, abs: 0.01 },
       hints: [L(T`Beim Poisson-Prozess gilt \(\operatorname{Var}(N(t)) = \lambda t\).`, T`For a Poisson process, \(\operatorname{Var}(N(t)) = \lambda t\).`)],

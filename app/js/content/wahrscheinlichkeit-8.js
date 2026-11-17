@@ -1767,7 +1767,7 @@
     return {
       type: 'choice',
       prompt: L(T`<p>Ein Market Maker verdient pro Trade im Mittel \(${tex(mu)}\) € bei einer Standardabweichung von \(${sigma}\) €; die Trades sind unabhängig, und die Normalnäherung passt gut. Wie wahrscheinlich ist nach ${int(n)} Trades insgesamt ein <strong>Verlust</strong>?</p>`,
-        T`<p>A market maker earns \(${tex(mu)}\) euros per trade on average, with a standard deviation of \(${sigma}\) euros; the trades are independent, and the normal approximation fits well. How likely is an overall <strong>loss</strong> after ${int(n)} trades?</p>`),
+        T`<p>A market maker earns \(${tex(mu)}\) euros per trade on average, with a standard deviation of \(${sigma}\) ${sigma === 1 ? 'euro' : 'euros'}; the trades are independent, and the normal approximation fits well. How likely is an overall <strong>loss</strong> after ${int(n)} trades?</p>`),
       options,
       answer,
       hints: [
@@ -1781,12 +1781,15 @@
 
   // Difficulty 3: survivorship bias in a strategy database.
   function survivorTask(rng) {
-    const g = rng.pick([0.1, 0.15, 0.2, 0.3]);
-    const l = rng.pick([0.1, 0.2, 0.3]);
-    const p = rng.pick([0.4, 0.5, 0.6]);
-    const truth = round6(p * g - (1 - p) * l);
-    const bias = round6(g - truth);
-    const kind = Math.abs(truth) >= 0.02 && rng.bernoulli(0.5) ? 'truth' : 'bias';
+    let g, l, p, truth, bias, kind;
+    do { // drawn again when the answer would repeat a given rate (bias (1 − 0.4) · 0.5 = 0.3 = the loss)
+      g = rng.pick([0.1, 0.15, 0.2, 0.3]);
+      l = rng.pick([0.1, 0.2, 0.3]);
+      p = rng.pick([0.4, 0.5, 0.6]);
+      truth = round6(p * g - (1 - p) * l);
+      bias = round6(g - truth);
+      kind = Math.abs(truth) >= 0.02 && rng.bernoulli(0.5) ? 'truth' : 'bias';
+    } while ([g, l, p].some((x) => SL.ui.isCorrect(x, { answer: kind === 'truth' ? truth : bias })));
     const setup = L('<p>Eine Datenbank listet Strategien mit ihrer Erstjahresrendite. Jede Strategie gewinnt mit Wahrscheinlichkeit ' + pct(p, 0) + ' genau ' + pct(g, 0) + ' und verliert sonst ' + pct(l, 0) + '. Strategien mit Verlust werden geschlossen und gelöscht – die Datenbank zeigt deshalb im Mittel +' + pct(g, 0) + '.</p>',
       '<p>A database lists strategies with their first-year return. Each strategy gains exactly ' + pct(g, 0) + ' with probability ' + pct(p, 0) + ' and otherwise loses ' + pct(l, 0) + '. Strategies with a loss are closed and deleted – so the database shows +' + pct(g, 0) + ' on average.</p>');
     const truthText = T`\(${tex(p)} \cdot ${tex(g)} - ${tex(1 - p)} \cdot ${tex(l)} = ${tex(truth, 4)}\)`;
@@ -1822,15 +1825,18 @@
 
   // Difficulty 3: work backwards from a confidence interval.
   function ciBackTask(rng) {
-    const s = rng.pick([0.5, 0.8, 1, 1.5, 2, 2.5]);
-    const n = rng.pick([25, 64, 100, 400]);
-    const xbar = rng.pick([3, 4, 5, 6]);
-    const r = Math.sqrt(n);
-    const se = round6(s / r);
-    const half = round6(Z95 * se);
-    const a = round6(xbar - half);
-    const b = round6(xbar + half);
-    const askS = rng.bernoulli(0.5);
+    let s, n, r, se, half, a, b, askS;
+    do { // drawn again when the answer is within rounding of an end of the interval (s = 2.5, interval from 2.51)
+      s = rng.pick([0.5, 0.8, 1, 1.5, 2, 2.5]);
+      n = rng.pick([25, 64, 100, 400]);
+      const xbar = rng.pick([3, 4, 5, 6]);
+      r = Math.sqrt(n);
+      se = round6(s / r);
+      half = round6(Z95 * se);
+      a = round6(xbar - half);
+      b = round6(xbar + half);
+      askS = rng.bernoulli(0.5);
+    } while ([a, b].some((x) => SL.ui.isCorrect(x, { answer: askS ? s : se })));
     const setup = L(T`<p>Aus ${n} unabhängigen Momentaufnahmen des Spreads wurde das 95-%-Konfidenzintervall \([${tex(a, 4)};\ ${tex(b, 4)}]\) Cent berechnet (mit \(\bar x \pm 1{,}96\, s/\sqrt n\)).</p>`,
       T`<p>From ${n} independent snapshots of the spread, the 95% confidence interval \([${tex(a, 4)},\ ${tex(b, 4)}]\) cents was computed (with \(\bar x \pm 1.96\, s/\sqrt n\)).</p>`);
     const halfText = T`\(\tfrac{${tex(b, 4)} - ${tex(a, 4)}}{2} = ${tex(half, 4)}\)`;

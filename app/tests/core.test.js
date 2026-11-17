@@ -503,6 +503,94 @@ test('review queue collects cards answered wrongly or with help', () => {
   SL.store.resetAll();
 });
 
+// Stored card records in which every lesson of the given levels is complete, every graded card right at the first attempt.
+function completedCards(app, levelIds) {
+  const cards = {};
+  levelIds.forEach((id) => app.levelById(id).lessons.forEach((lessonId) => {
+    const done = {};
+    const first = {};
+    app.cardLessons[lessonId].cards.forEach((card, i) => {
+      done[i] = true;
+      if (app.player.GRADED.includes(card.type)) first[i] = true;
+    });
+    cards[lessonId] = { done, first, help: {}, reviewed: {}, completed: true, started: true };
+  }));
+  return cards;
+}
+
+test('level path: lessons, the market-making link and waiting reviews first; the optional rest goes deeper; a locked level keeps its placement test in sight', () => {
+  const cards = completedCards(SL, ['werkzeuge-1']);
+  const firstLesson = SL.levelById('werkzeuge-1').lessons[0];
+  const slip = Object.keys(cards[firstLesson].first)[0];
+  cards[firstLesson].first[slip] = false;
+  const X = loadApp('de', { stored: { cards } });
+  const hrefs = (nodes) => Array.from(nodes, (n) => n.href);
+  const one = X.levelById('werkzeuge-1');
+  const plan = X.levels.pathPlan(one);
+  assert.deepEqual(hrefs(plan.main), Array.from(one.lessons, (id) => '#/l/' + id).concat(['#/wozu/werkzeuge-1', '#/wiederholen/werkzeuge-1/1']));
+  assert.deepEqual(hrefs(plan.deeper).slice(0, 2), ['#/uebung/werkzeuge-1', '#/test/werkzeuge-1']);
+  assert.deepEqual(hrefs(plan.deeper).slice(2), hrefs(X.levelExtras(one)), 'the features’ nodes go deeper, after the test');
+  assert.ok(plan.deeper.length > 2, 'the interview problems of the level are among them');
+  // "Review mistakes" stays on the path only while cards are waiting.
+  X.store.cardLesson(firstLesson).reviewed[slip] = true;
+  assert.ok(!hrefs(X.levels.pathPlan(one).main).some((href) => href.startsWith('#/wiederholen/')));
+  // An open level keeps its test among the optional things; a locked one shows the placement test after its lessons.
+  assert.ok(hrefs(X.levels.pathPlan(X.levelById('werkzeuge-2')).deeper).includes('#/test/werkzeuge-2'));
+  const three = X.levelById('werkzeuge-3');
+  assert.equal(X.levelUnlocked(three), false);
+  const locked = X.levels.pathPlan(three);
+  const placement = locked.main[three.lessons.length];
+  assert.equal(placement.href, '#/test/werkzeuge-3');
+  assert.equal(placement.title, 'Einstufungstest');
+  assert.ok(!hrefs(locked.deeper).includes('#/test/werkzeuge-3'));
+  assert.ok(hrefs(locked.deeper).includes('#/uebung/werkzeuge-3'));
+  assert.ok(locked.main.slice(0, three.lessons.length).every((n) => n.state === 'is-locked'));
+});
+
+test('today: a fresh learner is told where to start; later the next lesson, due reviews, an interview problem and the streak', () => {
+  const fresh = loadApp('de');
+  const start = fresh.todayPlan();
+  assert.equal(start.started, false);
+  assert.equal(start.next.href, '#/l/' + fresh.levelById('werkzeuge-1').lessons[0]);
+  assert.equal(start.resume, false);
+  assert.equal(start.review, null);
+  assert.equal(start.interview, null);
+  assert.equal(start.streak, 0);
+
+  const two = SL.levelById('werkzeuge-2').lessons[0];
+  const cards = completedCards(SL, ['werkzeuge-1']);
+  cards[two] = { done: { 0: true }, first: {}, help: {}, reviewed: {}, completed: false, started: true };
+  const X = loadApp('de', { stored: { cards, last: { kind: 'cards', id: two }, activity: { [SL.store.dayKey()]: 2 } } });
+  const today = X.todayPlan();
+  assert.equal(today.started, true);
+  assert.equal(today.next.href, '#/l/' + two);
+  assert.equal(today.resume, true);
+  assert.equal(today.streak, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(today.review)), { title: 'Gemischte Wiederholung', mark: '↻', text: '1 Level fällig', href: '#/mix' });
+  // The interview problem comes from the completed level: not solved, its solution not opened; one begun goes first.
+  const problems = X.interviewProblems('werkzeuge-1');
+  assert.ok(problems.length >= 4);
+  assert.equal(today.interview.problem.id, problems[0].id);
+  assert.equal(today.interview.href, '#/interview/werkzeuge-1/1');
+  const records = X.store.extra('interview', () => ({ problems: {} })).problems;
+  records[problems[0].id] = { solved: true, viewed: false };
+  records[problems[1].id] = { solved: false, viewed: true };
+  assert.equal(X.todayPlan().interview.problem.id, problems[2].id);
+  records[problems[3].id] = { solved: false, viewed: false, firstTry: false, hints: 1 };
+  assert.equal(X.todayPlan().interview.href, '#/interview/werkzeuge-1/4');
+  problems.forEach((p) => { records[p.id] = { solved: true }; });
+  assert.equal(X.todayPlan().interview, null, 'nothing left in completed levels');
+
+  // Without the features of mixed review and interview problems, their parts are left out.
+  const bare = loadApp('de', { stored: { cards }, skip: (f) => f === 'features/review.js' || f === 'features/interview.js' });
+  assert.equal(bare.todayPlan().review, null);
+  assert.equal(bare.todayPlan().interview, null);
+  assert.equal(bare.todayPlan().started, true);
+  // English: the review line is English too.
+  const en = loadApp('en', { stored: { cards } }).todayPlan();
+  assertEnglish([en.review.title, en.review.text, en.interview.problem.title], 'today');
+});
+
 test('streak counts consecutive days with activity', () => {
   SL.store.resetAll();
   assert.equal(SL.store.streak(), 0);
@@ -583,7 +671,7 @@ test('registry: routes are looked up when a page is drawn, whatever the order of
   assert.equal(X.routeFor('demo'), def);
   assert.equal(X.routeFor('toString'), null, 'only registered kinds are found');
   assert.throws(() => X.registerRoute('demo', { render() {} }), /already registered/);
-  for (const kind of ['bereich', 'l', 'wiederholen', 'uebung', 'test', 'wozu', 'lektion', 'training']) {
+  for (const kind of ['bereich', 'kurs', 'l', 'wiederholen', 'uebung', 'test', 'wozu', 'lektion', 'training']) {
     assert.throws(() => X.registerRoute(kind, { render() {} }), /page of the app itself/, kind);
     assert.equal(X.routeFor(kind), null, kind);
   }
@@ -699,6 +787,14 @@ test('index.html loads the scripts in the order the tests use and lists every fi
   const sheets = Array.from(html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g), (m) => m[1]);
   assert.equal(sheets[0], 'styles.css');
   assert.deepEqual(sheets.slice(1), sync.listFiles(sync.BLOCKS.find((b) => b.name === 'css')).map((f) => 'css/' + f));
+});
+
+test('top navigation: Start, Kurs and Training; on a phone Tab leads from the menu button into the open menu', () => {
+  const html = fs.readFileSync(path.join(ROOT, '..', 'index.html'), 'utf8');
+  const nav = html.slice(html.indexOf('<nav class="topnav"'), html.indexOf('</nav>'));
+  assert.deepEqual(Array.from(nav.matchAll(/data-nav="([^"]+)"/g), (m) => m[1]), ['home', 'kurs', 'training']);
+  // The links follow the button in the page, so the keyboard reaches them right after opening the menu.
+  assert.ok(html.indexOf('id="nav-toggle"') > 0 && html.indexOf('id="nav-toggle"') < html.indexOf('id="topnav"'), 'the menu button comes before the links');
 });
 
 // ---------- English version ----------

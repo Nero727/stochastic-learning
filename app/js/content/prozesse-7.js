@@ -1674,8 +1674,11 @@
   }
 
   function sdTask(rng) {
-    const t = rng.pick([0.25, 2.25, 4, 9, 16, 25, 36]);
-    const s = rng.pick([1, 1, 2, 3, 0.5]);
+    let t, s;
+    do { // not s = √t, where the answer would just repeat t (2 W_4, 0.5 W_0.25)
+      t = rng.pick([0.25, 2.25, 4, 9, 16, 25, 36]);
+      s = rng.pick([1, 1, 2, 3, 0.5]);
+    } while (s * Math.sqrt(t) === t);
     const answer = s * Math.sqrt(t);
     const what = s === 1 ? T`\(W_{${tex(t)}}\)` : T`\(${tex(s)}\,W_{${tex(t)}}\)`;
     const mistakes = addMistake([], s * s * t, answer, L('Das ist die Varianz. Zieh die Wurzel.', 'That is the variance. Take the square root.'));
@@ -1876,7 +1879,7 @@
     const s = rng.pick([1, 1, 2, 0.5]);
     const kind = rng.pick(['prob', 'time']);
     const setting = L(T`<p>Du hältst 1 Stück. Deine Take-Profit-Order liegt ${b} Cent über dem Mittelkurs, dein Stop-Loss ${a} Cent darunter. Der Mittelkurs bewegt sich als ${proc(s)} (Cent, Minuten).`,
-      T`<p>You hold 1 unit. Your take-profit order sits ${b} cents above the mid-price, your stop-loss ${a} cents below. The mid-price moves as ${proc(s)} (cents, minutes).`);
+      T`<p>You hold 1 unit. Your take-profit order sits ${b} ${b === 1 ? 'cent' : 'cents'} above the mid-price, your stop-loss ${a} ${a === 1 ? 'cent' : 'cents'} below. The mid-price moves as ${proc(s)} (cents, minutes).`);
     if (kind === 'prob') {
       const answer = a / (a + b);
       const mistakes = addMistake([], b / (a + b), answer, L('Vertauscht: Die nähere Grenze kommt öfter zuerst.', 'Swapped: the nearer barrier comes first more often.'));
@@ -1923,7 +1926,7 @@
     addMistake(mistakes, 2 * (1 - Phi(a / r)), answer, L('Der Faktor σ fehlt in der Standardabweichung.', 'The factor σ is missing from the standard deviation.'));
     return {
       prompt: L(T`<p>Der Mittelkurs bewegt sich als \(${tex(s)}\,W_t\) (Cent, Minuten). Deine Verkaufs-Limit-Order liegt ${num(a, 3)} Cent darüber. Wie wahrscheinlich berührt der Kurs sie innerhalb von ${t === 1 ? 'einer Minute' : t + ' Minuten'}? Nutze ${phiGiven(z)}.</p>`,
-        T`<p>The mid-price moves as \(${tex(s)}\,W_t\) (cents, minutes). Your sell limit order sits ${num(a, 3)} cents above it. How likely does the price touch it within ${t === 1 ? 'one minute' : t + ' minutes'}? Use ${phiGiven(z)}.</p>`),
+        T`<p>The mid-price moves as \(${tex(s)}\,W_t\) (cents, minutes). Your sell limit order sits ${num(a, 3)} ${a === 1 ? 'cent' : 'cents'} above it. How likely does the price touch it within ${t === 1 ? 'one minute' : t + ' minutes'}? Use ${phiGiven(z)}.</p>`),
       answer,
       hints: [
         L(T`Standardabweichung nach \(t\) Minuten: \(\sigma\sqrt t\).`, T`Standard deviation after \(t\) minutes: \(\sigma\sqrt t\).`),
@@ -1946,7 +1949,7 @@
     if (s !== 1) addMistake(mistakes, (a / z) * (a / z), t, L('Der Faktor σ fehlt: z = a/(σ√t).', 'The factor σ is missing: z = a/(σ√t).'));
     return {
       prompt: L(T`<p>Der Mittelkurs bewegt sich als ${proc(s)} (Cent, Minuten). Eine Limit-Order liegt ${num(a, 3)} Cent darüber. Nach wie vielen Minuten ist die Wahrscheinlichkeit, dass der Kurs sie berührt hat, auf \(${tex(p, 6)}\) gestiegen? Nutze ${phiGiven(z)}.</p>`,
-        T`<p>The mid-price moves as ${proc(s)} (cents, minutes). A limit order sits ${num(a, 3)} cents above it. After how many minutes has the probability that the price has touched it risen to \(${tex(p, 6)}\)? Use ${phiGiven(z)}.</p>`),
+        T`<p>The mid-price moves as ${proc(s)} (cents, minutes). A limit order sits ${num(a, 3)} ${a === 1 ? 'cent' : 'cents'} above it. After how many minutes has the probability that the price has touched it risen to \(${tex(p, 6)}\)? Use ${phiGiven(z)}.</p>`),
       answer: t,
       unit: L('Minuten', 'minutes'),
       percentHint: false,
@@ -2065,7 +2068,7 @@
       const answer = 2 * (1 - row.phi);
       return {
         prompt: L(T`<p>${model(sig)} Dein Stop-Loss liegt ${num(d)} Cent unter dem Kurs. Wie wahrscheinlich wird er innerhalb von ${t === 1 ? '1 Minute' : t + ' Minuten'} berührt? Nutze \(\Phi(${tex(row.z)}) \approx ${tex(row.phi)}\).</p>`,
-          T`<p>${model(sig)} Your stop-loss is ${num(d)} cents below the price. How likely is it to be touched within ${t === 1 ? '1 minute' : t + ' minutes'}? Use \(\Phi(${tex(row.z)}) \approx ${tex(row.phi)}\).</p>`),
+          T`<p>${model(sig)} Your stop-loss is ${num(d)} ${d === 1 ? 'cent' : 'cents'} below the price. How likely is it to be touched within ${t === 1 ? '1 minute' : t + ' minutes'}? Use \(\Phi(${tex(row.z)}) \approx ${tex(row.phi)}\).</p>`),
         answer,
         hints: [
           L(T`Standardabweichung nach ${t} Minuten: \(${tex(sig)}\sqrt{${t}} = ${tex(sd)}\) Cent, also \(z = ${tex(d)}/${tex(sd)} = ${tex(row.z)}\).`, T`Standard deviation after ${t} minutes: \(${tex(sig)}\sqrt{${t}} = ${tex(sd)}\) cents, so \(z = ${tex(d)}/${tex(sd)} = ${tex(row.z)}\).`),

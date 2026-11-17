@@ -1693,7 +1693,8 @@
 
   function ruinBasic(rng) {
     const a = rng.int(1, 9);
-    const b = rng.int(1, 9);
+    let b;
+    do { b = rng.int(1, 9); } while (b === a); // equally far bounds would give ½ by symmetry alone
     const answer = ruinP(a, b);
     return {
       prompt: L(T`<p>Eine faire Irrfahrt startet bei 0 und stoppt, sobald sie \(+${b}\) oder \(-${a}\) erreicht. Wie wahrscheinlich erreicht sie zuerst \(+${b}\)?</p>`,
@@ -1849,7 +1850,8 @@
 
   function ruinTwoStep(rng) {
     const a = rng.int(2, 9);
-    const b = rng.int(2, 9);
+    let b;
+    do { b = rng.int(2, 9); } while (b === a); // goal as far as ruin: going broke would be ½ by symmetry alone
     const ruin = rng.bernoulli(0.5);
     const intro = L('<p>Du hast ' + a + ' € und spielst das faire Münzspiel (±1 € pro Runde), bis du ' + b + ' € gewonnen hast oder pleite bist.',
       '<p>You have €' + a + ' and play the fair coin game (±€1 per round) until you have won €' + b + ' or gone broke.');
@@ -1884,7 +1886,8 @@
 
   function inventoryLimits(rng) {
     const lim = rng.int(3, 8);
-    const q = rng.int(-(lim - 1), lim - 1);
+    let q;
+    do { q = rng.int(-(lim - 1), lim - 1); } while (q === 0); // from the middle, the answer would be ½ (or lim²) by symmetry alone
     const a = lim + q;
     const b = lim - q;
     const intro = L('<p>Das Inventar eines Market Makers ändert sich mit jedem Fill um ±1 Stück, Käufe und Verkäufe gleich wahrscheinlich. Seine Limits liegen bei +' + lim + ' und −' + lim + ' Stück, und er steht gerade bei ' + signed(q) + '.',
@@ -1924,10 +1927,11 @@
   function ruinBackwards(rng) {
     let a;
     let b;
+    // a and b share a factor, so that the reduced probability does not show a and a + b directly (6/7 would give away a = 6).
     do {
       a = rng.int(1, 9);
       b = rng.int(1, 9);
-    } while (a === b);
+    } while (a === b || gcd(a, b) === 1);
     const g = gcd(a, a + b);
     const P = a / g;
     const Q = (a + b) / g;

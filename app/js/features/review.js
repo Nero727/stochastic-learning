@@ -1,4 +1,4 @@
-/* Mixed review: sessions of ten tasks from every level the learner has worked on, scheduled by spaced repetition. */
+/* Mixed review: sessions of ten tasks from every level the learner has completed, scheduled by spaced repetition. */
 (function (SL) {
   'use strict';
 
@@ -195,12 +195,22 @@
     return s && isRecord(s.levels) && own(s.levels, levelId) && isRecord(s.levels[levelId]) ? cleanRecord(s.levels[levelId]) : null;
   }
 
-  // "Worked on": at least one lesson completed, or the level test passed. Reads the progress without creating records.
+  /*
+   * Whether a level takes part in mixed review: every required lesson completed, or the level test passed –
+   * the rule of SL.levelComplete. A level's practice tasks cover all its lessons, so one completed lesson is not
+   * enough: review would ask, unaided, for what a later lesson only teaches. Reads the progress without
+   * creating records. (The name stays from the time one lesson was enough; the mastery map uses it too.)
+   * A level that was reviewed before and does not take part now keeps its schedule: it waits, and comes
+   * back with its stored interval once the level is complete.
+   */
   function workedOn(level) {
+    if (!SL.levelBuilt(level)) return false;
     const st = SL.store.state;
     if (isRecord(st.levels) && st.levels[level.id] && st.levels[level.id].testPassed) return true;
-    if (level.lessons.some((id) => SL.cardLessonComplete(id))) return true;
-    return level.legacy.some((id) => !!SL.lessons[id] && isRecord(st.lessons) && !!st.lessons[id] && SL.lessonProgress(id).complete);
+    // As on the level path: once a level has card lessons, its five-phase lessons are optional deep dives.
+    if (level.lessons.length) return level.lessons.every((id) => SL.cardLessonComplete(id));
+    const legacy = level.legacy.filter((id) => !!SL.lessons[id]);
+    return legacy.length > 0 && legacy.every((id) => isRecord(st.lessons) && !!st.lessons[id] && SL.lessonProgress(id).complete);
   }
 
   // The levels mixed review draws from, in the order of the weekly plan. A level of the new area joins as soon as it has content.
@@ -209,6 +219,14 @@
   }
 
   const dueLevels = (day) => workedLevels().filter((level) => isDue(recordOf(level.id), day));
+
+  // Levels with a stored schedule that do not take part at the moment (a lesson is still open): they wait.
+  function waitingLevels() {
+    const s = stored();
+    if (!s || !isRecord(s.levels)) return [];
+    return SL.studyOrder().filter((level) => own(s.levels, level.id) && isRecord(s.levels[level.id]) && SL.levelBuilt(level) &&
+      SL.practiceGenerators(level).length > 0 && !workedOn(level));
+  }
 
   const candidates = () => workedLevels().map((level) => ({ id: level.id, record: recordOf(level.id) }));
 
@@ -244,7 +262,31 @@
       return Number.isInteger(slot.gen) && slot.gen >= 0 && slot.gen < gens.length && Number.isFinite(slot.seed) &&
         (slot.result === null || slot.result === true || slot.result === false);
     });
-    return sound && session.slots.some((slot) => slot.result === null) ? session : null;
+    return sound && session.slots.some((slot) => slot.result === null && !deferred(slot)) ? session : null;
+  }
+
+  /*
+   * An open task of a level that does not take part in review now (workedOn): a session saved before the rule
+   * changed, or before a level's progress was replaced, may hold one. It is neither shown nor graded – it is
+   * left out of the session, and the level's schedule stays as it is.
+   */
+  function deferred(slot) {
+    if (!isRecord(slot) || slot.result !== null) return false;
+    const level = SL.levelById(slot.level);
+    return !level || !workedOn(level);
+  }
+
+  /*
+   * The open session made ready to continue: its deferred tasks taken out (and the session stored so), the
+   * answered ones kept. Call it with what openSession returned, which still has a task to continue with.
+   */
+  function resumeSession(session, day) {
+    const keepSlots = session.slots.filter((slot) => !deferred(slot));
+    if (keepSlots.length !== session.slots.length) {
+      session.slots = keepSlots;
+      keep(session, day);
+    }
+    return session;
   }
 
   // The last finished session if it was on `day` and its numbers are sound, else null (s: the stored object).
@@ -285,7 +327,8 @@
    */
   function recordResult(session, index, correct, day) {
     const slot = session && session.slots[index];
-    if (!slot || slot.result !== null) return null;
+    // A task of a level that waits is never graded: its schedule must not move for material not yet taught.
+    if (!slot || slot.result !== null || deferred(slot)) return null;
     const before = recordOf(slot.level);
     const after = applyAttempt(before, !!correct, day);
     data().levels[slot.level] = after;
@@ -328,8 +371,11 @@
   // ---------- Texts ----------
 
   const TITLE = L('Gemischte Wiederholung', 'Mixed review');
-  const LEAD = L('Zehn Aufgaben quer durch alle Level, an denen du schon gearbeitet hast – damit alter Stoff wiederkommt, bevor du ihn vergisst. Fällige Level kommen zuerst; den Rest der Sitzung füllen die Level, deren Wiederholung am längsten her ist.',
-    'Ten tasks across every level you have worked on – so that old material comes back before you forget it. Levels that are due come first; the rest of the session is filled from the levels you reviewed longest ago.');
+  const LEAD = L('Zehn Aufgaben quer durch alle Level, die du abgeschlossen hast – damit alter Stoff wiederkommt, bevor du ihn vergisst. Fällige Level kommen zuerst; den Rest der Sitzung füllen die Level, deren Wiederholung am längsten her ist.',
+    'Ten tasks across every level you have completed – so that old material comes back before you forget it. Levels that are due come first; the rest of the session is filled from the levels you reviewed longest ago.');
+  // When a level joins: said wherever the page explains it.
+  const JOINS = L('Ein Level kommt dazu, sobald du alle seine Lektionen abgeschlossen oder seinen Level-Test bestanden hast – vorher fragte die Wiederholung nach Stoff, der erst noch kommt.',
+    'A level joins once you have completed all its lessons or passed its level test – before that, review would ask about material still to come.');
 
   const levelName = (level) => SL.areaById(level.area).short + ' ' + level.n;
   const levelHref = (level) => '#/bereich/' + level.area + '/' + level.n;
@@ -424,6 +470,10 @@
     function drawStart() {
       const day = today();
       const levels = workedLevels();
+      const waiting = waitingLevels();
+      // Levels reviewed before whose lessons are not all complete now: their schedule is kept until they are.
+      const waitNote = waiting.length ? h('p', { class: 'muted small' }, L('Wartet, bis alle Lektionen abgeschlossen sind: ', 'Waiting until all lessons are complete: ') +
+        waiting.map((level) => levelName(level)).join(', ') + L('. Ihr Zeitplan bleibt gespeichert.', '. Their schedule stays saved.')) : null;
       const head = h('header', { class: 'page-head' },
         h('p', { class: 'eyebrow' }, 'Training'),
         h('h1', null, TITLE),
@@ -431,8 +481,8 @@
       if (!levels.length) {
         const next = SL.nextUp();
         showPlain([head,
-          callout('info', L('<strong>Hier gibt es noch nichts zu wiederholen.</strong> Ein Level kommt dazu, sobald du eine seiner Lektionen abgeschlossen oder seinen Level-Test bestanden hast.',
-            '<strong>There is nothing to review yet.</strong> A level joins in as soon as you have completed one of its lessons or passed its level test.')),
+          callout('info', L('<strong>Hier gibt es noch nichts zu wiederholen.</strong> ', '<strong>There is nothing to review yet.</strong> ') + JOINS),
+          waitNote,
           h('div', { class: 'actions' },
             next
               ? h('a', { class: 'btn btn-primary', href: next.href, html: L('Zur Lektion: ', 'To the lesson: ') + next.title })
@@ -455,8 +505,11 @@
       let status = null;
       if (open) {
         const answered = open.slots.filter((slot) => slot.result !== null).length;
-        status = callout('info', L('<strong>Du hast heute eine Sitzung angefangen:</strong> ' + answered + ' von ' + open.slots.length + ' Aufgaben sind beantwortet. Dein Stand ist gespeichert.',
-          '<strong>You started a session today:</strong> ' + answered + ' of ' + open.slots.length + ' tasks are answered. Your progress is saved.'));
+        const left = open.slots.filter(deferred).length;
+        const total = open.slots.length - left;
+        status = callout('info', L('<strong>Du hast heute eine Sitzung angefangen:</strong> ' + answered + ' von ' + total + ' Aufgaben sind beantwortet. Dein Stand ist gespeichert.',
+          '<strong>You started a session today:</strong> ' + answered + ' of ' + total + ' tasks are answered. Your progress is saved.') +
+          (left ? ' ' + L(left === 1 ? 'Eine Aufgabe eines Levels, das noch wartet, fällt weg.' : left + ' Aufgaben von Leveln, die noch warten, fallen weg.', left === 1 ? 'One task of a level that is still waiting is left out.' : left + ' tasks of levels that are still waiting are left out.') : ''));
       } else if (done && !dueNow.length) {
         status = callout('ok', L('<strong>Heute schon geschafft:</strong> ' + done.right + ' von ' + done.total + ' Aufgaben beim ersten Versuch richtig. Fällig ist nichts mehr.',
           '<strong>Done for today:</strong> ' + done.right + ' of ' + done.total + ' tasks right at the first attempt. Nothing else is due.'));
@@ -473,7 +526,10 @@
       // Once today's review is done, the way on is the course itself; another session stays possible.
       const onward = !open && done && !dueNow.length ? onwardLink('btn-primary') : null;
       const actions = h('div', { class: 'actions' },
-        open ? button(L('Sitzung fortsetzen', 'Continue the session'), () => drawTask(open, open.slots.findIndex((slot) => slot.result === null)), 'btn-primary') : null,
+        open ? button(L('Sitzung fortsetzen', 'Continue the session'), () => {
+          const session = resumeSession(open, today());
+          drawTask(session, session.slots.findIndex((slot) => slot.result === null));
+        }, 'btn-primary') : null,
         onward,
         button(open ? L('Neue Sitzung beginnen', 'Begin a new session') : done ? L('Noch eine Sitzung', 'Another session') : L('Sitzung starten', 'Start the session'), begin, open || onward ? 'btn-ghost' : 'btn-primary'),
         h('a', { class: 'btn btn-ghost', href: '#/stand' }, L('Zum Lernstand', 'To the mastery map')));
@@ -499,6 +555,7 @@
       const rules = h('section', { class: 'review-section' },
         h('h2', null, L('So wird gezählt', 'How it is scored')),
         h('ul', { class: 'review-rules' },
+          h('li', null, h('strong', null, L('Welche Level: ', 'Which levels: ')), JOINS),
           h('li', null, h('strong', null, L('Nur der erste Versuch zählt. ', 'Only the first attempt counts. ')), L('Hinweise und der Tutor kommen erst danach dazu – es geht darum, was du ohne Hilfe abrufen kannst.', 'Hints and the tutor join in afterwards – the point is what you can recall without help.')),
           h('li', null, h('strong', null, L('Richtig bei einem fälligen Level: ', 'Right on a level that is due: ')), L('Das Intervall bis zur nächsten Wiederholung verdoppelt sich (1, 2, 4, 8, 16, 32 Tage).', 'the interval until the next review doubles (1, 2, 4, 8, 16, 32 days).')),
           h('li', null, h('strong', null, L('Falsch: ', 'Wrong: ')), L('Das Level kommt morgen wieder, und das Intervall beginnt neu bei 1 Tag – auch wenn es noch nicht fällig war.', 'the level comes back tomorrow and the interval starts again at 1 day – even if it was not due yet.')),
@@ -517,7 +574,8 @@
               h('a', { class: 'review-row-title', href: levelHref(level) }, levelName(level) + ' · ' + level.title),
               isDue(record, day) ? tag(true) : null),
             h('span', { class: 'review-row-meta' }, meta));
-        })));
+        })),
+        waitNote);
 
       showPlain([head, stats, status, actions, plan, rules, schedule]);
     }
@@ -531,6 +589,12 @@
         return;
       }
       const slot = session.slots[index];
+      // A task whose level waits now (its lessons are not all complete) is left out, never shown or graded.
+      if (deferred(slot)) {
+        dropSlot(session, index, today());
+        drawTask(session, index);
+        return;
+      }
       const level = SL.levelById(slot.level);
       let task;
       try {
@@ -675,7 +739,7 @@
     href: '#/mix',
     mark: '↻',
     title: TITLE,
-    blurb: L('Zehn Aufgaben quer durch alle Level, an denen du gearbeitet hast – was fällig ist, zuerst.', 'Ten tasks across every level you have worked on – what is due comes first.'),
+    blurb: L('Zehn Aufgaben quer durch alle Level, die du abgeschlossen hast – was fällig ist, zuerst.', 'Ten tasks across every level you have completed – what is due comes first.'),
     status: () => statusText(SL.store.dayKey())
   });
 
@@ -697,10 +761,13 @@
     recordOf,
     workedOn,
     workedLevels,
+    waitingLevels,
     dueLevels,
     buildSession,
     taskOf,
     openSession,
+    deferred,
+    resumeSession,
     finishedOn,
     startSession,
     recordResult,

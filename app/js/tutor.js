@@ -52,9 +52,13 @@
   // ---------- The question in focus ----------
 
   /*
-   * target: { id, label, snapshot() → context, onHelp?(), alive?() → bool, soft?: true, role?: 'interviewer' }
+   * target: { id, label, snapshot() → context, onHelp?(), alive?() → bool, soft?: true, role?: 'interviewer', entry?: element }
    * Card lessons set the focus; generated tasks offer it; a lesson page sets a soft focus that tasks may take over.
    * An interview problem sets it with role 'interviewer', so the panel's button names the interviewer.
+   * entry: the target's own button on the page that opens the panel (a task card's "Ask the tutor", the interview
+   * page's "Open the interviewer", the "Ask the tutor" of a Wozu? page). While it is on the page and the page has no
+   * bottom bar, the panel hides its floating button, and closing the panel puts the keyboard focus back on it
+   * (place() and close() in tutor-panel.js). Only the panel reads it; it never reaches the tutor.
    */
   let focus = null;
   const listeners = [];

@@ -1810,7 +1810,8 @@
   const chainIntro = (ctx, P) => L(T`<p>${ctx.text} Übergangsmatrix (Reihenfolge: ${ctx.s[0]}, ${ctx.s[1]}):</p>\[P = ${matTex(P)}\]`,
     T`<p>${ctx.text} Transition matrix (order: ${ctx.s[0]}, ${ctx.s[1]}):</p>\[P = ${matTex(P)}\]`);
   // Pairs (a, b) = (P(1 -> 2), P(2 -> 1)) whose stationary vector has short decimals.
-  const NICE2 = [[0.1, 0.3], [0.3, 0.1], [0.1, 0.4], [0.4, 0.1], [0.2, 0.3], [0.3, 0.2], [0.3, 0.5], [0.5, 0.3], [0.2, 0.6], [0.6, 0.2], [0.2, 0.2]];
+  // Not a symmetric pair such as [0.2, 0.2]: equally sticky states give ½ at a glance.
+  const NICE2 = [[0.1, 0.3], [0.3, 0.1], [0.1, 0.4], [0.4, 0.1], [0.2, 0.3], [0.3, 0.2], [0.3, 0.5], [0.5, 0.3], [0.2, 0.6], [0.6, 0.2]];
   const chain2 = (a, b) => [[clean(1 - a), a], [b, clean(1 - b)]];
 
   // Difficulty 1: which state is absorbing?
@@ -2050,7 +2051,8 @@
 
   // Difficulty 3: work backwards from π to a transition probability.
   function backwardsTask(rng) {
-    const [a, w] = rng.pick([[0.1, 0.2], [0.2, 0.25], [0.15, 0.25], [0.1, 0.4], [0.05, 0.1], [0.1, 0.25], [0.2, 0.4], [0.05, 0.2]]);
+    // Pairs whose answer differs from both given numbers ([0.05; 0.2] would give b = 0.2 = w).
+    const [a, w] = rng.pick([[0.1, 0.2], [0.2, 0.25], [0.15, 0.25], [0.1, 0.4], [0.05, 0.1], [0.1, 0.25], [0.2, 0.4], [0.05, 0.25]]);
     const b = clean((a * (1 - w)) / w);
     return {
       prompt: L(`<p>Ein Market Maker misst: Auf lange Sicht ist der Spread in ${pct(w, 0)} der Sekunden weit. Ein enger Spread wird pro Sekunde mit ${num(a)} weit. Er modelliert den Spread als Markov-Kette mit den Zuständen eng und weit.</p><p>Mit welcher Wahrscheinlichkeit wird ein weiter Spread in der nächsten Sekunde eng?</p>`,

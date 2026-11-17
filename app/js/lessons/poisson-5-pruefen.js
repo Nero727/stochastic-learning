@@ -138,7 +138,8 @@
       solution: L(
         T`\(E[\Lambda] = ${tex(mean)}\), \(\operatorname{Var}(\Lambda) = \big(\tfrac{${l2} - ${l1}}{2}\big)^2 = ${tex(varRate)}\). \[D = 1 + \frac{${w}\cdot ${tex(varRate)}}{${tex(mean)}} \approx ${tex(ans, 3)}.\] Schwankende Raten erzeugen Überdispersion – und zwar umso mehr, je länger das Fenster ist.`,
         T`\(E[\Lambda] = ${tex(mean)}\), \(\operatorname{Var}(\Lambda) = \big(\tfrac{${l2} - ${l1}}{2}\big)^2 = ${tex(varRate)}\). \[D = 1 + \frac{${w}\cdot ${tex(varRate)}}{${tex(mean)}} \approx ${tex(ans, 3)}.\] Fluctuating rates create overdispersion – and the longer the window, the more so.`),
-      mistakes: [{ value: 1 + varRate / mean, message: L('Die Fensterlänge w geht mit ein: Var(Λw) = w²·Var(Λ).', 'The window length w matters too: Var(Λw) = w²·Var(Λ).') }]
+      // Forgetting w only shows for windows longer than one minute.
+      mistakes: w === 1 ? [] : [{ value: 1 + varRate / mean, message: L('Die Fensterlänge w geht mit ein: Var(Λw) = w²·Var(Λ).', 'The window length w matters too: Var(Λw) = w²·Var(Λ).') }]
     };
   }
 
@@ -146,7 +147,8 @@
     const r1 = rng.pick([1, 1.5, 2]);
     const t1 = rng.pick([1, 2]);
     const r2 = rng.pick([0.2, 0.3, 0.5]);
-    const t2 = rng.pick([2, 3]);
+    let t2;
+    do { t2 = rng.pick([2, 3]); } while (t2 === t1); // phases of different length: with equal ones, averaging the rates would be right
     const lam = r1 * t1 + r2 * t2;
     const ans = Math.exp(-lam) * (1 + lam);
     return {

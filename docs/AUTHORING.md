@@ -376,9 +376,9 @@ while the file loads, and read another feature's stored data with
 
 | Extension point | What it does |
 |---|---|
-| `SL.registerRoute(kind, { render(el, id, sub, rest), title?, nav?, player? })` | A page at `#/<kind>/<id>/<sub>`. `render` may return `false` (unknown address: the home page is shown) or a function that is called once when the page is left (stop timers, remove listeners on `document`). |
-| `SL.registerTool({ id, order, title, blurb, href, mark?, status?() })` | A card in the "Training" section of the home page and on `#/training`; the section and the "Training" link appear with the first tool. |
-| `SL.registerLevelExtra(level => node)` | Extra nodes on the level path below "Level-Test": `null`, one node or a list of `{ href, icon, title, meta, state?, order? }`, `state` being `'extra'`, `'open'`, `'done'` or `'locked'`. |
+| `SL.registerRoute(kind, { render(el, id, sub, rest), title?, nav?, player? })` | A page at `#/<kind>/<id>/<sub>`. `render` may return `false` (unknown address: the home page is shown) or a function that is called once when the page is left (stop timers, remove listeners on `document`). `nav` marks a link of the top navigation: `'training'` (default), `'home'`, or `'kurs'` or an area id (both mark "Kurs"). |
+| `SL.registerTool({ id, order, title, blurb, href, mark?, status?() })` | A card in the "Training" section of the home page (title and status only) and on `#/training` (with the blurb); the section and the "Training" link appear with the first tool. The status of the tool `mix` also feeds the "Today" card of the home page. |
+| `SL.registerLevelExtra(level => node)` | Extra nodes on the level path, folded with level practice and the level test under "Vertiefen (freiwillig)": `null`, one node or a list of `{ href, icon, title, meta, state?, order? }`, `state` being `'extra'`, `'open'`, `'done'` or `'locked'`. The group's summary lists the titles, so keep them short. |
 | `SL.store.extra(key, makeDefault)` | The feature's persistent object, part of the stored progress (export, import, reset). Without `makeDefault` it only looks. Call `SL.store.save()` after changing it. Features never touch `localStorage`. |
 | `SL.tutor.activityContext({ where, title, description, state, unlocked, reference, assessment?, reason? })` | What the tutor sees of a page that is neither a card nor a task; `reference` reaches it only once `unlocked`. |
 | task meta `assessment: true` (and `assessed: true`) | In `SL.ui.taskCard(task, { tutor: { label, meta } })`: the tutor stays off until the task is solved or its solution opened, then discusses openly. `assessed: true` (the counted attempt is in) lets it guide before that, still without the answer key. |
@@ -391,6 +391,39 @@ levels use: `SL.ui` (`h`, `button`, `callout`, `breadcrumb`, `progressBar`,
 `taskCard`, `typeset`, …), `SL.Chart`, `SL.random`, `SL.stats`, `SL.fmt`,
 `SL.app.route()` to redraw the current page and `SL.store.logActivity()` for
 the daily streak.
+
+**A stored record needs a merge rule.** Served by the helper, the progress
+lives in a file, and two copies of it (two computers, an old tab, the copy
+opened as a file) are merged by `merge()` in `app/js/core/store.js`. How the
+record of a feature is merged is set in the table `EXTRAS` in that file, one
+entry per key of `SL.store.extra`, built from the rules defined just above
+it: `either` (true on either side stays true), `higher` (best scores),
+`added` (counters: the common base plus what each side added), `newer` (the
+side that saved last), `filled`, `firstTry`, `laterDay`, `largerBy(key)`,
+`log(cap)` (a list of finished rounds), `fields({ … }, rest)` (field by
+field) and `each(rule)` (every entry of a map). A key without an entry is
+merged as a whole: when both copies changed it, the side that saved last
+wins and what the other copy recorded – rounds played, counts, solved
+problems – is lost. So a feature that stores a record with
+`SL.store.extra(...)`, or adds a field to one, adds its rule to `EXTRAS` in
+the same change (working under `docs/upgrade/PLAN.md`, ask for it under
+"Requests"), for example the rule of the mixed review:
+
+```js
+review: fields({ levels: each(largerBy('last')), sessions: added, finished: largerBy('day'), session: newer }),
+```
+
+and covers it in the test `merge: the records of every feature (extras)` in
+`app/tests/progress.test.js`.
+
+**The tutor's button.** There is exactly one visible way to the tutor for the
+thing the learner works on, and it never covers the page. A page in the
+player's layout builds its bar with `SL.player.bottomBar(back, main)`; the
+button then sits in that bar, beside the main button. A focus target that
+brings its own button on the page names it as `entry` (task cards from
+`SL.ui.taskCard` do this themselves; the interview page passes its "Open the
+interviewer"); the floating button then stays hidden. Otherwise the button
+floats in the corner and the page keeps room free for it at the bottom.
 
 Rules for a feature's page: every text a pair `SL.L('Deutsch', 'English')`;
 colours only from the tokens in `app/styles.css`, so both themes work; usable

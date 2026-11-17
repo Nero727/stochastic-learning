@@ -336,6 +336,7 @@
    *         mistakes: [{ value, message }], percentHint }
    * opts: { onCheck(correct, firstTry), onReveal(), onHelp(), state: { input, solved },
    *         tutor: { label, meta() → { mode, where, scenario, testFinished, assessment, assessed } } }
+   * The returned element carries its tutor target as `tutorTarget`.
    */
   function taskCard(task, opts) {
     const o = opts || {};
@@ -509,6 +510,8 @@
         if (SL.tutorPanel) SL.tutorPanel.open();
       }
     }, SL.L('Tutor fragen', 'Ask the tutor')) : null;
+    // The task brings its own way to the tutor, so the panel needs no floating button for it (see tutor-panel.js).
+    if (tutorTarget) tutorTarget.entry = askBtn;
 
     const card = h('div', { class: 'task' },
       h('div', { class: 'task-prompt', html: task.prompt }),
@@ -520,6 +523,8 @@
 
     if (solved) markSolved(SL.L('Bereits gelöst.', 'Already solved.'));
     if (tutorTarget) {
+      // A page that shows its tasks one at a time hands the focus back to a task it shows again.
+      card.tutorTarget = tutorTarget;
       const follow = () => { if (SL.tutor.getFocus() !== tutorTarget) SL.tutor.setFocus(tutorTarget); };
       card.addEventListener('focusin', follow);
       card.addEventListener('pointerdown', follow);

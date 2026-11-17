@@ -1601,14 +1601,20 @@
   // ---------- Practice tasks (difficulty 1–3) ----------
 
   // Random joint distribution: every cell a multiple of 0.05, at least 0.05, all cells summing to 1.
+  // Drawn again if all rows agree: then Y would be uniform and independent of X.
   function randomJoint(rng, rows, cols) {
     const n = rows * cols;
-    const units = new Array(n).fill(1);
-    for (let k = n; k < 20; k += 1) units[rng.int(0, n - 1)] += 1;
-    const data = [];
-    for (let i = 0; i < rows; i += 1) data.push(units.slice(i * cols, (i + 1) * cols).map((u) => u / 20));
+    let data;
+    do {
+      const units = new Array(n).fill(1);
+      for (let k = n; k < 20; k += 1) units[rng.int(0, n - 1)] += 1;
+      data = [];
+      for (let i = 0; i < rows; i += 1) data.push(units.slice(i * cols, (i + 1) * cols).map((u) => u / 20));
+    } while (data.every((row) => row.join() === data[0].join()));
     return data;
   }
+  // The given value would be accepted as the answer.
+  const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
 
   const ROWS01 = yLabels([0, 1]);
   const COLS012 = xLabels([0, 1, 2]);
@@ -1666,12 +1672,15 @@
 
   // Difficulty 1: one cell of an independent pair from its margins.
   function independentCellTask(rng) {
-    const px = rng.pick([[0.2, 0.5, 0.3], [0.1, 0.6, 0.3], [0.3, 0.3, 0.4], [0.5, 0.3, 0.2], [0.4, 0.4, 0.2]]);
-    const q = rng.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]);
-    const a = rng.int(0, 2);
-    const b = rng.int(0, 1);
-    const py = b ? q : round6(1 - q);
-    const ans = round6(px[a] * py);
+    let px, q, a, b, py, ans;
+    do { // drawn again when the cell happens to repeat a given probability (0.5 · 0.4 = 0.2)
+      px = rng.pick([[0.2, 0.5, 0.3], [0.1, 0.6, 0.3], [0.3, 0.3, 0.4], [0.5, 0.3, 0.2], [0.4, 0.4, 0.2]]);
+      q = rng.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]);
+      a = rng.int(0, 2);
+      b = rng.int(0, 1);
+      py = b ? q : round6(1 - q);
+      ans = round6(px[a] * py);
+    } while (repeats(ans, px.concat([q])));
     const given = T`\(P(X = 0) = ${tex(px[0])}\), \(P(X = 1) = ${tex(px[1])}\), \(P(X = 2) = ${tex(px[2])}\)`;
     return {
       prompt: L(T`<p>\(X\) und \(Y\) sind unabhängig. Es gilt ${given} und \(P(Y = 1) = ${tex(q)}\). Wie groß ist \(P(X = ${a},\, Y = ${b})\)?</p>`,
@@ -1829,7 +1838,7 @@
 
   // Difficulty 2: is a table independent? (Sometimes only the middle column fits.)
   function independenceCheckTask(rng) {
-    const r0 = rng.pick([0.4, 0.5, 0.6]);
+    const r0 = rng.pick([0.4, 0.6]); // with 0.5 both rows of an independent table would be equal, the answer visible at a glance
     const c = rng.pick([[0.5, 0.3, 0.2], [0.4, 0.4, 0.2], [0.3, 0.4, 0.3], [0.2, 0.5, 0.3]]);
     const indep = rng.bernoulli(0.5);
     const d = 0.05;
@@ -1879,7 +1888,7 @@
         a = rng.pick([1, 2, 3]);
         b = rng.pick([1, 2, 3, 4]);
         ans = round6(p * a - (1 - p) * b);
-      } while (Math.abs(ans) < 0.1);
+      } while (Math.abs(ans) < 0.1 || repeats(ans, [p])); // +3/−3 with 60% buys would give 0.6 again
       return {
         prompt: L('<p>Nach einem Kauf bewegt sich der Mittelkurs im Mittel um +' + a + ' Cent, nach einem Verkauf um −' + b + ' Cent. ' + pct(p, 0) + ' der Trades sind Käufe. Welche Kursbewegung erwartest du nach einem zufälligen Trade?</p>',
           '<p>After a buy the mid-price moves by +' + a + (a === 1 ? ' cent' : ' cents') + ' on average, after a sell by −' + b + (b === 1 ? ' cent' : ' cents') + '. ' + pct(p, 0) + ' of trades are buys. What price move do you expect after a random trade?</p>'),
@@ -1989,10 +1998,13 @@
 
   // Difficulty 3: independent fills, worked backwards from P(both).
   function backIndependentTask(rng) {
-    const p = rng.pick([0.2, 0.4, 0.5, 0.6, 0.8]);
-    const q = rng.pick([0.25, 0.3, 0.5, 0.6, 0.75]);
-    const a = round6(p * q);
-    const ask = rng.bernoulli(0.5);
+    let p, q, a, ask;
+    do { // drawn again when the answer would repeat a given probability (P(ask) = P(bid), or (1 − 0.5)² = 0.25 = P(both))
+      p = rng.pick([0.2, 0.4, 0.5, 0.6, 0.8]);
+      q = rng.pick([0.25, 0.3, 0.5, 0.6, 0.75]);
+      a = round6(p * q);
+      ask = rng.bernoulli(0.5);
+    } while (repeats(ask ? q : round6((1 - p) * (1 - q)), [p, a]));
     const setup = L('<p>Bid und Ask eines Market Makers werden unabhängig voneinander gefüllt. In der nächsten Minute wird der Bid mit Wahrscheinlichkeit ' + num(p) + ' gefüllt, beide Seiten mit Wahrscheinlichkeit ' + num(a, 4) + '. ',
       '<p>The bid and ask of a market maker are filled independently of each other. In the next minute the bid is filled with probability ' + num(p) + ', both sides with probability ' + num(a, 4) + '. ');
     const back = T`\(P(\text{${L('Ask', 'ask')}}) = \tfrac{${tex(a, 4)}}{${tex(p)}} = ${tex(q)}\)`;

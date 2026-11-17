@@ -49,6 +49,10 @@
     return out;
   }
 
+  // A given value would be accepted as the answer (with the task's tolerance); two values agree to three significant digits.
+  const repeats = (answer, given, tol) => given.some((x) => SL.ui.isCorrect(x, { answer, tol }));
+  const sameRounded = (a, b) => Number(a.toPrecision(3)) === Number(b.toPrecision(3));
+
   // Draws random parameters until the result is well conditioned.
   function draw(rng, make, ok) {
     let p = make(rng);
@@ -1594,9 +1598,12 @@
 
   // Difficulty 1: standard deviation σ√t.
   function abmSd(rng) {
-    const s = rng.pick([0.5, 1, 1.5, 2, 3]);
-    const t = rng.pick([4, 9, 16, 25, 0.25, 0.04]);
-    const mu = rng.pick([-1, 0.5, 2]);
+    let s, t, mu;
+    do { // not when the answer would just repeat a given number (σ = √t gives t)
+      s = rng.pick([0.5, 1, 1.5, 2, 3]);
+      t = rng.pick([4, 9, 16, 25, 0.25, 0.04]);
+      mu = rng.pick([-1, 0.5, 2]);
+    } while (repeats(s * Math.sqrt(t), [t, mu]));
     const answer = s * Math.sqrt(t);
     return {
       prompt: L(T`<p>\(X_t = X_0 + \mu t + \sigma W_t\) mit \(\mu = ${tex(mu)}\) und \(\sigma = ${tex(s)}\). Welche Standardabweichung hat \(X_t\) zur Zeit \(t = ${tex(t)}\)?</p>`,
@@ -1619,7 +1626,7 @@
       dt: r.pick([0.01, 0.04, 0.25]), z: r.pick([-2, -1.5, -0.8, -0.5, 0.4, 1, 1.2, 1.8])
     }), (q) => {
       const a = q.x + q.mu * q.dt + q.s * Math.sqrt(q.dt) * q.z;
-      return Math.abs(a) >= 0.1 && Math.abs(a) < 10;
+      return Math.abs(a) >= 0.1 && Math.abs(a) < 10 && !repeats(a, [q.x, q.mu, q.s, q.dt, q.z], TIGHT); // drift and kick must not cancel
     });
     const root = Math.sqrt(p.dt);
     const drift = p.mu * p.dt;
@@ -1685,7 +1692,10 @@
   // Difficulty 2: an end of the band mean ± 2 standard deviations.
   function bandEnd(rng) {
     const p = draw(rng, (r) => ({ x0: r.pick([20, 50, 100]), mu: r.pick([-1, -0.5, 0.5, 1, 2]), s: r.pick([1, 2, 3]), t: r.pick([4, 9, 16, 25]), up: r.bernoulli(0.5) }),
-      (q) => Math.abs(q.x0 + q.mu * q.t + (q.up ? 2 : -2) * q.s * Math.sqrt(q.t)) >= 1);
+      (q) => {
+        const end = q.x0 + q.mu * q.t + (q.up ? 2 : -2) * q.s * Math.sqrt(q.t);
+        return Math.abs(end) >= 1 && !repeats(end, [q.x0]); // drift and two standard deviations must not cancel: the end would be X₀ itself
+      });
     const m = p.x0 + p.mu * p.t;
     const sd = p.s * Math.sqrt(p.t);
     const sign = p.up ? 1 : -1;
@@ -1713,7 +1723,8 @@
       z0: r.pick([-1.5, -1, -0.5, 0.5, 1, 2]), z1: r.pick([-2, -1, -0.4, 0.6, 1.5])
     }), (q) => {
       const a = q.x + 2 * q.mu * q.dt + q.s * Math.sqrt(q.dt) * (q.z0 + q.z1);
-      return Math.abs(a) >= 0.1 && Math.abs(a) < 10;
+      const noRoot = q.x + 2 * q.mu * q.dt + q.s * q.dt * (q.z0 + q.z1);
+      return Math.abs(a) >= 0.1 && Math.abs(a) < 10 && !repeats(a, [q.x, q.mu, q.s, q.dt, q.z0, q.z1], TIGHT) && !sameRounded(a, noRoot);
     });
     const root = Math.sqrt(p.dt);
     const drift = p.mu * p.dt;
@@ -1746,8 +1757,8 @@
     const f = Math.exp(-th * t);
     const answer = mu + (x0 - mu) * f;
     return {
-      prompt: L(T`<p>Ein Ornstein–Uhlenbeck-Prozess \(dX = \theta(\mu - X)\,dt + \sigma\,dW\) startet bei \(X_0 = ${x0}\), mit \(\mu = ${mu}\), \(\theta = ${tex(th)}\) pro Minute und \(\sigma = 1\). Welchen Erwartungswert hat \(X\) nach \(${t}\) Minuten?</p>`,
-        T`<p>An Ornstein–Uhlenbeck process \(dX = \theta(\mu - X)\,dt + \sigma\,dW\) starts at \(X_0 = ${x0}\), with \(\mu = ${mu}\), \(\theta = ${tex(th)}\) per minute and \(\sigma = 1\). What is the expected value of \(X\) after \(${t}\) minutes?</p>`),
+      prompt: L(T`<p>Ein Ornstein–Uhlenbeck-Prozess \(dX = \theta(\mu - X)\,dt + \sigma\,dW\) startet bei \(X_0 = ${x0}\), mit \(\mu = ${mu}\), \(\theta = ${tex(th)}\) pro Minute und \(\sigma = 1\). Welchen Erwartungswert hat \(X\) nach \(${t}\) ${t === 1 ? 'Minute' : 'Minuten'}?</p>`,
+        T`<p>An Ornstein–Uhlenbeck process \(dX = \theta(\mu - X)\,dt + \sigma\,dW\) starts at \(X_0 = ${x0}\), with \(\mu = ${mu}\), \(\theta = ${tex(th)}\) per minute and \(\sigma = 1\). What is the expected value of \(X\) after \(${t}\) ${t === 1 ? 'minute' : 'minutes'}?</p>`),
       answer,
       percentHint: false,
       hints: [L(T`Der Abstand zu \(\mu\) zerfällt wie \(e^{-\theta t}\); σ spielt für den Erwartungswert keine Rolle.`, T`The distance to \(\mu\) decays like \(e^{-\theta t}\); σ plays no role in the expected value.`),
@@ -1767,8 +1778,8 @@
     const dt = rng.pick([0.5, 1, 2, 5, 10, 15]);
     const answer = Math.round((hours * 60) / dt);
     return {
-      prompt: L(`<p>Du simulierst einen Handelstag von ${num(hours, 1)} Stunden mit Euler–Maruyama und dem Zeitschritt Δt = ${num(dt, 1)} Minuten. Wie viele Schritte brauchst du?</p>`,
-        `<p>You simulate a trading day of ${num(hours, 1)} hours with Euler–Maruyama and the time step Δt = ${num(dt, 1)} minutes. How many steps do you need?</p>`),
+      prompt: L(`<p>Du simulierst einen Handelstag von ${num(hours, 1)} ${hours === 1 ? 'Stunde' : 'Stunden'} mit Euler–Maruyama und dem Zeitschritt Δt = ${num(dt, 1)} ${dt === 1 ? 'Minute' : 'Minuten'}. Wie viele Schritte brauchst du?</p>`,
+        `<p>You simulate a trading day of ${num(hours, 1)} ${hours === 1 ? 'hour' : 'hours'} with Euler–Maruyama and the time step Δt = ${num(dt, 1)} ${dt === 1 ? 'minute' : 'minutes'}. How many steps do you need?</p>`),
       answer,
       tol: INT,
       percentHint: false,
@@ -1782,7 +1793,7 @@
   // Difficulty 2: long-run standard deviation of OU.
   function ouStationarySd(rng) {
     const s = rng.pick([0.5, 1, 2, 3]);
-    const th = rng.pick([0.125, 0.5, 2, 4.5, 8]);
+    const th = rng.pick([0.125, 1.125, 2, 4.5, 8]); // 2θ a square; not θ = 0.5, where the answer would just be σ
     const answer = s / Math.sqrt(2 * th);
     return {
       prompt: L(T`<p>Ein Ornstein–Uhlenbeck-Prozess mit \(\theta = ${tex(th)}\) und \(\sigma = ${tex(s)}\) läuft schon sehr lange. Welche Standardabweichung hat er?</p>`,
@@ -1896,8 +1907,14 @@
       x: r.pick([2, 3, 6, 8]), mu: r.pick([0, 1, 5]), th: r.pick([0.5, 1, 2]), s: r.pick([0.5, 1]),
       dt: r.pick([0.01, 0.04, 0.25]), z: r.pick([-1.5, -1, -0.5, 0.4, 1, 2])
     }), (q) => {
-      const a = q.x + q.th * (q.mu - q.x) * q.dt + q.s * Math.sqrt(q.dt) * q.z;
-      return Math.abs(a) >= 0.1 && Math.abs(a) < 10;
+      const drift = q.th * (q.mu - q.x) * q.dt;
+      const kick = q.s * Math.sqrt(q.dt) * q.z;
+      const a = q.x + drift + kick;
+      // The diagnosed slips must not round to the answer (a tiny drift with the wrong sign would),
+      // nor may the answer repeat a given number (2 − 1 − 0.75 = 0.25 = Δt).
+      const slips = [q.x - drift + kick, q.x + drift + q.s * q.dt * q.z, q.x + q.th * (q.mu - q.x) + kick];
+      return Math.abs(a) >= 0.1 && Math.abs(a) < 10 && !slips.some((v) => sameRounded(v, a)) &&
+        !repeats(a, [q.x, q.mu, q.th, q.s, q.dt, q.z], TIGHT);
     });
     const root = Math.sqrt(p.dt);
     const drift = p.th * (p.mu - p.x) * p.dt;
@@ -1922,12 +1939,13 @@
 
   // Difficulty 3: how much more often the ask is filled than the bid when the quotes are skewed.
   function fillRatio(rng) {
+    const HS = 1.5;
     const p = draw(rng, (r) => ({ q: r.pick([1, 2, 3, 4]), g: r.pick([0.05, 0.1]), sig: r.pick([1, 2]), tau: r.pick([0.5, 1, 2]), k: r.pick([0.5, 1]) }),
       (c) => {
         const sh = c.q * c.g * c.sig * c.sig * c.tau;
-        return sh >= 0.2 && sh <= 1.2;
+        // e^0.4 ≈ 1.49 would accept the given half-spread 1.5 as the ratio
+        return sh >= 0.2 && sh <= 1.2 && !repeats(Math.exp(2 * c.k * sh), [HS, c.g, c.tau, c.k]);
       });
-    const HS = 1.5;
     const shift = p.q * p.g * p.sig * p.sig * p.tau;
     const da = HS - shift;
     const db = HS + shift;
@@ -2024,7 +2042,7 @@
       const answer = A * Math.exp(-k * d);
       return {
         prompt: L(T`<p>Im vereinfachten Avellaneda–Stoikov-Modell wird eine Quote im Abstand \(\delta\) vom Mittelkurs mit Intensität \(A\,e^{-\kappa\delta}\) gefüllt (Poisson). Mit \(A = ${tex(A)}\) Fills pro Sekunde und \(\kappa = ${tex(k)}\) pro Cent: Wie viele Fills pro Sekunde bekommt eine Quote ${d} Cent vom Mittelkurs?</p>`,
-          T`<p>In the simplified Avellaneda–Stoikov model, a quote at distance \(\delta\) from the mid-price is filled with intensity \(A\,e^{-\kappa\delta}\) (Poisson). With \(A = ${tex(A)}\) fills per second and \(\kappa = ${tex(k)}\) per cent: how many fills per second does a quote ${d} cents from the mid-price get?</p>`),
+          T`<p>In the simplified Avellaneda–Stoikov model, a quote at distance \(\delta\) from the mid-price is filled with intensity \(A\,e^{-\kappa\delta}\) (Poisson). With \(A = ${tex(A)}\) fills per second and \(\kappa = ${tex(k)}\) per cent: how many fills per second does a quote ${d} ${d === 1 ? 'cent' : 'cents'} from the mid-price get?</p>`),
         answer,
         unit: L('Fills pro Sekunde', 'fills per second'),
         percentHint: false,

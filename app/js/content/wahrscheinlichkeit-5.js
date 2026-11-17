@@ -1765,8 +1765,8 @@
     const k = rng.int(0, 3);
     const answer = poisP(k, lam);
     return {
-      prompt: L(T`<p>An deiner Quote kommen im Mittel \(${tex(lam)}\) Orders pro Minute an; die Anzahl pro Minute ist Poisson-verteilt. Wie wahrscheinlich ${k === 1 ? 'ist' : 'sind'} ${ordersWord(k)} in einer Minute?</p>`,
-        T`<p>On average \(${tex(lam)}\) orders per minute arrive at your quote; the number per minute is Poisson distributed. How likely ${k === 1 ? 'is' : 'are'} ${ordersWord(k)} in a minute?</p>`),
+      prompt: L(T`<p>An deiner Quote ${lam === 1 ? 'kommt' : 'kommen'} im Mittel \(${tex(lam)}\) ${lam === 1 ? 'Order' : 'Orders'} pro Minute an; die Anzahl pro Minute ist Poisson-verteilt. Wie wahrscheinlich ${k === 1 ? 'ist' : 'sind'} ${ordersWord(k)} in einer Minute?</p>`,
+        T`<p>On average \(${tex(lam)}\) ${lam === 1 ? 'order per minute arrives' : 'orders per minute arrive'} at your quote; the number per minute is Poisson distributed. How likely ${k === 1 ? 'is' : 'are'} ${ordersWord(k)} in a minute?</p>`),
       answer,
       hints: [L(T`\(P(X = k) = e^{-\lambda}\frac{\lambda^k}{k!}\) mit \(\lambda = ${tex(lam)}\).`, T`\(P(X = k) = e^{-\lambda}\frac{\lambda^k}{k!}\) with \(\lambda = ${tex(lam)}\).`)],
       solution: T`\(P(X = ${k}) = e^{-${tex(lam)}} \cdot \frac{${tex(lam)}^{${k}}}{${k}!} \approx ${tex(answer, 4)}\).`,
@@ -1857,12 +1857,15 @@
   }
 
   function binomPointTask(rng) {
-    const n = rng.int(4, 10);
-    const p = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]);
-    let k = rng.int(0, n);
-    for (let tries = 0; binomP(k, n, p) < 0.02 && tries < 20; tries += 1) k = rng.int(0, n);
-    if (binomP(k, n, p) < 0.02) k = Math.floor((n + 1) * p);
-    const answer = binomP(k, n, p);
+    let n, p, k, answer;
+    do { // drawn again when the answer happens to repeat p (0.3025 for p = 0.3)
+      n = rng.int(4, 10);
+      p = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]);
+      k = rng.int(0, n);
+      for (let tries = 0; binomP(k, n, p) < 0.02 && tries < 20; tries += 1) k = rng.int(0, n);
+      if (binomP(k, n, p) < 0.02) k = Math.floor((n + 1) * p);
+      answer = binomP(k, n, p);
+    } while (SL.ui.isCorrect(p, { answer }));
     const coin = p === 0.5 && rng.bernoulli(0.5);
     return {
       prompt: coin
@@ -1930,7 +1933,7 @@
     }[kind];
     return {
       prompt: L(T`<p>Fills an deiner Quote kommen im Mittel \(${tex(lam)}\)-mal pro Minute; die Anzahl ist Poisson-verteilt. Wie wahrscheinlich ist <strong>${ask}</strong> in einer Minute?</p>`,
-        T`<p>Fills on your quote come \(${tex(lam)}\) times per minute on average; the number is Poisson distributed. How likely is <strong>${ask}</strong> in a minute?</p>`),
+        T`<p>Fills on your quote come ${lam === 1 ? 'once' : T`\(${tex(lam)}\) times`} per minute on average; the number is Poisson distributed. How likely is <strong>${ask}</strong> in a minute?</p>`),
       answer,
       hints: [
         L(T`\(P(X = 0) = e^{-\lambda}\), \(P(X = 1) = \lambda e^{-\lambda}\).`, T`\(P(X = 0) = e^{-\lambda}\), \(P(X = 1) = \lambda e^{-\lambda}\).`),
@@ -2062,16 +2065,19 @@
 
   function pnlSdTask(rng) {
     const n = rng.int(2, 10) * 5;
-    const p = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5]);
-    const a = rng.int(2, 5);
+    let p, a;
+    do { // not a²p(1 − p) = 1 (2 ticks at p = 0.5), where the variance would just repeat n
+      p = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5]);
+      a = rng.int(2, 5);
+    } while (a * a * p * (1 - p) === 1);
     const c = rng.int(1, 10);
     const v = n * p * (1 - p);
     const askSd = rng.bernoulli(0.6);
     const answer = askSd ? a * Math.sqrt(v) : a * a * v;
     const what = askSd ? L('die Standardabweichung', 'the standard deviation') : L('die Varianz', 'the variance');
     return {
-      prompt: L(T`<p>Jede von \(${n}\) Orders trifft deine Quote unabhängig mit Wahrscheinlichkeit \(${tex(p)}\). Jeder Fill bringt ${a} Ticks, dazu kommen feste Kosten von ${c} Ticks: Der Gewinn ist \(G = ${a}X - ${c}\), wobei \(X\) die Anzahl der Fills ist. Wie groß ist <strong>${what}</strong> von \(G\)?</p>`,
-        T`<p>Each of \(${n}\) orders hits your quote independently with probability \(${tex(p)}\). Each fill brings ${a} ticks, and there are fixed costs of ${c} ticks: the profit is \(G = ${a}X - ${c}\), where \(X\) is the number of fills. What is <strong>${what}</strong> of \(G\)?</p>`),
+      prompt: L(T`<p>Jede von \(${n}\) Orders trifft deine Quote unabhängig mit Wahrscheinlichkeit \(${tex(p)}\). Jeder Fill bringt ${a} Ticks, dazu kommen feste Kosten von ${c} ${c === 1 ? 'Tick' : 'Ticks'}: Der Gewinn ist \(G = ${a}X - ${c}\), wobei \(X\) die Anzahl der Fills ist. Wie groß ist <strong>${what}</strong> von \(G\)?</p>`,
+        T`<p>Each of \(${n}\) orders hits your quote independently with probability \(${tex(p)}\). Each fill brings ${a} ticks, and there are fixed costs of ${c} ${c === 1 ? 'tick' : 'ticks'}: the profit is \(G = ${a}X - ${c}\), where \(X\) is the number of fills. What is <strong>${what}</strong> of \(G\)?</p>`),
       answer,
       percentHint: false,
       hints: [
@@ -2150,12 +2156,15 @@
 
   // Task 1: exactly k fills among n independent orders (binomial).
   function bridgeBinomFills(rng) {
-    const n = rng.int(5, 10);
-    const p = rng.pick([0.2, 0.25, 0.3, 0.4]);
-    const k = Math.min(n - 1, Math.max(1, Math.round(n * p) + rng.int(-1, 1)));
-    const c = choose(n, k);
-    const one = Math.pow(p, k) * Math.pow(1 - p, n - k);
-    const answer = c * one;
+    let n, p, k, c, one, answer;
+    do { // drawn again when the answer happens to repeat p
+      n = rng.int(5, 10);
+      p = rng.pick([0.2, 0.25, 0.3, 0.4]);
+      k = Math.min(n - 1, Math.max(1, Math.round(n * p) + rng.int(-1, 1)));
+      c = choose(n, k);
+      one = Math.pow(p, k) * Math.pow(1 - p, n - k);
+      answer = c * one;
+    } while (SL.ui.isCorrect(p, { answer }));
     return {
       prompt: L(`<p>Jede der nächsten ${n} Marktorders trifft deine Quote mit Wahrscheinlichkeit ${num(p)}, im Modell unabhängig voneinander. Wie wahrscheinlich bekommst du <strong>genau ${k}</strong> ${k === 1 ? 'Fill' : 'Fills'}?</p>`,
         `<p>Each of the next ${n} market orders hits your quote with probability ${num(p)}, independently of each other in the model. How likely are you to get <strong>exactly ${k}</strong> ${k === 1 ? 'fill' : 'fills'}?</p>`),
@@ -2174,12 +2183,15 @@
 
   // Task 2: standard deviation of the profit per fill (half-spread or adverse move).
   function bridgeFillSd(rng) {
-    const a = rng.pick([1, 2, 3]);
-    const b = rng.pick([2, 3, 4, 5]);
-    const p = rng.pick([0.6, 0.7, 0.75, 0.8, 0.9]);
-    const mu = p * a - (1 - p) * b;
-    const variance = p * (a - mu) * (a - mu) + (1 - p) * (b + mu) * (b + mu);
-    const answer = Math.sqrt(variance);
+    let a, b, p, mu, variance, answer;
+    do { // drawn again when the answer happens to repeat a given probability (σ = 0.9 for +1, −2, p = 0.9)
+      a = rng.pick([1, 2, 3]);
+      b = rng.pick([2, 3, 4, 5]);
+      p = rng.pick([0.6, 0.7, 0.75, 0.8, 0.9]);
+      mu = p * a - (1 - p) * b;
+      variance = p * (a - mu) * (a - mu) + (1 - p) * (b + mu) * (b + mu);
+      answer = Math.sqrt(variance);
+    } while ([p, 1 - p].some((x) => SL.ui.isCorrect(x, { answer })));
     const second = p * a * a + (1 - p) * b * b;
     return {
       prompt: L(`<p>Dein Gewinn pro Fill in Ticks: \\(+${a}\\) mit Wahrscheinlichkeit ${num(p)} (du verdienst den halben Spread) und \\(-${b}\\) mit Wahrscheinlichkeit ${num(1 - p)} (der Kurs läuft danach gegen dich). Wie groß ist die <strong>Standardabweichung</strong> des Gewinns pro Fill?</p>`,

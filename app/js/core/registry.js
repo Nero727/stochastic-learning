@@ -3,7 +3,7 @@
   'use strict';
 
   // Page kinds the app serves itself (route() in app.js); a feature cannot take one of them.
-  const BUILT_IN = ['bereich', 'l', 'wiederholen', 'uebung', 'test', 'wozu', 'lektion', 'modul', 'check', 'training'];
+  const BUILT_IN = ['bereich', 'kurs', 'l', 'wiederholen', 'uebung', 'test', 'wozu', 'lektion', 'modul', 'check', 'training'];
   const NAME = /^[a-z][a-z0-9-]*$/;
 
   const routes = {};
@@ -21,7 +21,8 @@
    *   is shown instead), or a function that the router calls once when the page is left (stop timers,
    *   remove listeners on document or window).
    * - title: text for the browser tab, or (id, sub) → text.
-   * - nav: which link of the top navigation is marked: 'training' (default), 'home' or an area id; or (id, sub) → one of these.
+   * - nav: which link of the top navigation is marked: 'training' (default), 'home', or 'kurs' or an area id (both mark
+   *   "Kurs", the link to the four areas); or (id, sub) → one of these.
    * - player: true or (id, sub) → bool for the card player's layout (no footer, room for a fixed bar at the bottom).
    */
   SL.registerRoute = function (kind, def) {
@@ -75,7 +76,7 @@
   };
 
   /*
-   * Extra nodes on the level path of the area page, below "Level-Test".
+   * Extra nodes on the level path of the area page, in the group "Vertiefen (freiwillig)" after "Level-Test".
    * fn(level) → null, a node or a list of nodes: { href, icon, title, meta, state?, order? }
    * - icon: one character for the dot; title may contain TeX; meta is the small line below it.
    * - state: 'extra' (default, dashed dot), 'open', 'done' or 'locked'.

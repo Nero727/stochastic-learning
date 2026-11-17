@@ -1451,14 +1451,24 @@
     }
   ];
 
-  function setting(rng) {
-    const c = rng.pick(CTX);
-    return { c, p: rng.pick(c.ps), q1: rng.pick(c.q1s), q2: rng.pick(c.q2s) };
+  // The given value would be accepted as the answer; a value agrees with the answer to three significant digits.
+  const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
+  const coincides = (answer, values) => values.some((v) => Number(v.toPrecision(3)) === Number(answer.toPrecision(3)));
+
+  // A tree setting, drawn again while bad(setting) holds: an answer that repeats a given value, or a
+  // diagnosed mistake that gives the right answer (for P(busy) = P(fill) the two conditionals agree).
+  function setting(rng, bad) {
+    let s;
+    do {
+      const c = rng.pick(CTX);
+      s = { c, p: rng.pick(c.ps), q1: rng.pick(c.q1s), q2: rng.pick(c.q2s) };
+    } while (bad && bad(s));
+    return s;
   }
 
   // Difficulty 1: multiply along one path.
   function pathTask(rng) {
-    const { c, p, q1, q2 } = setting(rng);
+    const { c, p, q1, q2 } = setting(rng, (s) => repeats(s.p * s.q1, [s.p, s.q1, s.q2]));
     const ans = p * q1;
     return {
       prompt: '<p>' + c.first(p) + ' ' + c.cond(q1, q2) + '</p><p>' + c.ask.AB + '</p>',
@@ -1542,7 +1552,10 @@
 
   // Difficulty 2: the law of total probability.
   function totalTask(rng) {
-    const { c, p, q1, q2 } = setting(rng);
+    const { c, p, q1, q2 } = setting(rng, (s) => {
+      const t = s.p * s.q1 + (1 - s.p) * s.q2;
+      return repeats(t, [s.p, s.q1, s.q2]) || coincides(t, [(s.q1 + s.q2) / 2, s.p * s.q1]);
+    });
     const x1 = p * q1;
     const x2 = (1 - p) * q2;
     const ans = x1 + x2;
@@ -1562,7 +1575,10 @@
 
   // Difficulty 2: Bayes' rule.
   function bayesTask(rng) {
-    const { c, p, q1, q2 } = setting(rng);
+    const { c, p, q1, q2 } = setting(rng, (s) => {
+      const post = s.p * s.q1 / (s.p * s.q1 + (1 - s.p) * s.q2);
+      return repeats(post, [s.p, s.q1, s.q2]) || coincides(post, [s.p * s.q1]);
+    });
     const x1 = p * q1;
     const x2 = (1 - p) * q2;
     const tot = x1 + x2;
@@ -1585,8 +1601,12 @@
 
   // Difficulty 2: a path through a complementary branch.
   function complementTask(rng) {
-    const { c, p, q1, q2 } = setting(rng);
     const firstPath = rng.bernoulli(0.5);
+    const { c, p, q1, q2 } = setting(rng, (s) => {
+      const x = firstPath ? s.p * (1 - s.q1) : (1 - s.p) * s.q2;
+      const wrong = firstPath ? [s.p * s.q1, 1 - s.p * s.q1] : [s.p * s.q2, (1 - s.p) * (1 - s.q2)];
+      return repeats(x, [s.p, s.q1, s.q2]) || coincides(x, wrong);
+    });
     const ans = firstPath ? p * (1 - q1) : (1 - p) * q2;
     const solution = firstPath
       ? T`\(${tex(p)} \cdot (1 - ${tex(q1)}) = ${tex(p)} \cdot ${tex(1 - q1)} = ${tex(ans, 4)}\).`
@@ -1712,7 +1732,10 @@
 
   // Difficulty 3: work backwards from the total probability.
   function backwardsTask(rng) {
-    const { c, p, q1, q2 } = setting(rng);
+    const { c, p, q1, q2 } = setting(rng, (s) => {
+      const t = round6(s.p * s.q1 + (1 - s.p) * s.q2);
+      return repeats(s.p, [s.q1, s.q2, t]) || coincides(s.p, [1 - s.p, t / s.q1]);
+    });
     const t = round6(p * q1 + (1 - p) * q2);
     const eq = T`\(x \cdot ${tex(q1)} + (1 - x) \cdot ${tex(q2)} = ${tex(t, 4)}\)`;
     return {
@@ -1732,16 +1755,23 @@
 
   // Difficulty 3: three trader types – total probability or Bayes.
   function threeTypesTask(rng) {
-    const shares = rng.pick([[0.5, 0.3, 0.2], [0.6, 0.3, 0.1], [0.4, 0.4, 0.2], [0.5, 0.4, 0.1]]);
-    const rates = rng.shuffle([0.05, 0.1, 0.2, 0.3, 0.5, 0.6]).slice(0, 3);
+    let shares, rates, paths, total, askTotal, k;
+    do { // drawn again while the answer repeats a given share or agrees with a diagnosed mistake
+      shares = rng.pick([[0.5, 0.3, 0.2], [0.6, 0.3, 0.1], [0.4, 0.4, 0.2], [0.5, 0.4, 0.1]]);
+      rates = rng.shuffle([0.05, 0.1, 0.2, 0.3, 0.5, 0.6]).slice(0, 3);
+      paths = shares.map((s, i) => s * rates[i]);
+      total = paths.reduce((a, b) => a + b, 0);
+      askTotal = rng.bernoulli(0.5);
+      k = rng.int(0, 2);
+    } while (askTotal
+      ? repeats(total, shares.concat(rates)) || coincides(total, [(rates[0] + rates[1] + rates[2]) / 3])
+      : repeats(paths[k] / total, shares.concat(rates)));
     const one = [L('einem Privatanleger', 'a retail investor'), L('einem Fonds', 'a fund'), L('einem Hochfrequenzhändler', 'a high-frequency trader')];
-    const paths = shares.map((s, i) => s * rates[i]);
-    const total = paths.reduce((a, b) => a + b, 0);
     const terms = shares.map((s, i) => T`${tex(s)} \cdot ${tex(rates[i])}`).join(' + ');
     const sumText = T`\(${terms} = ${tex(total, 4)}\)`;
     const setup = L('<p>Orders stammen von drei Händlertypen: ' + pct(shares[0], 0) + ' von Privatanlegern, ' + pct(shares[1], 0) + ' von Fonds und ' + pct(shares[2], 0) + ' von Hochfrequenzhändlern. Bei ihnen sind ' + pct(rates[0], 0) + ', ' + pct(rates[1], 0) + ' beziehungsweise ' + pct(rates[2], 0) + ' der Orders groß.</p>',
       '<p>Orders come from three types of traders: ' + pct(shares[0], 0) + ' from retail investors, ' + pct(shares[1], 0) + ' from funds and ' + pct(shares[2], 0) + ' from high-frequency traders. For these types, ' + pct(rates[0], 0) + ', ' + pct(rates[1], 0) + ' and ' + pct(rates[2], 0) + ' of the orders, respectively, are large.</p>');
-    if (rng.bernoulli(0.5)) {
+    if (askTotal) {
       return {
         prompt: setup + L('<p>Wie wahrscheinlich ist eine zufällige Order <strong>groß</strong>?</p>', '<p>How likely is a random order to be <strong>large</strong>?</p>'),
         answer: total,
@@ -1753,7 +1783,6 @@
         ]
       };
     }
-    const k = rng.int(0, 2);
     const ans = paths[k] / total;
     return {
       prompt: setup + L('<p>Eine Order ist groß. Wie wahrscheinlich stammt sie von ' + one[k] + '?</p>', '<p>An order is large. How likely is it to come from ' + one[k] + '?</p>'),
@@ -1796,12 +1825,15 @@
 
   // Task 1: is the trader behind a large order informed? (Bayes)
   function bridgeInformedLarge(rng) {
-    const mu = rng.pick([0.05, 0.1, 0.2, 0.25]);
-    const a = rng.pick([0.5, 0.6, 0.7, 0.8]);
-    const b = rng.pick([0.1, 0.15, 0.2, 0.25]);
-    const inf = mu * a;
-    const uninf = (1 - mu) * b;
-    const answer = inf / (inf + uninf);
+    let mu, a, b, inf, uninf, answer;
+    do { // drawn again when the answer repeats a given share
+      mu = rng.pick([0.05, 0.1, 0.2, 0.25]);
+      a = rng.pick([0.5, 0.6, 0.7, 0.8]);
+      b = rng.pick([0.1, 0.15, 0.2, 0.25]);
+      inf = mu * a;
+      uninf = (1 - mu) * b;
+      answer = inf / (inf + uninf);
+    } while (repeats(answer, [mu, a, b]));
     const nInf = Math.round(10000 * inf);
     const nUninf = Math.round(10000 * uninf);
     return {

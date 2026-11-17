@@ -210,11 +210,11 @@ test('review: without completed lessons or passed tests there is nothing to revi
   assert.equal(SL.store.extra('review') && SL.store.extra('review').session, null);
 });
 
-test('review: a completed lesson or a passed level test makes a level count as worked on', () => {
-  const SL = loadApp('de', { stored: { cards: completed('werkzeuge-2', 1), levels: { 'prozesse-4': passed() } } });
+test('review: all lessons completed or a passed level test bring a level into review', () => {
+  const SL = loadApp('de', { stored: { cards: completed('werkzeuge-2'), levels: { 'prozesse-4': passed() } } });
   assert.deepEqual(Array.from(SL.review.workedLevels()).map((l) => l.id), ['werkzeuge-2', 'prozesse-4']);
   assert.equal(SL.review.statusText(DAY), '2 Level fällig');
-  const EN = loadApp('en', { stored: { cards: completed('werkzeuge-2', 1) } });
+  const EN = loadApp('en', { stored: { cards: completed('werkzeuge-2') } });
   assert.equal(EN.review.statusText(DAY), '1 level due');
   const tool = Array.from(EN.tools()).find((t) => t.id === 'mix');
   assert.equal(EN.toolStatus(tool), '1 level due');
@@ -237,16 +237,53 @@ test('review: a level of the new area joins as soon as it has content', () => {
   assert.equal(session.slots.length, 10);
   assert.ok(session.slots.every((s) => s.level === 'maerkte-1' && s.gen === 0));
 
-  // The course as it stands: each level of the new area that has lessons joins once one of them is completed –
+  // The course as it stands: each level of the new area that has lessons joins once all of them are completed –
   // if it has practice tasks to draw from. One app, one level at a time, so a level file saved meanwhile cannot interfere.
   const NOW = loadApp('de');
   NOW.areaById('maerkte').levels.filter((lvl) => lvl.lessons.length > 0).forEach((lvl) => {
-    const first = lvl.lessons[0];
-    NOW.store.state.cards[first] = done;
+    lvl.lessons.forEach((id) => { NOW.store.state.cards[id] = done; });
     const joins = NOW.practiceGenerators(lvl).length > 0;
     assert.deepEqual(Array.from(NOW.review.workedLevels()).map((l) => l.id), joins ? [lvl.id] : [], lvl.id);
-    delete NOW.store.state.cards[first];
+    lvl.lessons.forEach((id) => { delete NOW.store.state.cards[id]; });
   });
+});
+
+test('review: a level with an open lesson waits – review never asks for what a later lesson teaches', () => {
+  // The reviewer's case: only the first lesson of the variance level done. Its practice tasks reach as far as the
+  // Poisson distribution, taught four lessons later; none of them may come up yet.
+  const id = 'wahrscheinlichkeit-5';
+  const lessons = lessonsOf(id);
+  assert.equal(lessons[0], 'w5-streuung');
+  for (let k = 1; k < lessons.length; k += 1) {
+    const SL = loadApp('de', { stored: { cards: completed(id, k) } });
+    assert.equal(SL.review.workedLevels().length, 0, k + ' of ' + lessons.length + ' lessons');
+    assert.equal(SL.review.workedOn(SL.levelById(id)), false);
+    assert.equal(SL.review.buildSession(DAY, SL.random.createRng(1)).slots.length, 0, 'seed 1 used to ask for Poisson arrivals');
+    assert.equal(SL.mastery.describe(SL.levelById(id), DAY).inReview, false);
+  }
+  // Complete, or the level test passed: it joins.
+  assert.deepEqual(Array.from(loadApp('de', { stored: { cards: completed(id) } }).review.workedLevels()).map((l) => l.id), [id]);
+  assert.deepEqual(Array.from(loadApp('de', { stored: { cards: completed(id, 1), levels: { [id]: passed() } } }).review.workedLevels()).map((l) => l.id), [id]);
+  // Five-phase lessons of a level with card lessons are optional: they neither block nor admit a level.
+  const legacyOnly = loadApp('de', { stored: { cards: completed('prozesse-1', 4) } });
+  assert.equal(legacyOnly.review.workedOn(legacyOnly.levelById('prozesse-1')), false);
+  assert.equal(loadApp('de', { stored: { cards: completed('prozesse-1') } }).review.workedOn(REF.levelById('prozesse-1')), true);
+
+  // A schedule stored when one lesson was enough is kept: the level waits, unchanged, and comes back with it.
+  const record = reviewRecord('2026-11-01', 8, '2026-11-09', 3, 0);
+  const stored = { cards: completed(id, 1), extras: { review: { levels: { [id]: record }, sessions: 4, finished: null, session: null } } };
+  const W = loadApp('de', { stored });
+  assert.equal(W.review.workedLevels().length, 0);
+  assert.deepEqual(Array.from(W.review.waitingLevels()).map((l) => l.id), [id]);
+  assert.equal(W.review.statusText(DAY), null);
+  assert.equal(W.review.startSession(DAY, W.random.createRng(1)), null);
+  assert.deepEqual(plain(W.review.recordOf(id)), plain(record));
+  assert.deepEqual(JSON.parse(W.testStorage.getItem(STORE_KEY)).extras.review.levels[id], record, 'the stored record is untouched');
+  W.store.state.cards = Object.assign({}, W.store.state.cards, completed(id));
+  assert.deepEqual(Array.from(W.review.workedLevels()).map((l) => l.id), [id]);
+  assert.deepEqual(Array.from(W.review.waitingLevels()), []);
+  assert.equal(W.review.recordOf(id).interval, 8, 'back with its stored interval');
+  assert.equal(W.review.statusText(DAY), '1 Level fällig', 'overdue since 9 November');
 });
 
 // ---------- Sessions ----------
@@ -261,7 +298,7 @@ function settled(SL) {
 }
 
 function sessionApp(lang, extra) {
-  const cards = Object.assign({}, completed('werkzeuge-1'), completed('wahrscheinlichkeit-2', 2), completed('prozesse-1', 1));
+  const cards = Object.assign({}, completed('werkzeuge-1'), completed('wahrscheinlichkeit-2'), completed('prozesse-1'));
   return loadApp(lang || 'de', { stored: Object.assign({ cards, levels: { 'werkzeuge-1': passed(10) }, activity: { '2026-11-10': 3 } }, extra) });
 }
 
@@ -710,4 +747,49 @@ test('review and mastery: German texts read as intended', () => {
   assert.equal(R.changeText({ weak: false, before: 1, after: 2 }), 'Intervall 1 → 2 Tage');
   assert.equal(R.changeText({ weak: true, before: 8, after: 1 }), 'Intervall zurück auf 1 Tag');
   assert.equal(R.changeText({ weak: false, before: 4, after: 4, wasDue: false }), 'Intervall bleibt bei 4 Tagen (war noch nicht fällig)');
+});
+
+test('review: a session saved before a level had to be complete never shows or grades that level', () => {
+  // The reviewer's case: saved by the earlier rule – Probability 1 passed, only the first lesson of Probability 5 –
+  // the session holds tasks of both. Probability 5 had a schedule of 8 days.
+  const w5 = 'wahrscheinlichkeit-5';
+  const w1 = 'wahrscheinlichkeit-1';
+  const record = reviewRecord('2026-11-03', 8, '2026-11-11', 3, 0);
+  const slot = (level, gen, result) => ({ level, gen, seed: 1000 + gen, due: true, interval: 1, result });
+  const slots = [slot(w1, 0, true), slot(w5, 0, null), slot(w1, 1, null), slot(w5, 1, null), slot(w1, 2, null)];
+  const stored = { cards: completed(w5, 1), levels: { [w1]: passed() },
+    extras: { review: { levels: { [w5]: record }, sessions: 2, finished: null, session: { day: DAY, slots } } } };
+  const SL = loadApp('de', { stored: plain(stored) });
+  const R = SL.review;
+  const session = R.openSession(DAY);
+  assert.ok(session, 'it can be continued: a task of Probability 1 is open');
+  assert.deepEqual(plain(session.slots.map((s) => R.deferred(s))), [false, true, false, true, false]);
+  // Grading the old task is refused, and the 8-day schedule stays.
+  assert.equal(R.recordResult(session, 1, false, DAY), null);
+  assert.deepEqual(plain(R.recordOf(w5)), plain(record));
+  assert.equal(session.slots[1].result, null);
+  // Continuing leaves the deferred tasks out and keeps the answered one.
+  R.resumeSession(session, DAY);
+  assert.deepEqual(plain(session.slots.map((s) => s.level + '#' + s.gen)), [w1 + '#0', w1 + '#1', w1 + '#2']);
+  assert.equal(session.slots[0].result, true);
+  const saved = JSON.parse(SL.testStorage.getItem(STORE_KEY)).extras.review;
+  assert.equal(saved.session.slots.length, 3);
+  assert.deepEqual(saved.levels[w5], record, 'the schedule of the waiting level is untouched');
+  assert.equal(saved.sessions, 2, 'nothing counted as finished');
+  const change = R.recordResult(session, 1, true, DAY);
+  assert.ok(change && !change.finished);
+  assert.equal(R.recordResult(session, 2, true, DAY).finished, true);
+  assert.deepEqual(JSON.parse(SL.testStorage.getItem(STORE_KEY)).extras.review.levels[w5], record);
+
+  // Only tasks of the waiting level open: nothing to continue, and looking does not change what is stored.
+  const only = plain(stored);
+  only.extras.review.session.slots = [slot(w1, 0, true), slot(w5, 0, null), slot(w5, 1, null)];
+  const O = loadApp('de', { stored: only });
+  const before = O.testStorage.getItem(STORE_KEY);
+  assert.equal(O.review.openSession(DAY), null);
+  assert.equal(O.testStorage.getItem(STORE_KEY), before);
+  // Once the level is complete, its old tasks are no longer deferred.
+  O.store.state.cards = Object.assign({}, O.store.state.cards, completed(w5));
+  assert.ok(O.review.openSession(DAY));
+  assert.equal(O.review.deferred(O.review.openSession(DAY).slots[1]), false);
 });

@@ -362,6 +362,24 @@
     return out.filter((a) => a.p > 0);
   }
 
+  /*
+   * Whether this action of one trader tells anything about the outcome: true when its likelihood
+   * P(action | outcome) differs between outcomes still possible. When every possible value lies on the same
+   * side of the price, an informed trader acts the same whatever the outcome (or never acts so), and the
+   * action leaves the distribution – and the fair value – exactly as it was.
+   */
+  function informative(atoms, pi, action, bid, ask) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const a of atoms) {
+      if (!(a.p > 0)) continue;
+      const l = actionProb(a, pi, action, bid, ask);
+      if (l < lo) lo = l;
+      if (l > hi) hi = l;
+    }
+    return hi - lo > EPS;
+  }
+
   // P(informed | this action) for one trader: how much a fill should worry you.
   function informedGiven(atoms, pi, action, bid, ask) {
     let inf = 0;
@@ -540,7 +558,11 @@
 
   /*
    * The player's market for the next trader: the analysis at that moment (from what the player could know),
-   * then the trader's choice. Returns the entry added to state.quotes.
+   * then the trader's choice. Returns the entry added to state.quotes; besides the numbers before the trade:
+   * informative (whether the trade's likelihood depends on the sum, see informative), after (the fair value
+   * once the trade is seen, with the same parts shown), bestAfter (the best market at that moment, before
+   * any further reveal) and bestStays (whether the best market before the trade still earns the most), so
+   * that the debrief says only what this round's numbers show.
    */
   function quoteUpdate(state, bid, ask) {
     const step = state.quotes.length;
@@ -559,11 +581,38 @@
       ev: yours.total,
       best: { bid: best.bid, ask: best.ask, ev: best.total },
       gap: Math.max(0, best.total - yours.total),
-      informedIf: informedGiven(before, state.informed, action, bid, ask)
+      informedIf: informedGiven(before, state.informed, action, bid, ask),
+      informative: informative(before, state.informed, action, bid, ask)
     };
     state.quotes.push(entry);
-    entry.after = mean(updateAtoms(state, known, step + 1));
+    const afterAtoms = updateAtoms(state, known, step + 1);
+    entry.after = mean(afterAtoms);
+    const next = bestQuote(afterAtoms, crowd, state.width);
+    entry.bestAfter = { bid: next.bid, ask: next.ask, ev: next.total };
+    // The best market before the trade, judged after it: if it still earns the most, it stays optimal – a
+    // different market from bestQuote is then only an equally good alternative (a tie), not a change.
+    entry.bestStays = expected(afterAtoms, crowd, best.bid, best.ask).total >= next.total - EPS;
     return entry;
+  }
+
+  /*
+   * What the trades of a finished round of mode 2 did to the fair value and to the best market, counted from
+   * the entries themselves: { fills, informative, moved, quoteMoved, noise, passes } – fills (buys and sells);
+   * of them informative (likelihood depends on the sum), moved (the fair value changed), quoteMoved (the best
+   * market before the trade is no longer optimal – a tie with another market is no change); noise: fills that
+   * told nothing; passes: traders who passed.
+   */
+  function updateLessons(state) {
+    const fills = state.quotes.filter((q) => q.action !== 'pass');
+    const changed = (q) => !q.bestStays;
+    return {
+      fills: fills.length,
+      informative: fills.filter((q) => q.informative).length,
+      moved: fills.filter((q) => Math.abs(q.after - q.fair) > 1e-9).length,
+      quoteMoved: fills.filter((q) => q.informative && changed(q)).length,
+      noise: fills.filter((q) => !q.informative).length,
+      passes: state.quotes.length - fills.length
+    };
   }
 
   // The round in numbers once every quote is in.
@@ -589,9 +638,13 @@
   const clampDistance = (P, d) => (d < 0 ? 0 : d > P.maxDistance ? P.maxDistance : d);
 
   /*
-   * Avellaneda–Stoikov at step t with inventory q: reservation price r = s − q γ σ² (T − t) and total spread
-   * γ σ² (T − t) + (2/γ) ln(1 + γ/κ) around it. Returned as distances from the mid, clamped to the range the
-   * player has. The symmetric strategy keeps the same spread but centres it on the mid.
+   * The Avellaneda–Stoikov benchmark at step t with inventory q, adapted to this discrete game: the formula's
+   * reservation price r = s − q γ σ² (T − t) and total spread γ σ² (T − t) + (2/γ) ln(1 + γ/κ) around it, each
+   * distance from the mid then clamped on its own to the range the player has (0 … maxDistance). Once the shift
+   * exceeds half the spread, the clamp puts one side at the mid and the quotes are wider than the formula's
+   * and no longer centred on r (shift and spread here are the formula's, before clamping). The game also fills
+   * each side at most once per step and stops the inventory at the limit, which the formula does not know.
+   * The symmetric strategy quotes half the zero-inventory spread on each side of the mid, whatever q.
    */
   function asQuote(P, q, t) {
     const rest = P.steps - t;
@@ -853,6 +906,7 @@
     bestQuote,
     breakEven,
     posterior,
+    informative,
     informedGiven,
     makeRound,
     quoteProblem,
@@ -865,6 +919,7 @@
     updateAtoms,
     quoteUpdate,
     summariseUpdate,
+    updateLessons,
     fillChance,
     asQuote,
     symmetricQuote,

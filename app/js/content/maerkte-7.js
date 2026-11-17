@@ -1438,6 +1438,17 @@
   const PUTS_DELTA = round6(PUTS.nd1 - 1);
   const PUTS_BUY = Math.round(-PUTS.n * PUTS_DELTA);
   const JUMP = { n: 500, move: 0.08 };
+  // P&L decomposition of a hedged book of bought calls (the call F): the book's Greeks as given (two decimals;
+  // theta per calendar day, vega per percentage point), a night with a price move and a fall in implied volatility.
+  const PNL = { n: 100, move: 5, days: 1, pts: -1 };
+  const PNL_GAMMA = round2(PNL.n * F_BS.gamma);
+  const PNL_THETA = round2(PNL.n * F_BS.theta / 365);
+  const PNL_VEGA = round2(PNL.n * F_BS.vega * 0.01);
+  const PNL_G = round6(0.5 * PNL_GAMMA * PNL.move * PNL.move);
+  const PNL_T = round6(PNL_THETA * PNL.days);
+  const PNL_V = round6(PNL_VEGA * PNL.pts);
+  const PNL_ANS = round6(PNL_G + PNL_T + PNL_V);
+  const PNL_EXACT = PNL.n * (bs(with_(F, { S: F.S + PNL.move, T: F.T - PNL.days / 365, sig: F.sig + PNL.pts / 100 })).call - F_BS.call - F_BS.delta * PNL.move);
 
   SL.registerCardLesson({
     id: 'm7-greeks',
@@ -1607,6 +1618,34 @@
       },
       {
         type: 'number',
+        title: L('Den Gewinn zerlegen', 'Breaking down the profit'),
+        body: L(T`<p>Für kleine Änderungen zerlegt man den Gewinn eines Optionsbuchs (\(\Delta t\) in Tagen, \(\Delta\sigma\) in Prozentpunkten): \[\begin{aligned} \text{Gewinn} \approx{}& \Delta \cdot \Delta S + \tfrac12\Gamma\,(\Delta S)^2 \\ &+ \Theta \cdot \Delta t + \text{Vega} \cdot \Delta\sigma. \end{aligned}\] Ein delta-neutrales Buch aus ${PNL.n} gekauften Calls hat \(\Gamma = ${tex(PNL_GAMMA)}\) Aktien je €, \(\Theta = ${tex(PNL_THETA)}\) € pro Tag und \(\text{Vega} = ${tex(PNL_VEGA)}\) € je Punkt. Über Nacht steigt die Aktie um ${eur(PNL.move)}, und die implizite Volatilität fällt um ${-PNL.pts} Punkt. Wie groß ist der Gewinn?</p>`,
+          T`<p>For small changes, the profit of an options book breaks down as follows (\(\Delta t\) in days, \(\Delta\sigma\) in percentage points): \[\begin{aligned} \text{profit} \approx{}& \Delta \cdot \Delta S + \tfrac12\Gamma\,(\Delta S)^2 \\ &+ \Theta \cdot \Delta t + \text{vega} \cdot \Delta\sigma. \end{aligned}\] A delta-neutral book of ${PNL.n} bought calls has \(\Gamma = ${tex(PNL_GAMMA)}\) shares per €, \(\Theta = ${tex(PNL_THETA)}\) € per day and \(\text{vega} = ${tex(PNL_VEGA)}\) € per point. Overnight the share rises by ${eur(PNL.move)}, and the implied volatility falls by ${-PNL.pts} point. How large is the profit?</p>`),
+        answer: PNL_ANS,
+        unit: '€',
+        percentHint: false,
+        mistakes: distinct(PNL_ANS, [
+          { value: PNL_G, message: L('Das ist nur der Gamma-Teil. Eine Nacht Theta und der Vega-Teil gehören dazu.', 'That is only the gamma part. One night of theta and the vega part belong to it too.') },
+          { value: round6(2 * PNL_G + PNL_T + PNL_V), message: L(T`Der Gamma-Teil ist \(\tfrac12\Gamma\,(\Delta S)^2\) – mit dem Faktor ½.`, T`The gamma part is \(\tfrac12\Gamma\,(\Delta S)^2\) – with the factor ½.`) },
+          { value: round6(PNL_G + PNL_T - PNL_V), message: L('Vorzeichen: Gekaufte Optionen verlieren, wenn die implizite Volatilität fällt.', 'Sign: bought options lose when the implied volatility falls.') },
+          { value: round6(PNL_G + PNL_V), message: L('Theta fehlt: Auch über Nacht verliert das Buch einen Tag Zeitwert.', 'Theta is missing: overnight, too, the book loses one day of time value.') },
+          { value: round6(PNL_ANS + PNL.n * G_DELTA * PNL.move), message: L('Das Buch ist delta-neutral: Sein Δ ist 0, der Delta-Teil also auch.', 'The book is delta-neutral: its Δ is 0, and so is the delta part.') }
+        ]),
+        scaffold: {
+          body: L(T`<p>Wie groß ist der Gamma-Teil \(\tfrac12\Gamma\,(\Delta S)^2\)?</p>`, T`<p>How large is the gamma part \(\tfrac12\Gamma\,(\Delta S)^2\)?</p>`),
+          options: [
+            { value: 'g', label: eur2(PNL_G) },
+            { value: 'sq', label: eur2(0.5 * PNL_GAMMA * PNL.move), why: L(T`\(\Delta S\) steht im Quadrat.`, T`\(\Delta S\) is squared.`) },
+            { value: 'half', label: eur2(2 * PNL_G), why: L('Der Faktor ½ fehlt.', 'The factor ½ is missing.') }
+          ],
+          answer: 'g',
+          explain: L(T`\(\tfrac12 \cdot ${tex(PNL_GAMMA)} \cdot ${PNL.move}^2 = ${tex(PNL_G)}\) €.`, T`\(\tfrac12 \cdot ${tex(PNL_GAMMA)} \cdot ${PNL.move}^2 = ${tex(PNL_G)}\) euros.`)
+        },
+        explain: L(T`<p>Delta-Teil 0; Gamma \(\tfrac12 \cdot ${tex(PNL_GAMMA)} \cdot ${PNL.move}^2 = ${tex(PNL_G)}\); Theta \(${tex(PNL_T)}\); Vega \(${tex(PNL_VEGA)} \cdot (${tex(PNL.pts)}) = ${tex(PNL_V)}\). Zusammen \(\approx ${tex(PNL_ANS)}\) € (Black–Scholes genau, für ${GIVEN_F}: ${eur2(PNL_EXACT)}). Der Kurssprung hat dem Buch genützt, der Rückgang der impliziten Volatilität hat mehr gekostet: \(\Gamma > 0\) allein garantiert keinen Gewinn. Jeder Teil ist ein eigenes Risiko.</p>`,
+          T`<p>Delta part 0; gamma \(\tfrac12 \cdot ${tex(PNL_GAMMA)} \cdot ${PNL.move}^2 = ${tex(PNL_G)}\); theta \(${tex(PNL_T)}\); vega \(${tex(PNL_VEGA)} \cdot (${tex(PNL.pts)}) = ${tex(PNL_V)}\). Together \(\approx ${tex(PNL_ANS)}\) euros (Black–Scholes exactly, for ${GIVEN_F}: ${eur2(PNL_EXACT)}). The jump in the price helped the book, the fall in implied volatility cost more: \(\Gamma > 0\) alone guarantees no profit. Each part is a risk of its own.</p>`)
+      },
+      {
+        type: 'number',
         noHelp: true,
         body: L(T`<p>Du hast ${PUTS.n} Puts gekauft. Für den Call mit gleichem K und gleicher Laufzeit ist \(N(d_1) \approx ${tex(PUTS.nd1)}\). Wie viele Aktien musst du kaufen, um delta-neutral zu sein (negativ bei Verkauf)?</p>`,
           T`<p>You have bought ${PUTS.n} puts. For the call with the same K and expiry, \(N(d_1) \approx ${tex(PUTS.nd1)}\). How many shares must you buy to be delta-neutral (negative for a sale)?</p>`),
@@ -1625,19 +1664,21 @@
       {
         type: 'choice',
         noHelp: true,
-        body: L(`<p>Eine Kollegin hat ${JUMP.n} Calls gekauft und delta-neutral abgesichert. Über Nacht springt die Aktie um ${pct(JUMP.move, 0)} – nach oben oder nach unten. Was bedeutet das für ihre abgesicherte Position?</p>`,
-          `<p>A colleague has bought ${JUMP.n} calls and hedged them delta-neutrally. Overnight the share jumps by ${pct(JUMP.move, 0)} – up or down. What does this mean for her hedged position?</p>`),
+        body: L(`<p>Eine Kollegin hat ${JUMP.n} Calls gekauft und delta-neutral abgesichert. Plötzlich springt die Aktie um ${pct(JUMP.move, 0)} – nach oben oder nach unten. Der Sprung dauert nur einen Augenblick: Es vergeht keine Zeit, und die implizite Volatilität bleibt gleich. Was bedeutet er für ihre abgesicherte Position?</p>`,
+          `<p>A colleague has bought ${JUMP.n} calls and hedged them delta-neutrally. Suddenly the share jumps by ${pct(JUMP.move, 0)} – up or down. The jump takes only an instant: no time passes, and the implied volatility stays the same. What does it mean for her hedged position?</p>`),
         options: [
           { value: 'gain', label: L('Sie gewinnt in beiden Fällen', 'She gains in both cases') },
           { value: 'lose', label: L('Sie verliert in beiden Fällen', 'She loses in both cases'), why: L('So erginge es dem Verkäufer der Calls (Γ < 0).', 'That is what would happen to the seller of the calls (Γ < 0).') },
           { value: 'up', label: L('Sie gewinnt nur nach oben', 'She gains only if it goes up'),
             why: L('Delta-neutral: Die Richtung allein zählt nicht. Mit Γ > 0 wächst ihr Δ nach einem Anstieg und schrumpft nach einem Fall – beides zu ihren Gunsten.', 'Delta-neutral: the direction alone does not count. With Γ > 0 her Δ grows after a rise and shrinks after a fall – both in her favour.') },
           { value: 'zero', label: L('Nichts – sie ist ja delta-neutral', 'Nothing – she is delta-neutral after all'),
-            why: L(`Delta-neutral schützt nur vor kleinen Bewegungen; ein Sprung um ${pct(JUMP.move, 0)} ist groß.`, `Delta-neutral protects only against small moves; a jump of ${pct(JUMP.move, 0)} is large.`) }
+            why: L(`Delta-neutral schützt nur vor kleinen Bewegungen; ein Sprung um ${pct(JUMP.move, 0)} ist groß.`, `Delta-neutral protects only against small moves; a jump of ${pct(JUMP.move, 0)} is large.`) },
+          { value: 'depends', label: L('Das hängt von Theta und Vega ab', 'That depends on theta and vega'),
+            why: L('In einem Augenblick vergeht keine Zeit (kein Theta), und die implizite Volatilität bleibt gleich (kein Vega). Über Nacht wäre das anders.', 'In an instant no time passes (no theta), and the implied volatility stays the same (no vega). Overnight it would be different.') }
         ],
         answer: 'gain',
-        explain: L(T`<p>Gekaufte Optionen haben \(\Gamma > 0\): Die abgesicherte Position gewinnt an großen Bewegungen in jede Richtung, etwa \(\tfrac12\Gamma\,(\Delta S)^2\) je Option – wie der Itô-Term \(\tfrac12 f''\,(dX)^2\) aus Märkte 5. Dafür zahlt die Käuferin jeden Tag Theta. Gamma gegen Theta: Das ist der Kern des Optionshandels.</p>`,
-          T`<p>Bought options have \(\Gamma > 0\): the hedged position gains from large moves in either direction, about \(\tfrac12\Gamma\,(\Delta S)^2\) per option – like the Itô term \(\tfrac12 f''\,(dX)^2\) of Markets 5. For this the buyer pays theta every day. Gamma against theta: that is the core of options trading.</p>`)
+        explain: L(T`<p>Gekaufte Optionen haben \(\Gamma > 0\): Die abgesicherte Position gewinnt an großen Bewegungen in jede Richtung, etwa \(\tfrac12\Gamma\,(\Delta S)^2\) je Option – wie der Itô-Term \(\tfrac12 f''\,(dX)^2\) aus Märkte 5. Über Nacht kämen ein Tag Theta und eine mögliche Änderung der impliziten Volatilität (Vega) dazu; ob sie dann insgesamt gewinnt, hängt davon ab, welcher Teil überwiegt. Gamma gegen Theta: Das ist der Kern des Optionshandels.</p>`,
+          T`<p>Bought options have \(\Gamma > 0\): the hedged position gains from large moves in either direction, about \(\tfrac12\Gamma\,(\Delta S)^2\) per option – like the Itô term \(\tfrac12 f''\,(dX)^2\) of Markets 5. Overnight, one day of theta and a possible change in implied volatility (vega) would come on top; whether she then gains overall depends on which part is larger. Gamma against theta: that is the core of options trading.</p>`)
       }
     ]
   });
@@ -1810,7 +1851,9 @@
       m.q = (m.R * m.S - m.down) / (m.up - m.down);
       m.price = (m.q * m.vu + (1 - m.q) * m.vd) / m.R;
       return m;
-    }, (m) => m.price >= 0.5, { S: 100, up: 120, down: 90, K: 100, kind: 'call', R: 1, vu: 20, vd: 0, q: 1 / 3, price: 20 / 3 });
+    }, (m) => m.price >= 0.5 && // and the price must not repeat a given number (€1.02 next to R = 1.02)
+      ![m.R, m.S, m.up, m.down, m.K].some((v) => SL.ui.isCorrect(v, { answer: round6(m.price), tol: MONEY })),
+    { S: 100, up: 120, down: 90, K: 100, kind: 'call', R: 1, vu: 20, vd: 0, q: 1 / 3, price: 20 / 3 });
     const delta = (x.vu - x.vd) / (x.up - x.down);
     const bank = (x.vd - delta * x.down) / x.R;
     const rate = x.R === 1 ? L('Zinsen gibt es keine.', 'There is no interest.') : L(`Aus 1 € werden bis dahin ${eur2(x.R)} (R = ${num(x.R, 2)}).`, `€1 grows to ${eur2(x.R)} by then (R = ${num(x.R, 2)}).`);
@@ -2000,7 +2043,8 @@
       x.P = round2(b.put + (onCall ? 0 : gap));
       x.diff = round6(x.C - x.P - x.S + x.KD);
       return x;
-    }, (x) => x.C >= 0.5 && x.P >= 0.5 && Math.abs(x.diff) >= 0.3, { S: 100, K: 100, r: 0.05, T: 1, disc: 0.9512, KD: 95.12, C: 12, P: 5.57, diff: round6(12 - 5.57 - 100 + 95.12) });
+    }, (x) => x.C >= 0.5 && x.P >= 0.5 && Math.abs(x.diff) >= 0.3 && // the profit must not repeat a given number (€1.50 next to a put at €1.51)
+      ![x.disc, x.C, x.P, x.r].some((v) => SL.ui.isCorrect(v, { answer: Math.abs(x.diff), tol: MONEY })), { S: 100, K: 100, r: 0.05, T: 1, disc: 0.9512, KD: 95.12, C: 12, P: 5.57, diff: round6(12 - 5.57 - 100 + 95.12) });
     const ans = round6(Math.abs(p.diff));
     const rich = p.diff > 0;
     const trade = rich
@@ -2082,7 +2126,8 @@
 
   // Difficulty 3: implied volatility from an at-the-money price by the rule of thumb.
   function impliedVolTask(rng) {
-    const x = until(() => ({ S: rng.pick([20, 50, 80, 100, 200]), sig: rng.pick([0.15, 0.18, 0.2, 0.22, 0.25, 0.3, 0.35, 0.4, 0.5]), m: rng.pick(MONTHS) }),
+    // No σ = 0.4: the answer would repeat the 0.4 of the rule of thumb.
+    const x = until(() => ({ S: rng.pick([20, 50, 80, 100, 200]), sig: rng.pick([0.15, 0.18, 0.2, 0.22, 0.25, 0.3, 0.35, 0.45, 0.5]), m: rng.pick(MONTHS) }),
       (v) => v.sig * Math.sqrt(v.m[1]) <= 0.25, { S: 100, sig: 0.2, m: MONTHS[1] });
     const [months, t] = x.m;
     const C = round2(0.4 * x.S * x.sig * Math.sqrt(t));

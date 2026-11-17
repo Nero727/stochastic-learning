@@ -1594,7 +1594,8 @@
       const target = rng.pick([0.8, 1.2, 1.5, 1.8, 2.2, 2.5, 2.8, 3.2]);
       const mean = Math.round(target * s / Math.sqrt(n) * 1000) / 1000;
       return { n, s, root: Math.round(Math.sqrt(n)), mean };
-    }, (x) => x.mean >= 0.005, { n: 400, s: 1, root: 20, mean: 0.1 });
+    }, (x) => x.mean >= 0.005 && ![x.s, x.mean].some((v) => SL.ui.isCorrect(v, { answer: x.mean * x.root / x.s })), // z must not repeat s
+    { n: 400, s: 1, root: 20, mean: 0.1 });
     const loss = rng.bernoulli(0.25);
     const xbar = loss ? -c.mean : c.mean;
     const se = c.s / c.root;
@@ -1712,14 +1713,17 @@
   }
 
   function normalPValueTask(rng) {
-    const c = cleanSE(rng);
-    const sided = rng.pick(['one', 'two']);
-    const zAbs = rng.pick([1.5, 1.8, 2, 2.2, 2.4, 2.5, 2.8]);
-    const loss = sided === 'two' && rng.bernoulli(0.4);
-    const xbar = round6((loss ? -1 : 1) * zAbs * c.se);
-    const phi = PHI(zAbs);
-    const one = round6(1 - phi);
-    const ans = sided === 'one' ? one : round6(2 * (1 - phi));
+    let c, sided, zAbs, loss, xbar, phi, one, ans;
+    do { // drawn again when the p-value is within rounding of the average or s (0.0359 next to 0.036 ticks)
+      c = cleanSE(rng);
+      sided = rng.pick(['one', 'two']);
+      zAbs = rng.pick([1.5, 1.8, 2, 2.2, 2.4, 2.5, 2.8]);
+      loss = sided === 'two' && rng.bernoulli(0.4);
+      xbar = round6((loss ? -1 : 1) * zAbs * c.se);
+      phi = PHI(zAbs);
+      one = round6(1 - phi);
+      ans = sided === 'one' ? one : round6(2 * (1 - phi));
+    } while ([Math.abs(xbar), c.s].some((v) => SL.ui.isCorrect(v, { answer: ans })));
     const setup = loss
       ? L(T`Über ${int(c.n)} unabhängige Trades verlor eine Regel im Mittel ${num(-xbar, 6)} Ticks pro Trade, bei \(s = ${tex(c.s)}\) ${tickDe(c.s)}.`, T`Over ${int(c.n)} independent trades a rule lost ${num(-xbar, 6)} ticks per trade on average, with \(s = ${tex(c.s)}\) ${tickEn(c.s)}.`)
       : L(T`Über ${int(c.n)} unabhängige Trades verdiente eine Regel im Mittel ${num(xbar, 6)} Ticks pro Trade, bei \(s = ${tex(c.s)}\) ${tickDe(c.s)}.`, T`Over ${int(c.n)} independent trades a rule earned ${num(xbar, 6)} ticks per trade on average, with \(s = ${tex(c.s)}\) ${tickEn(c.s)}.`);
@@ -1889,6 +1893,8 @@
   }
 
   function falseShareTask(rng) {
+    const ask = rng.pick(['useless', 'real']);
+    const share = (x) => (ask === 'useless' ? x.fp : x.tp) / (x.tp + x.fp);
     const c = until(() => {
       const N = rng.pick([200, 500, 1000, 2000]);
       const f = rng.pick([0.02, 0.05, 0.1, 0.2]);
@@ -1897,9 +1903,9 @@
       const real = round6(N * f);
       const useless = N - real;
       return { N, f, power, alpha, real, useless, tp: round6(real * power), fp: round6(useless * alpha) };
-    }, (x) => Number.isInteger(x.real) && Number.isInteger(x.tp) && Number.isInteger(x.fp) && x.tp >= 1 && x.fp >= 1,
+    }, (x) => Number.isInteger(x.real) && Number.isInteger(x.tp) && Number.isInteger(x.fp) && x.tp >= 1 && x.fp >= 1 &&
+      ![x.f, x.power, x.alpha].some((v) => SL.ui.isCorrect(v, { answer: share(x) })), // the share must not repeat a given rate
     { N: 1000, f: 0.1, power: 0.5, alpha: 0.05, real: 100, useless: 900, tp: 50, fp: 45 });
-    const ask = rng.pick(['useless', 'real']);
     const sig = c.tp + c.fp;
     const ans = ask === 'useless' ? c.fp / sig : c.tp / sig;
     return {
@@ -2242,9 +2248,9 @@
             'On the same data it is not independent: a signal that looked good by chance looks good there again. Almost all false hits would pass again, and the filter does not work.')
         },
         {
-          q: L('Statt zweier Tests ein einziger, strengerer einseitiger z-Test zum Niveau 0,25 % auf den ersten Daten: Welche Power hat er, und welcher Anteil der Treffer ist dann echt?', 'Instead of two tests, a single stricter one-sided z-test at the 0.25% level on the first data: what is its power, and what share of the hits is real then?'),
-          a: L(T`Power 50 % zum Niveau 5 % heißt: Der z-Wert eines echten Signals liegt im Mittel genau auf der 5-%-Schwelle ${num(I3_Z05, 2)}. Die neue Schwelle ist ${num(I3_ZS, 2)}, also Power \(1 - \Phi(${tex(I3_ZS, 2)} - ${tex(I3_Z05, 2)}) \approx ${tex(I3_STRICT_POWER, 2)}\). Dann \(${I3_REAL} \cdot ${tex(I3_STRICT_POWER, 2)} = ${tex(I3_STRICT_TP)}\) echte gegen \(${I3_USELESS} \cdot 0{,}0025 = ${tex(I3_STRICT_FP)}\) nutzlose Treffer: \(${tex(I3_STRICT, 3)}\). Fast so sauber, aber du findest nur etwa halb so viele echte Signale (${num(I3_STRICT_TP)} statt ${num(I3_TP2)}) – dafür braucht der zweite Test frische Daten.`,
-            T`Power 50% at the 5% level means: the z-value of a real signal lies on average exactly at the 5% threshold ${num(I3_Z05, 2)}. The new threshold is ${num(I3_ZS, 2)}, so the power is \(1 - \Phi(${tex(I3_ZS, 2)} - ${tex(I3_Z05, 2)}) \approx ${tex(I3_STRICT_POWER, 2)}\). Then \(${I3_REAL} \cdot ${tex(I3_STRICT_POWER, 2)} = ${tex(I3_STRICT_TP)}\) real against \(${I3_USELESS} \cdot 0.0025 = ${tex(I3_STRICT_FP)}\) useless hits: \(${tex(I3_STRICT, 3)}\). Almost as clean, but you find only about half as many real signals (${num(I3_STRICT_TP)} instead of ${num(I3_TP2)}) – in return, the second test needs fresh data.`)
+          q: L('Statt zweier Tests ein einziger, strengerer einseitiger z-Test zum Niveau 0,25 %: dieselbe Statistik auf denselben ersten Daten, nur mit höherer Schwelle. Nimm an, der z-Wert eines echten Signals ist normalverteilt mit Standardabweichung 1. Welche Power hat der Test, und welcher Anteil der Treffer ist dann echt?', 'Instead of two tests, a single stricter one-sided z-test at the 0.25% level: the same statistic on the same first data, only with a higher threshold. Assume the z-value of a real signal is normal with standard deviation 1. What is the power of the test, and what share of the hits is real then?'),
+          a: L(T`Mit Standardabweichung 1 legt die Power 50 % zum Niveau 5 % den Mittelwert fest: Der z-Wert eines echten Signals liegt im Mittel genau auf der 5-%-Schwelle ${num(I3_Z05, 2)}. Die neue Schwelle ist ${num(I3_ZS, 2)}, also Power \(1 - \Phi(${tex(I3_ZS, 2)} - ${tex(I3_Z05, 2)}) \approx ${tex(I3_STRICT_POWER, 2)}\). Dann \(${I3_REAL} \cdot ${tex(I3_STRICT_POWER, 2)} = ${tex(I3_STRICT_TP)}\) echte gegen \(${I3_USELESS} \cdot 0{,}0025 = ${tex(I3_STRICT_FP)}\) nutzlose Treffer: \(${tex(I3_STRICT, 3)}\). Fast so sauber, aber du findest nur etwa halb so viele echte Signale (${num(I3_STRICT_TP)} statt ${num(I3_TP2)}) – dafür braucht der zweite Test frische Daten.`,
+            T`With standard deviation 1, power 50% at the 5% level fixes the mean: the z-value of a real signal lies on average exactly at the 5% threshold ${num(I3_Z05, 2)}. The new threshold is ${num(I3_ZS, 2)}, so the power is \(1 - \Phi(${tex(I3_ZS, 2)} - ${tex(I3_Z05, 2)}) \approx ${tex(I3_STRICT_POWER, 2)}\). Then \(${I3_REAL} \cdot ${tex(I3_STRICT_POWER, 2)} = ${tex(I3_STRICT_TP)}\) real against \(${I3_USELESS} \cdot 0.0025 = ${tex(I3_STRICT_FP)}\) useless hits: \(${tex(I3_STRICT, 3)}\). Almost as clean, but you find only about half as many real signals (${num(I3_STRICT_TP)} instead of ${num(I3_TP2)}) – in return, the second test needs fresh data.`)
         },
         {
           q: L('Und wenn nur jedes hundertste Signal echt ist?', 'And if only one signal in a hundred is real?'),

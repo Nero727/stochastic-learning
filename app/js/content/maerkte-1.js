@@ -1518,10 +1518,13 @@
   }
 
   function mseTask(rng) {
-    const bias = rng.pick([0.1, 0.2, 0.3, 0.4, 0.5]) * (rng.bernoulli(0.5) ? 1 : -1);
-    const sd = rng.pick([0.2, 0.3, 0.4, 0.6, 0.8]);
-    const b = Math.abs(bias);
-    const ans = Math.round((b * b + sd * sd) * 1e6) / 1e6;
+    let bias, sd, b, ans;
+    do { // drawn again when the MSE happens to repeat a given number (0.2² + 0.4² = 0.2)
+      bias = rng.pick([0.1, 0.2, 0.3, 0.4, 0.5]) * (rng.bernoulli(0.5) ? 1 : -1);
+      sd = rng.pick([0.2, 0.3, 0.4, 0.6, 0.8]);
+      b = Math.abs(bias);
+      ans = Math.round((b * b + sd * sd) * 1e6) / 1e6;
+    } while ([b, sd].some((x) => SL.ui.isCorrect(x, { answer: ans })));
     return {
       prompt: L(T`<p>Ein Schätzer hat die Verzerrung \(${tex(bias)}\) und die Standardabweichung \(${tex(sd)}\). Wie groß ist sein mittlerer quadratischer Fehler (MSE)?</p>`,
         T`<p>An estimator has bias \(${tex(bias)}\) and standard deviation \(${tex(sd)}\). What is its mean squared error (MSE)?</p>`),
@@ -1664,7 +1667,8 @@
       const n = rng.int(5, 10);
       const k = rng.int(2, n - 1);
       return { n, k, p1: rng.pick(PS), p2: rng.pick(PS) };
-    }, (x) => Math.abs(x.p1 - x.p2) >= 0.2 && ratio(x.k, x.n, x.p1, x.p2) > 0.05 && ratio(x.k, x.n, x.p1, x.p2) < 50 && Math.abs(Math.log(ratio(x.k, x.n, x.p1, x.p2))) > 0.1,
+    }, (x) => Math.abs(x.p1 - x.p2) >= 0.2 && ratio(x.k, x.n, x.p1, x.p2) > 0.05 && ratio(x.k, x.n, x.p1, x.p2) < 50 && Math.abs(Math.log(ratio(x.k, x.n, x.p1, x.p2))) > 0.1 &&
+      ![x.p1, x.p2].some((p) => SL.ui.isCorrect(p, { answer: ratio(x.k, x.n, x.p1, x.p2) })), // not a ratio that repeats a given p
     { n: 8, k: 6, p1: 0.7, p2: 0.5 });
     const ans = ratio(c.k, c.n, c.p1, c.p2);
     const f = c.n - c.k;

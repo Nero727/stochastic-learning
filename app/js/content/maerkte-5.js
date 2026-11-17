@@ -1821,7 +1821,7 @@
 
   // Difficulty 2: the discount that makes e^{aW_t − bt} a martingale.
   function martRateTask(rng) {
-    const a = rng.pick([0.5, 1, 1.5, 2, 2.5, 3, 4]);
+    const a = rng.pick([0.5, 1, 1.5, 2.5, 3, 4]); // not 2: b = a²/2 = 2 would just repeat a
     const answer = a * a / 2;
     return {
       prompt: L(T`<p>Für welche Konstante \(b\) ist \(e^{${coef(a, 'W_t')} - b\,t}\) ein Martingal?</p>`, T`<p>For which constant \(b\) is \(e^{${coef(a, 'W_t')} - b\,t}\) a martingale?</p>`),

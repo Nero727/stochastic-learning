@@ -1273,6 +1273,18 @@
   // ---------- Practice tasks (difficulty 1–3) ----------
 
   const tenth = (rng, lo, hi) => rng.int(lo, hi) / 10;
+  // A two-state chain from random tenths, never with equal rows (a + b = 1): such a chain forgets its start at once.
+  function randomChain2(rng) {
+    let a;
+    let b;
+    do {
+      a = tenth(rng, 1, 9);
+      b = tenth(rng, 1, 9);
+    } while (Math.abs(1 - a - b) < 1e-9);
+    return [a, b];
+  }
+  // The given value would be accepted as the answer.
+  const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
   // Two-state contexts: description, state names and the time unit.
   const CONTEXTS2 = [
     { text: L('Ein Markt ist in jeder Minute ruhig oder hektisch.', 'Each minute a market is calm or hectic.'), s: [CALM, HECTIC], unit: L('Minuten', 'minutes') },
@@ -1291,10 +1303,13 @@
   // Difficulty 1: one step p0 -> p0 P.
   function oneStepTask(rng) {
     const ctx = rng.pick(CONTEXTS2);
-    const P = chain2(tenth(rng, 1, 9), tenth(rng, 1, 9));
-    const p0 = rng.pick([[1, 0], [0, 1], [0.5, 0.5], [0.2, 0.8], [0.6, 0.4], [0.3, 0.7]]);
-    const j = rng.int(0, 1);
-    const answer = p0[0] * P[0][j] + p0[1] * P[1][j];
+    let P, p0, j, answer;
+    do { // drawn again when the step leaves the asked entry of p0 unchanged
+      P = chain2(...randomChain2(rng));
+      p0 = rng.pick([[1, 0], [0, 1], [0.5, 0.5], [0.2, 0.8], [0.6, 0.4], [0.3, 0.7]]);
+      j = rng.int(0, 1);
+      answer = p0[0] * P[0][j] + p0[1] * P[1][j];
+    } while (repeats(answer, p0.filter((x) => x > 0 && x < 1)));
     return {
       prompt: chainIntro(ctx, P) + L(T`<p>Startverteilung: \(p_0 = ${vecTex(p0)}\). Wie wahrscheinlich ist nach einem Schritt der Zustand „${ctx.s[j]}“?</p>`,
         T`<p>Starting distribution: \(p_0 = ${vecTex(p0)}\). How likely is the state “${ctx.s[j]}” after one step?</p>`),
@@ -1378,7 +1393,7 @@
   // Difficulty 2: two steps, an entry of P².
   function twoStepTask(rng) {
     const ctx = rng.pick(CONTEXTS2);
-    const P = chain2(tenth(rng, 1, 9), tenth(rng, 1, 9));
+    const P = chain2(...randomChain2(rng));
     const i = rng.int(0, 1);
     const j = rng.int(0, 1);
     const answer = mulMat(P, P)[i][j];
@@ -1399,8 +1414,8 @@
   // Difficulty 2: one entry of the fixed vector of a two-state chain.
   function fixed2Task(rng) {
     const ctx = rng.pick(CONTEXTS2);
-    const a = tenth(rng, 1, 9);
-    const b = tenth(rng, 1, 9);
+    let a, b;
+    do { [a, b] = randomChain2(rng); } while (a === b); // equally sticky states would give ½ at a glance
     const P = chain2(a, b);
     const pi = pi2(a, b);
     const j = rng.int(0, 1);
@@ -1447,13 +1462,16 @@
   // Difficulty 2: the gap to the fixed vector after n steps.
   function gapTask(rng) {
     const ctx = rng.pick(CONTEXTS2);
-    const [a, b] = rng.pick([[0.1, 0.1], [0.1, 0.3], [0.3, 0.1], [0.2, 0.2], [0.1, 0.4], [0.4, 0.1], [0.2, 0.3], [0.3, 0.2]]);
+    let a, b, pi, lam, g0, n, answer;
+    do { // drawn again when the gap happens to equal an entry of the fixed vector
+      [a, b] = rng.pick([[0.1, 0.1], [0.1, 0.3], [0.3, 0.1], [0.2, 0.2], [0.1, 0.4], [0.4, 0.1], [0.2, 0.3], [0.3, 0.2]]);
+      pi = pi2(a, b);
+      lam = round2(1 - a - b);
+      g0 = 1 - pi[0];
+      n = rng.int(2, 3);
+      answer = g0 * Math.pow(lam, n);
+    } while (repeats(answer, pi));
     const P = chain2(a, b);
-    const pi = pi2(a, b);
-    const lam = round2(1 - a - b);
-    const g0 = 1 - pi[0];
-    const n = rng.int(2, 3);
-    const answer = g0 * Math.pow(lam, n);
     return {
       prompt: chainIntro(ctx, P) + L(T`<p>Der Fixvektor ist \(\pi = ${vecTex(pi, 3)}\). Start: sicher „${ctx.s[0]}“, \(p_0 = ${vecTex([1, 0])}\). Wie weit liegt der erste Eintrag von \(p_${n}\) über \(${tex(pi[0], 3)}\)?</p>`,
         T`<p>The fixed vector is \(\pi = ${vecTex(pi, 3)}\). Start: certainly “${ctx.s[0]}”, \(p_0 = ${vecTex([1, 0])}\). How far above \(${tex(pi[0], 3)}\) is the first entry of \(p_${n}\)?</p>`),

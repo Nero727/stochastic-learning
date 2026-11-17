@@ -1612,8 +1612,17 @@
     const edges = [0].concat(Array.from(cuts).sort((a, b) => a - b), [unit]);
     return edges.slice(1).map((e, i) => clean((e - edges[i]) / unit));
   }
-  const randomStochastic = (rng, n, unit) => Array.from({ length: n }, () => randomProb(rng, n, unit));
+  // A random stochastic matrix; drawn again if all rows agree, since such a chain forgets its state at once.
+  function randomStochastic(rng, n, unit) {
+    let M;
+    do {
+      M = Array.from({ length: n }, () => randomProb(rng, n, unit));
+    } while (M.every((row) => row.join() === M[0].join()));
+    return M;
+  }
   const two = (a, b) => [[clean(1 - a), a], [b, clean(1 - b)]];
+  // The given value would be accepted as the answer.
+  const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
   const CTX3 = [BOOK_STATES, INV_STATES, SPREAD_STATES];
   const CTX2 = [MARKET, TRADE_STATES, SPREAD2];
   const chainIntro = (labels) => L('<p>Eine Markov-Kette mit den Zuständen ' + labels.join(', ') + ' hat diese Übergangsmatrix (Zeile = jetzt, Spalte = nächster Schritt):</p>',
@@ -1769,7 +1778,7 @@
       C = transCounts(seq, 2);
       s = rng.int(0, 1);
       t = rng.int(0, 1);
-    } while (sum(C[s]) < 3 || C[s][t] < 1);
+    } while (sum(C[s]) < 3 || C[s][t] < 1 || C[s][t] === sum(C[s])); // an estimate of 1 would read as certainty
     const succ = sum(C[s]);
     const occ = seq.filter((x) => x === s).length;
     const answer = C[s][t] / succ;
@@ -1795,11 +1804,14 @@
 
   // Difficulty 2: one step from an uncertain start (three states).
   function oneStepMixed(rng) {
-    const M = randomStochastic(rng, 3, 10);
-    const p = randomProb(rng, 3, 10);
-    const j = rng.int(0, 2);
-    const next = vecMat(p, M);
-    const answer = next[j];
+    let M, p, j, next, answer;
+    do { // drawn again when the answer could be copied from p0
+      M = randomStochastic(rng, 3, 10);
+      p = randomProb(rng, 3, 10);
+      j = rng.int(0, 2);
+      next = vecMat(p, M);
+      answer = next[j];
+    } while (repeats(answer, p));
     const top = p.indexOf(Math.max(...p));
     return {
       prompt: L('<p>Ein Orderbuch wechselt jede Minute nach dieser Matrix:</p>', '<p>An order book changes every minute according to this matrix:</p>') + matTable(M, BOOK_STATES) +
@@ -1843,12 +1855,15 @@
   // Difficulty 3: two steps from an uncertain start (two states).
   function twoStepMixed(rng) {
     const labels = rng.pick(CTX2);
-    const M = two(rng.pick([0.1, 0.2, 0.3, 0.4]), rng.pick([0.2, 0.3, 0.4, 0.5]));
-    const q = rng.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]);
-    const p0 = [q, clean(1 - q)];
-    const j = rng.int(0, 1);
-    const p1 = vecMat(p0, M);
-    const p2 = vecMat(p1, M);
+    let M, p0, j, p1, p2;
+    do { // drawn again when the answer could be copied from p0 (a stationary start changes nothing)
+      M = two(rng.pick([0.1, 0.2, 0.3, 0.4]), rng.pick([0.2, 0.3, 0.4, 0.5]));
+      const q = rng.pick([0.2, 0.3, 0.4, 0.6, 0.7, 0.8]);
+      p0 = [q, clean(1 - q)];
+      j = rng.int(0, 1);
+      p1 = vecMat(p0, M);
+      p2 = vecMat(p1, M);
+    } while (repeats(p2[j], p0));
     const M2 = matMul(M, M);
     const answer = p2[j];
     return {

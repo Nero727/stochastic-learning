@@ -538,8 +538,8 @@
       {
         type: 'info',
         title: L('Geometrische Brownsche Bewegung', 'Geometric Brownian motion'),
-        body: L(T`<p>Im Prozent-Modell ist die Rendite eines kurzen Zeitschritts näherungsweise normalverteilt: \(\Delta S/S \approx \mu\,\Delta t + \sigma\,\Delta W\). Mal \(S\) genommen wird daraus</p>\[dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.\]<p>Diese SDE heißt <strong>geometrische Brownsche Bewegung</strong> (GBM). \(\mu\) ist die Drift der Rendite, \(\sigma\) ihre Volatilität; läuft \(t\) in Jahren, gelten beide pro Jahr. Anders als in Prozesse 8 wachsen Drift \(\mu S\) und Diffusion \(\sigma S\) mit dem Kurs.</p>`,
-          T`<p>In the percentage model, the return over a short time step is approximately normal: \(\Delta S/S \approx \mu\,\Delta t + \sigma\,\Delta W\). Multiplied by \(S\), this becomes</p>\[dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.\]<p>This SDE is called <strong>geometric Brownian motion</strong> (GBM). \(\mu\) is the drift of the return, \(\sigma\) its volatility; if \(t\) runs in years, both are per year. Unlike in Processes 8, the drift \(\mu S\) and the diffusion \(\sigma S\) grow with the price.</p>`)
+        body: L(T`<p>Im Prozent-Modell ist die Rendite eines kurzen Zeitschritts näherungsweise normalverteilt: \(\Delta S/S \approx \mu\,\Delta t + \sigma\,\Delta W\). Mal \(S\) genommen wird daraus</p>\[dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.\]<p>Diese SDE heißt <strong>geometrische Brownsche Bewegung</strong> (GBM). \(\mu\) ist die Drift der Rendite, \(\sigma\) ihre Volatilität. Läuft \(t\) in Jahren, hat die jährliche Drift \(\mu\) die Einheit \(1/\text{Jahr}\), die annualisierte Volatilität \(\sigma\) aber \(1/\sqrt{\text{Jahr}}\), denn \(\Delta W\) wächst mit \(\sqrt{\Delta t}\). Anders als in Prozesse 8 wachsen Drift \(\mu S\) und Diffusion \(\sigma S\) mit dem Kurs.</p>`,
+          T`<p>In the percentage model, the return over a short time step is approximately normal: \(\Delta S/S \approx \mu\,\Delta t + \sigma\,\Delta W\). Multiplied by \(S\), this becomes</p>\[dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.\]<p>This SDE is called <strong>geometric Brownian motion</strong> (GBM). \(\mu\) is the drift of the return, \(\sigma\) its volatility. If \(t\) runs in years, the annual drift \(\mu\) has the unit \(1/\text{year}\), but the annualised volatility \(\sigma\) has \(1/\sqrt{\text{year}}\), because \(\Delta W\) grows with \(\sqrt{\Delta t}\). Unlike in Processes 8, the drift \(\mu S\) and the diffusion \(\sigma S\) grow with the price.</p>`)
       },
       {
         type: 'number',
@@ -1325,16 +1325,16 @@
       {
         type: 'number',
         noHelp: true,
-        body: L(T`<p>Euler–Maruyama für eine GBM mit \(\mu = 0\) und \(\sigma = ${tex(NH4B.sig)}\). Wie klein muss \(\Delta t\) (in Jahren) sein, damit ein negativer Kurs erst bei \(Z_k < -${NH4B.k}\) entsteht?</p>`,
-          T`<p>Euler–Maruyama for a GBM with \(\mu = 0\) and \(\sigma = ${tex(NH4B.sig)}\). How small must \(\Delta t\) (in years) be for a negative price to arise only when \(Z_k < -${NH4B.k}\)?</p>`),
+        body: L(T`<p>Euler–Maruyama für eine GBM mit \(\mu = 0\) und \(\sigma = ${tex(NH4B.sig)}\). Wie groß darf \(\Delta t\) (in Jahren) <strong>höchstens</strong> sein, damit ein negativer Kurs nur bei \(Z_k < -${NH4B.k}\) entstehen kann?</p>`,
+          T`<p>Euler–Maruyama for a GBM with \(\mu = 0\) and \(\sigma = ${tex(NH4B.sig)}\). What is the <strong>largest</strong> \(\Delta t\) (in years) for which a negative price can arise only when \(Z_k < -${NH4B.k}\)?</p>`),
         answer: NH4B_ANS,
         percentHint: false,
         mistakes: [
           { value: NH4B_ROOT, message: L('Das ist √Δt. Quadriere noch.', 'That is √Δt. Now square it.') },
           { value: sq(NH4B.sig / NH4B.k), message: L('Die Schwelle ist −1/(σ√Δt). Setze σ√Δt = 1/10.', 'The threshold is −1/(σ√Δt). Set σ√Δt = 1/10.') }
         ],
-        explain: L(T`<p>Der Faktor \(1 + ${tex(NH4B.sig)}\sqrt{\Delta t}\,Z_k\) wird negativ für \(Z_k < -1/(${tex(NH4B.sig)}\sqrt{\Delta t})\). Aus \(${tex(NH4B.sig)}\sqrt{\Delta t} = 1/${NH4B.k}\) folgt \(\sqrt{\Delta t} = 1/${Math.round(NH4B.sig * NH4B.k)}\), also \(\Delta t = 1/${Math.round(sq(NH4B.sig * NH4B.k))} \approx ${tex(NH4B_ANS, 4)}\) Jahre.</p>`,
-          T`<p>The factor \(1 + ${tex(NH4B.sig)}\sqrt{\Delta t}\,Z_k\) becomes negative for \(Z_k < -1/(${tex(NH4B.sig)}\sqrt{\Delta t})\). From \(${tex(NH4B.sig)}\sqrt{\Delta t} = 1/${NH4B.k}\) it follows that \(\sqrt{\Delta t} = 1/${Math.round(NH4B.sig * NH4B.k)}\), so \(\Delta t = 1/${Math.round(sq(NH4B.sig * NH4B.k))} \approx ${tex(NH4B_ANS, 4)}\) years.</p>`)
+        explain: L(T`<p>Der Faktor \(1 + ${tex(NH4B.sig)}\sqrt{\Delta t}\,Z_k\) wird negativ für \(Z_k < -1/(${tex(NH4B.sig)}\sqrt{\Delta t})\). Aus \(${tex(NH4B.sig)}\sqrt{\Delta t} = 1/${NH4B.k}\) folgt \(\sqrt{\Delta t} = 1/${Math.round(NH4B.sig * NH4B.k)}\), also \(\Delta t = 1/${Math.round(sq(NH4B.sig * NH4B.k))} \approx ${tex(NH4B_ANS, 4)}\) Jahre. Bei jedem kleineren \(\Delta t\) liegt die Schwelle noch weiter draußen, bei jedem größeren schon über \(-${NH4B.k}\).</p>`,
+          T`<p>The factor \(1 + ${tex(NH4B.sig)}\sqrt{\Delta t}\,Z_k\) becomes negative for \(Z_k < -1/(${tex(NH4B.sig)}\sqrt{\Delta t})\). From \(${tex(NH4B.sig)}\sqrt{\Delta t} = 1/${NH4B.k}\) it follows that \(\sqrt{\Delta t} = 1/${Math.round(NH4B.sig * NH4B.k)}\), so \(\Delta t = 1/${Math.round(sq(NH4B.sig * NH4B.k))} \approx ${tex(NH4B_ANS, 4)}\) years. For every smaller \(\Delta t\) the threshold lies further out still, for every larger one already above \(-${NH4B.k}\).</p>`)
       }
     ]
   });
@@ -1616,10 +1616,13 @@
 
   // D1: the median of S_t.
   function medianTask(rng) {
-    const p = gbmParams(rng);
-    const half = round6(p.sig * p.sig / 2);
-    const expo = round6((p.mu - half) * p.t);
-    const ans = p.s0 * Math.exp(expo);
+    let p, half, expo, ans;
+    do { // drawn again when the median stays within rounding of S_0 (μ = ½σ²): S_0 itself would count as right
+      p = gbmParams(rng);
+      half = round6(p.sig * p.sig / 2);
+      expo = round6((p.mu - half) * p.t);
+      ans = p.s0 * Math.exp(expo);
+    } while (SL.ui.isCorrect(p.s0, { answer: ans }));
     return {
       prompt: L(T`<p>Ein Kurs folgt einer GBM mit \(S_0 = ${p.s0}\) €, \(\mu = ${tex(p.mu)}\) und \(\sigma = ${tex(p.sig)}\). Wie groß ist der Median von \(S_t\) nach \(t = ${p.t}\) Jahren?</p>`,
         T`<p>A price follows a GBM with \(S_0\) = €${p.s0}, \(\mu = ${tex(p.mu)}\) and \(\sigma = ${tex(p.sig)}\). What is the median of \(S_t\) after \(t = ${p.t}\) years?</p>`),
@@ -1682,10 +1685,13 @@
 
   // D2: the price from the solution formula, given W_t.
   function solutionTask(rng) {
-    const p = { s0: rng.pick([50, 80, 100, 120, 200]), mu: rng.pick(MUS), sig: rng.pick([0.2, 0.3, 0.4, 0.5]), t: rng.int(1, 4), w: rng.pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]) };
-    const half = round6(p.sig * p.sig / 2);
-    const expo = round6((p.mu - half) * p.t + p.sig * p.w);
-    const ans = p.s0 * Math.exp(expo);
+    let p, half, expo, ans;
+    do { // drawn again when drift and noise cancel and the price stays within rounding of S_0
+      p = { s0: rng.pick([50, 80, 100, 120, 200]), mu: rng.pick(MUS), sig: rng.pick([0.2, 0.3, 0.4, 0.5]), t: rng.int(1, 4), w: rng.pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]) };
+      half = round6(p.sig * p.sig / 2);
+      expo = round6((p.mu - half) * p.t + p.sig * p.w);
+      ans = p.s0 * Math.exp(expo);
+    } while (SL.ui.isCorrect(p.s0, { answer: ans }));
     const linear = p.s0 * (1 + p.mu * p.t + p.sig * p.w);
     return {
       prompt: L(T`<p>Ein Kurs folgt einer GBM mit \(S_0 = ${p.s0}\) €, \(\mu = ${tex(p.mu)}\) und \(\sigma = ${tex(p.sig)}\). Nach \(t = ${p.t}\) ${p.t === 1 ? 'Jahr' : 'Jahren'} steht die Brownsche Bewegung bei \(W_t = ${tex(p.w)}\). Wo steht der Kurs?</p>`,
@@ -1754,12 +1760,17 @@
   // D2: P(S_T > K) or P(S_T < K) through the normal distribution of ln S_T; z is a clean value whose Φ is given.
   function probTask(rng) {
     const fallback = { s0: 100, mu: 0.06, sig: 0.3, T: 1, z: 0.5, nuT: 0.015, a: 0.165, above: true };
+    const answerOf = (q) => {
+      const phi = PHI4(Math.abs(q.z));
+      const below = q.z > 0 ? phi : round4(1 - phi);
+      return q.above ? round4(1 - below) : below;
+    };
     const p = until(() => {
       const q = { s0: rng.pick([50, 80, 100, 120, 200]), mu: rng.pick(MUS), sig: rng.pick(SIGS), T: rng.pick([1, 4]), z: rng.pick([-1.5, -1.25, -1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1, 1.25, 1.5]), above: rng.bernoulli(0.5) };
       q.nuT = round6((q.mu - q.sig * q.sig / 2) * q.T);
       q.a = round6(q.nuT + q.z * q.sig * Math.sqrt(q.T));
       return q;
-    }, (q) => Math.abs(q.a) >= 0.02, fallback);
+    }, (q) => Math.abs(q.a) >= 0.02 && ![q.mu, q.sig, q.a].some((v) => SL.ui.isCorrect(v, { answer: answerOf(q) })), fallback); // not 0.4013 next to σ = 0.4
     const K = Math.round(p.s0 * Math.exp(p.a) * 100) / 100;
     const sd = p.sig * Math.sqrt(p.T);
     const phiAbs = PHI4(Math.abs(p.z));
@@ -1887,13 +1898,13 @@
     const root = 1 / (p.sig * p.k);
     const ans = root * root;
     return {
-      prompt: L(T`<p>Euler–Maruyama für eine GBM mit \(\mu = 0\) und \(\sigma = ${tex(p.sig)}\): Jeder Schritt multipliziert mit \(1 + \sigma\sqrt{\Delta t}\,Z_k\). Wie klein muss \(\Delta t\) (in Jahren) sein, damit ein negativer Kurs erst bei \(Z_k < -${p.k}\) entsteht?</p>`,
-        T`<p>Euler–Maruyama for a GBM with \(\mu = 0\) and \(\sigma = ${tex(p.sig)}\): every step multiplies by \(1 + \sigma\sqrt{\Delta t}\,Z_k\). How small must \(\Delta t\) (in years) be for a negative price to arise only when \(Z_k < -${p.k}\)?</p>`),
+      prompt: L(T`<p>Euler–Maruyama für eine GBM mit \(\mu = 0\) und \(\sigma = ${tex(p.sig)}\): Jeder Schritt multipliziert mit \(1 + \sigma\sqrt{\Delta t}\,Z_k\). Wie groß darf \(\Delta t\) (in Jahren) <strong>höchstens</strong> sein, damit ein negativer Kurs nur bei \(Z_k < -${p.k}\) entstehen kann?</p>`,
+        T`<p>Euler–Maruyama for a GBM with \(\mu = 0\) and \(\sigma = ${tex(p.sig)}\): every step multiplies by \(1 + \sigma\sqrt{\Delta t}\,Z_k\). What is the <strong>largest</strong> \(\Delta t\) (in years) for which a negative price can arise only when \(Z_k < -${p.k}\)?</p>`),
       answer: ans,
       percentHint: false,
       hints: [L(T`Negativ wird der Faktor für \(Z_k < -1/(\sigma\sqrt{\Delta t})\).`, T`The factor becomes negative for \(Z_k < -1/(\sigma\sqrt{\Delta t})\).`)],
-      solution: L(T`\(1/(\sigma\sqrt{\Delta t}) = ${p.k} \iff \sqrt{\Delta t} = 1/(${tex(p.sig)} \cdot ${p.k}) = ${tex(root, 5)} \iff \Delta t \approx ${tex(ans, 5)}\) Jahre.`,
-        T`\(1/(\sigma\sqrt{\Delta t}) = ${p.k} \iff \sqrt{\Delta t} = 1/(${tex(p.sig)} \cdot ${p.k}) = ${tex(root, 5)} \iff \Delta t \approx ${tex(ans, 5)}\) years.`),
+      solution: L(T`\(1/(\sigma\sqrt{\Delta t}) = ${p.k} \iff \sqrt{\Delta t} = 1/(${tex(p.sig)} \cdot ${p.k}) = ${tex(root, 5)} \iff \Delta t \approx ${tex(ans, 5)}\) Jahre. Kleinere Schritte schieben die Schwelle weiter nach außen, größere über \(-${p.k}\) hinaus.`,
+        T`\(1/(\sigma\sqrt{\Delta t}) = ${p.k} \iff \sqrt{\Delta t} = 1/(${tex(p.sig)} \cdot ${p.k}) = ${tex(root, 5)} \iff \Delta t \approx ${tex(ans, 5)}\) years. Smaller steps push the threshold further out, larger ones above \(-${p.k}\).`),
       mistakes: distinct(ans, [
         { value: root, message: L('Das ist √Δt. Quadriere noch.', 'That is √Δt. Now square it.') },
         { value: 1 / (p.sig * p.k * p.k), message: L('Quadriere das ganze Produkt σ · k: Δt = 1/(σk)².', 'Square the whole product σ · k: Δt = 1/(σk)².') },
@@ -1928,14 +1939,17 @@
 
   // D3 (backwards): the price that S_T exceeds (or falls below) only with a given probability.
   function quantileTask(rng) {
-    const p = { s0: rng.pick([50, 80, 100, 120, 200]), mu: rng.pick(MUS), sig: rng.pick(SIGS), T: rng.pick([1, 4]), z: rng.pick([1, 1.5, 2]), upper: rng.bernoulli(0.5) };
+    let p, sign, sd, nuT, expo, ans;
+    do { // drawn again when drift and z standard deviations cancel and the limit stays within rounding of S_0
+      p = { s0: rng.pick([50, 80, 100, 120, 200]), mu: rng.pick(MUS), sig: rng.pick(SIGS), T: rng.pick([1, 4]), z: rng.pick([1, 1.5, 2]), upper: rng.bernoulli(0.5) };
+      sign = p.upper ? 1 : -1;
+      sd = p.sig * Math.sqrt(p.T);
+      nuT = round6((p.mu - p.sig * p.sig / 2) * p.T);
+      expo = round6(nuT + sign * p.z * sd);
+      ans = p.s0 * Math.exp(expo);
+    } while (SL.ui.isCorrect(p.s0, { answer: ans }));
     const phi = PHI4(p.z);
     const prob = round4(1 - phi);
-    const sign = p.upper ? 1 : -1;
-    const sd = p.sig * Math.sqrt(p.T);
-    const nuT = round6((p.mu - p.sig * p.sig / 2) * p.T);
-    const expo = round6(nuT + sign * p.z * sd);
-    const ans = p.s0 * Math.exp(expo);
     return {
       prompt: p.upper
         ? L(T`<p>Ein Kurs folgt einer GBM mit \(S_0 = ${p.s0}\) €, \(\mu = ${tex(p.mu)}\) und \(\sigma = ${tex(p.sig)}\). Welchen Kurs überschreitet \(S_T\) nach \(T = ${p.T}\) ${p.T === 1 ? 'Jahr' : 'Jahren'} nur mit Wahrscheinlichkeit ${pct(prob, 2)}? Es ist \(\Phi(${tex(p.z)}) \approx ${tex(phi)}\).</p>`,

@@ -224,10 +224,10 @@
       tools,
       scaffoldBox);
 
-    const primary = h('button', { type: 'button', class: 'btn btn-primary btn-large' });
-    const back = ctx.backHref ? h('a', { class: 'btn btn-ghost', href: ctx.backHref }, L('← Zurück', '← Back')) : h('span');
+    const primary = h('button', { type: 'button', class: 'btn btn-primary btn-large player-main' });
+    const back = ctx.backHref ? h('a', { class: 'btn btn-ghost', href: ctx.backHref }, L('← Zurück', '← Back')) : null;
     el.appendChild(h('div', { class: 'player' }, ctx.top, article));
-    el.appendChild(h('div', { class: 'player-bottom' }, h('div', { class: 'player-bottom-inner' }, back, primary)));
+    el.appendChild(bottomBar(back, primary));
 
     const box = { interaction, onChange: update, submit: () => primary.click() };
     const api = {
@@ -408,16 +408,7 @@
       SL.tutor.refresh();
     });
 
-    keyHandler = (e) => {
-      if (e.key !== 'Enter' || e.defaultPrevented) return;
-      const tag = (e.target && e.target.tagName) || '';
-      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT'].includes(tag)) return;
-      if (e.target && e.target.closest && e.target.closest('.tutor-panel')) return;
-      // The full-screen tutor panel on a phone hides the card; Enter must not answer it unseen.
-      if (SL.tutorPanel && SL.tutorPanel.isModal()) return;
-      primary.click();
-    };
-    document.addEventListener('keydown', keyHandler);
+    bindEnter(primary);
     update();
 
     const area = SL.areaById(ctx.level.area);
@@ -441,6 +432,32 @@
   function detachKeys() {
     if (keyHandler) document.removeEventListener('keydown', keyHandler);
     keyHandler = null;
+  }
+
+  // Enter outside a field presses the page's main button: on a card, and in level practice and test.
+  function bindEnter(button) {
+    detachKeys();
+    keyHandler = (e) => {
+      if (e.key !== 'Enter' || e.defaultPrevented) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT', 'SUMMARY'].includes(tag)) return;
+      if (e.target && e.target.closest && e.target.closest('.tutor-panel')) return;
+      // The full-screen tutor panel on a phone hides the card; Enter must not answer it unseen.
+      if (SL.tutorPanel && SL.tutorPanel.isModal()) return;
+      if (!button.isConnected || button.closest('[hidden]')) return;
+      button.click();
+    };
+    document.addEventListener('keydown', keyHandler);
+  }
+
+  // The fixed bar at the bottom of the player: the way back on the left, the tutor's button (tutor-panel.js
+  // moves it into .tutor-dock, so it never covers the card) and the main button.
+  function bottomBar(back, primary) {
+    return h('div', { class: 'player-bottom' },
+      h('div', { class: 'player-bottom-inner' },
+        h('span', { class: 'player-back' }, back),
+        h('span', { class: 'tutor-dock' }),
+        primary));
   }
 
   function progressTop(closeHref, total, current, doneAt) {
@@ -644,5 +661,5 @@
     });
   }
 
-  SL.player = { renderCardLesson, renderReview, reviewQueue, lessonStats, detachKeys, GRADED };
+  SL.player = { renderCardLesson, renderReview, reviewQueue, lessonStats, detachKeys, bindEnter, bottomBar, progressTop, GRADED };
 })(window.SL = window.SL || {});

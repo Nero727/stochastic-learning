@@ -1354,7 +1354,16 @@
     const edges = [0].concat(Array.from(cuts).sort((a, b) => a - b), [unit]);
     return edges.slice(1).map((e, i) => clean((e - edges[i]) / unit));
   }
-  const randomStochastic = (rng, n, unit) => Array.from({ length: n }, () => randomProb(rng, n, unit));
+  // A random stochastic matrix; drawn again if all rows agree, since such a chain forgets its state at once.
+  function randomStochastic(rng, n, unit) {
+    let M;
+    do {
+      M = Array.from({ length: n }, () => randomProb(rng, n, unit));
+    } while (M.every((row) => row.join() === M[0].join()));
+    return M;
+  }
+  // The given value would be accepted as the answer.
+  const repeats = (answer, given) => given.some((x) => SL.ui.isCorrect(x, { answer }));
   const two = (a, b) => [[clean(1 - a), a], [b, clean(1 - b)]];
   // Coefficient in front of an unknown: 1 -> "", 2 -> "2", -1 -> "-".
   const coef = (c) => (c === 1 ? '' : c === -1 ? '-' : String(c));
@@ -1364,10 +1373,13 @@
   // Difficulty 1: the missing component of a probability vector.
   function missingComponent(rng) {
     const n = rng.pick([3, 4]);
-    const p = randomProb(rng, n, 20);
-    const k = rng.int(0, n - 1);
+    let p, k, others;
+    do { // the missing component should not just repeat one that is shown
+      p = randomProb(rng, n, 20);
+      k = rng.int(0, n - 1);
+      others = p.filter((_, i) => i !== k);
+    } while (repeats(p[k], others));
     const shown = p.map((x, i) => (i === k ? 'p_{' + (k + 1) + '}' : x));
-    const others = p.filter((_, i) => i !== k);
     return {
       prompt: L(T`<p>\(p = ${vec(shown)}\) ist ein Wahrscheinlichkeitsvektor. Wie groß ist \(p_{${k + 1}}\)?</p>`, T`<p>\(p = ${vec(shown)}\) is a probability vector. What is \(p_{${k + 1}}\)?</p>`),
       answer: p[k],
@@ -1397,6 +1409,7 @@
         T`<p>A prize wheel pays €0, €${s[1]} or €${s[2]} with probabilities \(${vec(p)}\). How much does it pay on average per spin?</p>`);
     }
     const answer = dot(p, s);
+    if (repeats(answer, p)) return weightedSum(rng); // €0.70 on average next to the probability 0.7
     return {
       prompt,
       answer,
@@ -1453,11 +1466,14 @@
 
   // Difficulty 2: one step p -> pP with two states.
   function oneStep2(rng) {
-    const M = two(rng.pick([0.1, 0.2, 0.3, 0.4]), rng.pick([0.2, 0.3, 0.4, 0.5, 0.6]));
-    const q = rng.pick([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]);
-    const p = [q, clean(1 - q)];
-    const j = rng.int(0, 1);
-    const answer = vecMat(p, M)[j];
+    let M, p, j, answer;
+    do { // not with equal rows or a p that the step leaves unchanged
+      M = two(rng.pick([0.1, 0.2, 0.3, 0.4]), rng.pick([0.2, 0.3, 0.4, 0.5, 0.6]));
+      const q = rng.pick([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]);
+      p = [q, clean(1 - q)];
+      j = rng.int(0, 1);
+      answer = vecMat(p, M)[j];
+    } while (M[0][0] === M[1][0] || repeats(answer, p));
     return {
       prompt: L(T`<p>Ein Markt ist ruhig (Zustand 1) oder hektisch (Zustand 2), mit \(P = ${mat(M)}\). Jetzt gilt \(p = ${vec(p)}\). Wie wahrscheinlich ist der Markt nach einem Schritt <strong>${MARKET[j]}</strong>?</p>`,
         T`<p>A market is calm (state 1) or hectic (state 2), with \(P = ${mat(M)}\). Right now \(p = ${vec(p)}\). How likely is the market to be <strong>${MARKET[j]}</strong> after one step?</p>`),
@@ -1526,7 +1542,8 @@
   // Difficulty 2: a 2×2 linear system solved by substitution.
   function solve2x2(rng) {
     const x = rng.int(1, 9);
-    const y = rng.int(1, 9);
+    let y;
+    do { y = rng.int(1, 9); } while (y === x); // x − y = 0 would give the solution away (and read "x = y + 0")
     const a = rng.pick([1, 2, 3]);
     const c1 = a * x + y;
     const askX = rng.bernoulli(0.5);
@@ -1591,11 +1608,14 @@
 
   // Difficulty 3: one step with three order-book states.
   function oneStep3(rng) {
-    const M = randomStochastic(rng, 3, 10);
-    const p = randomProb(rng, 3, 10);
-    const j = rng.int(0, 2);
-    const next = vecMat(p, M);
-    const answer = next[j];
+    let M, p, j, next, answer;
+    do { // drawn again when the answer could be copied from p
+      M = randomStochastic(rng, 3, 10);
+      p = randomProb(rng, 3, 10);
+      j = rng.int(0, 2);
+      next = vecMat(p, M);
+      answer = next[j];
+    } while (repeats(answer, p));
     return {
       prompt: L('<p>Ein Orderbuch wechselt jede Minute nach dieser Matrix (Zeile = jetzt, Spalte = in einer Minute):</p>', '<p>An order book changes every minute according to this matrix (row = now, column = in one minute):</p>') + matTable(M, BOOK_STATES) +
         L(T`<p>Jetzt gilt \(p = ${vec(p)}\) für (dünn, normal, tief). Wie wahrscheinlich ist das Buch in einer Minute <strong>${BOOK_STATES[j]}</strong>?</p>`,
@@ -1617,7 +1637,7 @@
     do {
       a = rng.pick([0.1, 0.2, 0.3, 0.4, 0.5]);
       b = rng.pick([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
-    } while (a === b);
+    } while (a === b || Math.abs(1 - a - b) < 1e-9); // a + b = 1: equal rows, the long run is just a row
     const M = two(a, b);
     const pi1 = b / (a + b);
     const pi2 = a / (a + b);
@@ -1646,13 +1666,15 @@
   function backwards(rng) {
     let a;
     let b;
-    do {
+    let q;
+    let r;
+    do { // not with equal rows, nor a stationary p, where the value before equals the value after
       a = rng.pick([0.1, 0.2, 0.3, 0.4]);
       b = rng.pick([0.2, 0.3, 0.4, 0.5, 0.6]);
-    } while (Math.abs(1 - a - b) < 1e-9);
+      q = rng.pick([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]);
+      r = clean(q * (1 - a) + (1 - q) * b);
+    } while (Math.abs(1 - a - b) < 1e-9 || repeats(q, [r]));
     const M = two(a, b);
-    const q = rng.pick([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]);
-    const r = clean(q * M[0][0] + (1 - q) * M[1][0]);
     return {
       prompt: L(T`<p>Ein Markt ist ruhig (Zustand 1) oder hektisch (Zustand 2), mit \(P = ${mat(M)}\). Nach einem Schritt ist er mit Wahrscheinlichkeit \(${tex(r)}\) ruhig. Wie wahrscheinlich war er <strong>einen Schritt vorher</strong> ruhig?</p>`,
         T`<p>A market is calm (state 1) or hectic (state 2), with \(P = ${mat(M)}\). After one step it is calm with probability \(${tex(r)}\). How likely was it calm <strong>one step earlier</strong>?</p>`),

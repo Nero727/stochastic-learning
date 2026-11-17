@@ -1,5 +1,6 @@
 @echo off
 rem Starts the local tutor helper and opens the app at http://localhost:8787/app/.
+rem The helper also keeps the progress file (Documents\Stochastic Learning by default; see app\README.md).
 cd /d "%~dp0"
 set "NODE=node"
 where node >nul 2>nul || set "NODE=%ProgramFiles%\nodejs\node.exe"

@@ -1419,8 +1419,8 @@
     addMistake(mistakes, mu * answer, answer, L(T`Das ist \(P(N = 1)\). Für \(k = 0\) ist \((\lambda t)^0 = 1\).`, T`That is \(P(N = 1)\). For \(k = 0\), \((\lambda t)^0 = 1\).`));
     if (t !== 1) addMistake(mistakes, exp(-lam), answer, L(T`Der Parameter ist \(\lambda t\), nicht \(\lambda\).`, T`The parameter is \(\lambda t\), not \(\lambda\).`));
     return {
-      prompt: L(T`<p>${subj} kommen nach einem Poisson-Prozess mit \(\lambda = ${tex(lam)}\) pro Minute an. Wie wahrscheinlich kommen in \(${tex(t)}\) Minuten gar keine ${plural}?</p>`,
-        T`<p>${subj} arrive following a Poisson process with \(\lambda = ${tex(lam)}\) per minute. How likely is it that no ${plural} at all arrive in \(${tex(t)}\) minutes?</p>`),
+      prompt: L(T`<p>${subj} kommen nach einem Poisson-Prozess mit \(\lambda = ${tex(lam)}\) pro Minute an. Wie wahrscheinlich kommen in \(${tex(t)}\) ${t === 1 ? 'Minute' : 'Minuten'} gar keine ${plural}?</p>`,
+        T`<p>${subj} arrive following a Poisson process with \(\lambda = ${tex(lam)}\) per minute. How likely is it that no ${plural} at all arrive in \(${tex(t)}\) ${t === 1 ? 'minute' : 'minutes'}?</p>`),
       answer,
       hints: [T`\(P(N(t) = 0) = e^{-\lambda t}\)`],
       solution: T`\(\lambda t = ${tex(lam)} \cdot ${tex(t)} = ${tex(mu)}\), ${SO} \(P(N = 0) = e^{-${tex(mu)}} \approx ${tex(answer, 4)}\).`,

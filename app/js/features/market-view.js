@@ -669,6 +669,75 @@
 
   // ---------- Mode 2: updating ----------
 
+  /*
+   * What one trade told the market maker, from the numbers of its entry (quoteUpdate): whether its likelihood
+   * depended on the sum, how far it moved the fair value, and whether the best market moved with it.
+   */
+  function tradeNote(q) {
+    const moved = q.after - q.fair;
+    const changed = Math.abs(moved) > 1e-9;
+    const after = changed ? L('Danach fairer Wert ', 'Fair value afterwards ') + price(q.after) + ' (' + money(moved) + ').'
+      : L('Der faire Wert bleibt ', 'The fair value stays at ') + price(q.after) + '.';
+    if (q.action === 'pass') {
+      return q.informative
+        ? L('Passen kann nur ein Informierter, dessen Summe in deinem Markt liegt – das grenzt die Summe ein. ', 'Only an informed trader whose sum lies inside your market passes – that narrows the sum down. ') + after
+        : L('Passen kann nur ein Informierter, dessen Summe in deinem Markt liegt – und dort liegt jede noch mögliche Summe: Das verrät nichts. ', 'Only an informed trader whose sum lies inside your market passes – and every sum still possible lies there, so it tells you nothing. ') + after;
+    }
+    const buy = q.action === 'buy';
+    if (!q.informative) {
+      // Every sum still possible lies on one side of the price: the informed trader acts the same whatever it is.
+      const why = q.informedIf > 0
+        ? (buy ? L('Jede noch mögliche Summe liegt über deinem Ask: Ein Informierter kauft also in jedem Fall', 'Every sum still possible lies above your ask, so an informed trader buys whatever it is')
+          : L('Jede noch mögliche Summe liegt unter deinem Bid: Ein Informierter verkauft also in jedem Fall', 'Every sum still possible lies below your bid, so an informed trader sells whatever it is'))
+        : (buy ? L('Keine noch mögliche Summe liegt über deinem Ask: Kein Informierter kauft hier, der Kauf kommt sicher von einem Zufallshändler', 'No sum still possible lies above your ask, so no informed trader buys here: the buy surely comes from a noise trader')
+          : L('Keine noch mögliche Summe liegt unter deinem Bid: Kein Informierter verkauft hier, der Verkauf kommt sicher von einem Zufallshändler', 'No sum still possible lies below your bid, so no informed trader sells here: the sale surely comes from a noise trader'));
+      return why + L(' – der Trade ist bei jeder Summe gleich wahrscheinlich und verrät nichts. ', ' – the trade is equally likely whatever the sum and tells you nothing. ') + after;
+    }
+    const same = Math.abs(q.bestAfter.bid - q.best.bid) < 1e-9 && Math.abs(q.bestAfter.ask - q.best.ask) < 1e-9;
+    let best;
+    if (!q.bestStays) {
+      best = L('Der beste Markt rückt von ' + say(q.best.bid, q.best.ask) + ' auf ' + say(q.bestAfter.bid, q.bestAfter.ask) + '.', 'The best market moves from ' + say(q.best.bid, q.best.ask) + ' to ' + say(q.bestAfter.bid, q.bestAfter.ask) + '.');
+    } else if (same) {
+      best = L('Der beste Markt bleibt trotzdem ' + say(q.best.bid, q.best.ask) + ': Nicht jede Verschiebung ändert, welcher Markt auf dem Raster aus halben Punkten am meisten erwarten lässt.',
+        'The best market still stays at ' + say(q.best.bid, q.best.ask) + ': not every shift changes which market on the half-point grid earns the most.');
+    } else {
+      // A tie: the old best market still earns the most, another one now earns just as much.
+      best = L('Der beste Markt ' + say(q.best.bid, q.best.ask) + ' bleibt optimal – er lässt weiter das Höchste erwarten (' + money(q.bestAfter.ev) + '). ' + say(q.bestAfter.bid, q.bestAfter.ask) + ' ist jetzt eine gleich gute Alternative.',
+        'The best market ' + say(q.best.bid, q.best.ask) + ' remains optimal – it still expects the most (' + money(q.bestAfter.ev) + '). ' + say(q.bestAfter.bid, q.bestAfter.ask) + ' is now an equally good alternative.');
+    }
+    return L('So ein Trade kommt mit ' + pct(q.informedIf) + ' von einem Informierten und ist wahrscheinlicher, wenn die Summe ' + (buy ? 'über deinem Ask' : 'unter deinem Bid') + ' liegt. ',
+      'A trade like this comes from an informed trader with probability ' + pct(q.informedIf) + ' and is more likely when the sum lies ' + (buy ? 'above your ask' : 'below your bid') + '. ') + after + ' ' + best;
+  }
+
+  // This round's fills in one sentence, counted from the entries (SL.market.updateLessons).
+  function roundLesson(state) {
+    const n = M().updateLessons(state);
+    if (!n.fills) return L('In dieser Runde gab es keinen Fill: Jeder Händler hat gepasst.', 'There was no fill this round: every trader passed.');
+    let text = L('In dieser Runde gab es ' + plural(n.fills, 'Fill', 'Fills') + '. ', 'This round had ' + plural(n.fills, 'fill', 'fills') + '. ');
+    if (n.informative === n.fills) {
+      text += n.fills === 1 ? L('Er verriet etwas über die Summe und verschob den fairen Wert. ', 'It told you something about the sum and moved the fair value. ')
+        : L('Jeder verriet etwas über die Summe und verschob den fairen Wert. ', 'Each told you something about the sum and moved the fair value. ');
+    } else if (!n.informative) {
+      return text + (n.fills === 1 ? L('Er verriet nichts über die Summe; der faire Wert blieb, wo er war.', 'It told you nothing about the sum; the fair value stayed where it was.')
+        : L('Keiner verriet etwas über die Summe; der faire Wert blieb jedes Mal, wo er war.', 'None told you anything about the sum; the fair value stayed where it was each time.'));
+    } else {
+      text += L(n.informative + ' davon ' + (n.informative === 1 ? 'verriet' : 'verrieten') + ' etwas über die Summe und ' + (n.informative === 1 ? 'verschob' : 'verschoben') + ' den fairen Wert; ' + n.noise + ' ' + (n.noise === 1 ? 'verriet' : 'verrieten') + ' nichts und ' + (n.noise === 1 ? 'ließ' : 'ließen') + ' ihn, wo er war. ',
+        n.informative + ' of them told you something about the sum and moved the fair value; ' + n.noise + ' told you nothing and left it where it was. ');
+    }
+    const one = n.informative === 1;
+    if (n.quoteMoved === n.informative) {
+      text += one ? L('Nach dem Fill, der etwas verriet, änderte sich auch der beste Markt.', 'After the fill that told you something, the best market changed too.')
+        : L('Nach jedem Fill, der etwas verriet, änderte sich auch der beste Markt.', 'After each fill that told you something, the best market changed too.');
+    } else if (!n.quoteMoved) {
+      text += one ? L('Nach dem Fill, der etwas verriet, blieb der beste Markt trotzdem derselbe.', 'Even so, the best market stayed the same after the fill that told you something.')
+        : L('Nach jedem Fill, der etwas verriet, blieb der beste Markt trotzdem derselbe.', 'Even so, the best market stayed the same after each fill that told you something.');
+    } else {
+      text += L('Nach ' + n.quoteMoved + ' der Fills, die etwas verrieten, änderte sich der beste Markt, nach ' + (n.informative - n.quoteMoved) + ' blieb er derselbe.',
+        'After ' + n.quoteMoved + ' of the fills that told you something the best market changed; after ' + (n.informative - n.quoteMoved) + ' it stayed the same.');
+    }
+    return text;
+  }
+
   function renderUpdateMode(el, mode) {
     const page = h('div', { class: 'market-page' });
     el.appendChild(page);
@@ -817,7 +886,6 @@
       const S = summary;
       const steps = state.quotes.map((q, i) => {
         const shown = q.known ? state.tuple.slice(0, q.known).join(', ') : L('nichts', 'nothing');
-        const moved = q.after - q.fair;
         return h('li', { class: 'market-step' + (q.gap > 1e-6 ? '' : ' is-best') },
           h('div', { class: 'market-step-head' },
             h('strong', null, L('Händler ', 'Trader ') + (i + 1)),
@@ -825,10 +893,7 @@
             typeTag(q.informed)),
           h('p', null, L('Fairer Wert davor ', 'Fair value before ') + price(q.fair) + '. ' + L('Dein Markt ', 'Your market ') + say(q.bid, q.ask) + L(': erwartet ', ': expected ') + money(q.ev) + '. ' +
             (q.gap > 1e-6 ? L('Besser: ', 'Better: ') + say(q.best.bid, q.best.ask) + ' (' + money(q.best.ev) + ').' : L('Das war der beste Markt.', 'That was the best market.'))),
-          h('p', { class: 'muted small' }, tradeLine(q.action, q.bid, q.ask) + '. ' +
-            (q.action === 'pass'
-              ? L('Kein Handel verrät einen Informierten mit einer Summe in deinem Markt: Danach fairer Wert ', 'No trade gives away an informed trader whose sum lies inside your market: fair value afterwards ') + price(q.after) + '.'
-              : L('So ein Trade kommt mit ' + pct(q.informedIf) + ' von einem Informierten. Danach fairer Wert ', 'A trade like this comes from an informed trader with probability ' + pct(q.informedIf) + '. Fair value afterwards ') + price(q.after) + ' (' + money(moved) + ').')));
+          h('p', { class: 'muted small' }, tradeLine(q.action, q.bid, q.ask) + '. ' + tradeNote(q)));
       });
       return h('section', { class: 'market-section market-panel market-debrief' },
         h('h2', { tabindex: '-1' }, L('Die Entscheidung, nicht das Glück', 'The decision, not the luck')),
@@ -841,8 +906,9 @@
           { value: money(S.pnl), label: L('Ergebnis dieser Runde', 'result of this round'), cls: tone(S.pnl) },
           { value: money(S.luck), label: L('davon Glück oder Pech', 'of which luck') }
         ]),
-        h('p', { class: 'prose', html: L('Zwei Dinge verschieben den fairen Wert: was aufgedeckt wird, und wer gegen dich handelt. Nach einem Lift steigt er, nach einem Hit fällt er – denn ein Teil der Händler weiß schon, wie es ausgeht. Ein guter Market Maker zieht seinen Markt nach jedem Fill in Richtung des Trades nach.',
-          'Two things move the fair value: what is revealed, and who trades against you. After a lift it rises, after a hit it falls – because some traders already know how it ends. A good market maker moves the market towards the trade after every fill.') }),
+        h('p', { class: 'prose', html: L('Zwei Dinge verschieben den fairen Wert: was aufgedeckt wird, und wer gegen dich handelt. Ein Fill verschiebt ihn nur, wenn er bei manchen Summen wahrscheinlicher ist als bei anderen: Ein Lift ist wahrscheinlicher, wenn die Summe über deinem Ask liegt, denn dann kaufen die Informierten – danach steigt der faire Wert; nach einem Hit fällt er ebenso. Liegt dagegen jede noch mögliche Summe auf derselben Seite deines Preises, ist der Fill bei jeder Summe gleich wahrscheinlich und verrät nichts – etwa ein Kauf, nachdem ein Passen jede Summe in deinen Markt gelegt hat: Den macht nur ein Zufallshändler. Und auch ein Fill, der etwas verrät, ändert nicht immer den besten Markt, denn die Preise liegen auf einem Raster aus halben Punkten.',
+          'Two things move the fair value: what is revealed, and who trades against you. A fill moves it only when it is more likely for some sums than for others: a lift is more likely when the sum lies above your ask, because then the informed traders buy – so the fair value rises afterwards; after a hit it falls in the same way. But if every sum still possible lies on the same side of your price, the fill is equally likely whatever the sum and tells you nothing – a buy after a pass has put every sum inside your market, for example: only a noise trader buys then. And even a fill that tells you something does not always change the best market, because prices lie on a grid of half points.') }),
+        h('p', { class: 'prose' }, roundLesson(state)),
         h('ol', { class: 'market-steps' }, steps),
         h('div', { class: 'actions' },
           button(L('Nächste Runde', 'Next round'), (e) => newRound(e), 'btn-primary'),
@@ -871,7 +937,7 @@
         description: 'The contract settles at ' + g.en + '. Before each of ' + total + ' traders the learner quotes a market; after every ' + M().PER_STAGE + ' traders the next part is revealed. Each trader is informed with probability ' + en(state.informed) + ' and knows the final sum (buys if it is above the ask, sells if below the bid, else passes), otherwise buys or sells at random. Teaches conditional expectation after reveals and updating on fills (adverse selection): the fair value given the reveals and all trades so far.',
         state: lines,
         unlocked: finished,
-        reference: finished ? 'Per trader (fair value before the market from reveals and earlier trades; expected profit against this one trader; best market): ' + state.quotes.map((q, i) => (i + 1) + ': fair ' + en(q.fair) + ', market ' + enMarket(q.bid, q.ask) + ' EV ' + en(q.ev) + ', best ' + enMarket(q.best.bid, q.best.ask) + ' EV ' + en(q.best.ev) + ', after the trade fair ' + en(q.after)).join('; ') + '. Total expected ' + en(summary.ev) + ' of a possible ' + en(summary.best) + (summary.share !== null ? ' (' + Math.round(100 * summary.share) + '%)' : '') + '.' : ''
+        reference: finished ? 'Per trader (fair value before the market from reveals and earlier trades; expected profit against this one trader; best market): ' + state.quotes.map((q, i) => (i + 1) + ': fair ' + en(q.fair) + ', market ' + enMarket(q.bid, q.ask) + ' EV ' + en(q.ev) + ', best ' + enMarket(q.best.bid, q.best.ask) + ' EV ' + en(q.best.ev) + ', after the trade fair ' + en(q.after) + (q.informative ? (q.action === 'pass' ? '' : ', best market then ' + enMarket(q.bestAfter.bid, q.bestAfter.ask) + (q.bestStays && (q.bestAfter.bid !== q.best.bid || q.bestAfter.ask !== q.best.ask) ? ' (tied: the previous best ' + enMarket(q.best.bid, q.best.ask) + ' still earns the maximum)' : '')) : ' (the trade carried no information: its likelihood is the same for every sum still possible)')).join('; ') + '. Total expected ' + en(summary.ev) + ' of a possible ' + en(summary.best) + (summary.share !== null ? ' (' + Math.round(100 * summary.share) + '%)' : '') + '.' : ''
       });
     }
 
@@ -881,6 +947,47 @@
   }
 
   // ---------- Mode 3: inventory ----------
+
+  /*
+   * The two strategies over many simulated runs (E.many of the debrief), said only as far as these numbers bear
+   * it out: the clamped benchmark need not earn the same as the symmetric strategy, nor always carry less risk.
+   */
+  function compareText(E, sdRatio) {
+    const sym = E.many.sym;
+    const as = E.many.as;
+    const diff = as.pnl.mean - sym.pnl.mean;
+    const close = Math.abs(diff) <= 0.1 * Math.max(1, Math.abs(sym.pnl.mean));
+    const lessRisk = sdRatio < 1;
+    const calmer = as.absQ < sym.absQ;
+    let text = L('<strong>Der Vergleich:</strong> Im Mittel verdient die symmetrische Strategie ' + money(sym.pnl.mean) + ', Avellaneda–Stoikov ' + money(as.pnl.mean) + (close ? ' – fast gleich viel. ' : diff < 0 ? ' – weniger. ' : ' – mehr. '),
+      '<strong>The comparison:</strong> on average the symmetric strategy earns ' + money(sym.pnl.mean) + ', Avellaneda–Stoikov ' + money(as.pnl.mean) + (close ? ' – almost the same. ' : diff < 0 ? ' – less. ' : ' – more. '));
+    text += lessRisk
+      ? L('Die Streuung des Gewinns ist mit Avellaneda–Stoikov aber nur ' + pct(sdRatio) + ' so groß', 'But the standard deviation of the profit with Avellaneda–Stoikov is only ' + pct(sdRatio) + ' as large')
+      : L('Die Streuung des Gewinns ist mit Avellaneda–Stoikov nicht kleiner (' + pct(sdRatio) + ')', 'The standard deviation of the profit with Avellaneda–Stoikov is not smaller (' + pct(sdRatio) + ')');
+    text += calmer
+      ? L(', und das Inventar bleibt näher bei 0 (|q| am Ende im Mittel ' + price(as.absQ) + ' statt ' + price(sym.absQ) + ').', ', and the inventory stays closer to 0 (final |q| ' + price(as.absQ) + ' on average instead of ' + price(sym.absQ) + ').')
+      : '.';
+    if (lessRisk && calmer) text += close ? L(' Weniger Risiko für fast denselben Lohn.', ' Less risk for almost the same pay.') : diff < 0 ? L(' Weniger Risiko, für das du etwas Lohn aufgibst.', ' Less risk, for which you give up some pay.') : L(' Weniger Risiko und mehr Lohn.', ' Less risk and more pay.');
+    return text;
+  }
+
+  // The symmetric strategy of the inventory debrief, with its distance at the start.
+  function symmetricText(P) {
+    const z0 = M().asQuote(P, 0, 0);
+    return L('<strong>Symmetrisch</strong> heißt: Bid und Ask liegen gleich weit vom Mittelkurs, egal wie groß dein Inventar ist – hier je die halbe Breite, die die Formel unten für Inventar 0 gibt (zu Beginn \\(' + SL.fmt.tex(z0.spread / 2, 2) + '\\)). Das Inventar irrt dann umher wie eine Irrfahrt.',
+      '<strong>Symmetric</strong> means: bid and ask lie equally far from the mid, whatever your inventory – here each at half the width the formula below gives for inventory 0 (\\(' + SL.fmt.tex(z0.spread / 2, 2) + '\\) at the start). The inventory then wanders like a random walk.');
+  }
+
+  /*
+   * The Avellaneda–Stoikov benchmark as the game plays it (SL.market.asQuote): the formula, then what the game
+   * changes – each distance clamped on its own, at most one fill per side and step, the inventory limit.
+   */
+  function benchmarkText(P) {
+    const g = P.gamma * P.sigma * P.sigma;
+    const z0 = M().asQuote(P, 0, 0);
+    return L('<strong>Avellaneda–Stoikov</strong> ist hier eine an das Spiel angepasste Variante. Die Formel legt die Quotes um den Reservationspreis \\(r = s - q\\gamma\\sigma^2(T - t)\\) mit der Gesamtbreite \\(\\gamma\\sigma^2(T - t) + \\tfrac{2}{\\gamma}\\ln(1 + \\gamma/\\kappa)\\); hier \\(\\gamma = ' + SL.fmt.tex(P.gamma) + '\\). Zu Beginn verschiebt jede Einheit Inventar \\(r\\) um \\(' + SL.fmt.tex(g * P.steps) + '\\), und die Breite ist \\(' + SL.fmt.tex(z0.spread, 2) + '\\). Im Spiel wird dann jeder Abstand für sich auf deinen Bereich von 0 bis ' + price(P.maxDistance) + ' begrenzt: Ist die Verschiebung größer als die halbe Breite, steht die Seite, die das Inventar abbauen soll, genau am Mittelkurs und die andere weiter draußen – die Quotes sind dann breiter als nach der Formel und liegen nicht mehr um \\(r\\). Außerdem rechnet die Formel mit stetigem Handel, während hier jede Seite höchstens einmal pro Schritt gefüllt wird und das Inventar bei ±' + P.limit + ' endet. Sie ist also ein Maßstab, nicht das beste Verhalten in genau diesem Spiel.',
+      '<strong>Avellaneda–Stoikov</strong> is used here in a version adapted to the game. The formula centres the quotes on the reservation price \\(r = s - q\\gamma\\sigma^2(T - t)\\) with total width \\(\\gamma\\sigma^2(T - t) + \\tfrac{2}{\\gamma}\\ln(1 + \\gamma/\\kappa)\\); here \\(\\gamma = ' + SL.fmt.tex(P.gamma) + '\\). At the start each unit of inventory shifts \\(r\\) by \\(' + SL.fmt.tex(g * P.steps) + '\\), and the width is \\(' + SL.fmt.tex(z0.spread, 2) + '\\). The game then clamps each distance on its own to your range of 0 to ' + price(P.maxDistance) + ': once the shift is larger than half the width, the side that should reduce the inventory sits right at the mid and the other further out – the quotes are then wider than the formula says and no longer centred on \\(r\\). The formula also assumes continuous trading, while here each side is filled at most once per step and the inventory stops at ±' + P.limit + '. So it is a benchmark, not the best play in exactly this game.');
+  }
 
   function renderInventoryMode(el, mode) {
     const P = M().INVENTORY;
@@ -1058,8 +1165,6 @@
       const E = end;
       const spread = run.spread;
       const inventoryPart = E.pnl - spread;
-      const g = P.gamma * P.sigma * P.sigma;
-      const z0 = M().asQuote(P, 0, 0);
       const pathBox = h('div', { class: 'chart-wrap' });
       const histBox = h('div', { class: 'chart-wrap' });
       const sdRatio = E.many.as.pnl.sd / E.many.sym.pnl.sd;
@@ -1101,12 +1206,9 @@
           { cls: 'c-emp is-line', label: L('dein Lauf', 'your run') }
         ]),
         h('ul', { class: 'market-why' },
-          h('li', { html: L('<strong>Symmetrisch</strong> heißt: Bid und Ask liegen gleich weit vom Mittelkurs, egal wie groß dein Inventar ist. Das Inventar irrt dann umher wie eine Irrfahrt.',
-            '<strong>Symmetric</strong> means: bid and ask lie equally far from the mid, whatever your inventory. The inventory then wanders like a random walk.') }),
-          h('li', { html: L('<strong>Avellaneda–Stoikov</strong> legt die Quotes um den Reservationspreis \\(r = s - q\\gamma\\sigma^2(T - t)\\) mit der Gesamtbreite \\(\\gamma\\sigma^2(T - t) + \\tfrac{2}{\\gamma}\\ln(1 + \\gamma/\\kappa)\\); hier \\(\\gamma = ' + SL.fmt.tex(P.gamma) + '\\). Zu Beginn verschiebt jede Einheit Inventar beide Quotes um \\(' + SL.fmt.tex(g * P.steps) + '\\), und die Breite ist \\(' + SL.fmt.tex(z0.spread, 2) + '\\). Die symmetrische Strategie hat dieselbe Breite, nur ohne Verschiebung.',
-            '<strong>Avellaneda–Stoikov</strong> centres the quotes on the reservation price \\(r = s - q\\gamma\\sigma^2(T - t)\\) with total width \\(\\gamma\\sigma^2(T - t) + \\tfrac{2}{\\gamma}\\ln(1 + \\gamma/\\kappa)\\); here \\(\\gamma = ' + SL.fmt.tex(P.gamma) + '\\). At the start each unit of inventory shifts both quotes by \\(' + SL.fmt.tex(g * P.steps) + '\\), and the width is \\(' + SL.fmt.tex(z0.spread, 2) + '\\). The symmetric strategy has the same width, just without the shift.') }),
-          h('li', { html: L('<strong>Der Vergleich:</strong> Im Mittel verdienen beide fast gleich viel (' + money(E.many.sym.pnl.mean) + ' und ' + money(E.many.as.pnl.mean) + '), aber die Streuung des Gewinns ist mit Avellaneda–Stoikov nur ' + pct(sdRatio) + ' so groß, und das Inventar bleibt näher bei 0. Weniger Risiko für fast denselben Lohn.',
-            '<strong>The comparison:</strong> on average both earn almost the same (' + money(E.many.sym.pnl.mean) + ' and ' + money(E.many.as.pnl.mean) + '), but the standard deviation of the profit with Avellaneda–Stoikov is only ' + pct(sdRatio) + ' as large, and the inventory stays closer to 0. Less risk for almost the same pay.') }),
+          h('li', { html: symmetricText(P) }),
+          h('li', { html: benchmarkText(P) }),
+          h('li', { html: compareText(E, sdRatio) }),
           h('li', { html: L('<strong>Dein Lauf</strong> liegt über ' + pct(E.rank) + ' der simulierten Läufe von Avellaneda–Stoikov. Ein einzelner Lauf ist viel Glück; aussagekräftiger ist, wie weit dein Inventar ausschlug.',
             '<strong>Your run</strong> lies above ' + pct(E.rank) + ' of the simulated Avellaneda–Stoikov runs. A single run is a lot of luck; how far your inventory swung says more.') }),
           lessonLink('sp8-avellaneda') ? h('li', { html: L('Die Formel kennst du aus der Lektion ', 'You know the formula from the lesson ') + lessonLink('sp8-avellaneda') + '.' }) : null),
@@ -1151,10 +1253,10 @@
         mode: 'market',
         where: 'Training › Market-making game › Inventory',
         title: 'Run ' + number + ': quoting around a random-walk mid-price',
-        description: 'Thirty steps. The mid starts at ' + P.start + ' and moves +-' + P.sigma + ' per step with probability 1/2. Each step the learner sets the bid distance and the ask distance from the mid (0 to ' + P.maxDistance + '); each side is filled with probability 1 - exp(-A e^(-kappa delta)), A = ' + P.A + ', kappa = ' + P.kappa + ', one unit; inventory limit |q| <= ' + P.limit + '. Profit = cash + q times the final mid. At the end the run is compared with a symmetric strategy and the Avellaneda-Stoikov strategy (gamma = ' + P.gamma + ') on the same path and over 2000 simulated runs.',
+        description: 'Thirty steps. The mid starts at ' + P.start + ' and moves +-' + P.sigma + ' per step with probability 1/2. Each step the learner sets the bid distance and the ask distance from the mid (0 to ' + P.maxDistance + '); each side is filled with probability 1 - exp(-A e^(-kappa delta)), A = ' + P.A + ', kappa = ' + P.kappa + ', one unit; inventory limit |q| <= ' + P.limit + '. Profit = cash + q times the final mid. At the end the run is compared with a symmetric strategy and a clipped Avellaneda-Stoikov benchmark adapted to this discrete game (gamma = ' + P.gamma + ') on the same path and over 2000 simulated runs.',
         state: lines,
         unlocked: !!end,
-        reference: end ? 'Avellaneda-Stoikov: reservation price r = s - q gamma sigma^2 (T - t), total spread gamma sigma^2 (T - t) + (2/gamma) ln(1 + gamma/kappa) (at t = 0: ' + en(M().asQuote(P, 0, 0).spread) + '); distances clamped to [0, ' + P.maxDistance + ']. Symmetric: same spread, centred on the mid. On the learner\'s path: symmetric profit ' + en(end.sym.pnl, 2) + ' (final q ' + end.sym.q + '), A-S profit ' + en(end.as.pnl, 2) + ' (final q ' + end.as.q + '). Over ' + end.many.runs + ' runs: symmetric ' + en(end.many.sym.pnl.mean, 2) + ' +- ' + en(end.many.sym.pnl.sd, 2) + ', mean final |q| ' + en(end.many.sym.absQ, 2) + '; A-S ' + en(end.many.as.pnl.mean, 2) + ' +- ' + en(end.many.as.pnl.sd, 2) + ', mean final |q| ' + en(end.many.as.absQ, 2) + '.' : ''
+        reference: end ? 'Avellaneda-Stoikov: reservation price r = s - q gamma sigma^2 (T - t), total spread gamma sigma^2 (T - t) + (2/gamma) ln(1 + gamma/kappa) (at t = 0: ' + en(M().asQuote(P, 0, 0).spread) + '); each distance from the mid clamped on its own to [0, ' + P.maxDistance + '], so once the shift exceeds half the spread one side sits at the mid and the quotes are wider than the formula and no longer centred on r; the game fills each side at most once per step and caps |q| at ' + P.limit + ', so this clipped A-S is a benchmark, not the optimum of this discrete game. Symmetric: half the zero-inventory A-S spread on each side of the mid, whatever the inventory. On the learner\'s path: symmetric profit ' + en(end.sym.pnl, 2) + ' (final q ' + end.sym.q + '), A-S profit ' + en(end.as.pnl, 2) + ' (final q ' + end.as.q + '). Over ' + end.many.runs + ' runs: symmetric ' + en(end.many.sym.pnl.mean, 2) + ' +- ' + en(end.many.sym.pnl.sd, 2) + ', mean final |q| ' + en(end.many.sym.absQ, 2) + '; A-S ' + en(end.many.as.pnl.mean, 2) + ' +- ' + en(end.many.as.pnl.sd, 2) + ', mean final |q| ' + en(end.many.as.absQ, 2) + '.' : ''
       });
     }
 
@@ -1197,5 +1299,5 @@
     }
   });
 
-  SL.marketView = { MODES, introTasks, recordLine, quoteForm };
+  SL.marketView = { MODES, introTasks, recordLine, quoteForm, tradeNote, roundLesson, symmetricText, benchmarkText, compareText };
 })(window.SL = window.SL || {});

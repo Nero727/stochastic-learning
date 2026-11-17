@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/interview.css">
   <link rel="stylesheet" href="css/market.css">
   <link rel="stylesheet" href="css/review.css">
+  <link rel="stylesheet" href="css/sync.css">
   <link rel="stylesheet" href="css/training.css">
   <!-- css:end -->
   <script defer src="js/core/random.js"></script>
@@ -79,6 +80,7 @@
   <script defer src="js/features/mastery.js"></script>
   <script defer src="js/features/review.js"></script>
   <script defer src="js/features/sprint.js"></script>
+  <script defer src="js/features/sync.js"></script>
   <!-- features:end -->
   <script defer src="js/app.js"></script>
 </head>
@@ -92,12 +94,14 @@
         </svg>
         <span>Stochastic Learning</span>
       </a>
-      <nav class="topnav" aria-label="Hauptnavigation" data-en-label="Main navigation">
+      <!-- On a phone the menu button stands in for the links; it comes first, so Tab leads from it into the open menu. -->
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-controls="topnav" aria-expanded="false" aria-label="Menü" data-en-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="nav-current" aria-hidden="true">Start</span>
+      </button>
+      <nav class="topnav" id="topnav" aria-label="Hauptnavigation" data-en-label="Main navigation">
         <a href="#/" data-nav="home" data-en="Home">Start</a>
-        <a href="#/bereich/werkzeuge" data-nav="bereich/werkzeuge" data-en="Toolkit">Werkzeuge</a>
-        <a href="#/bereich/wahrscheinlichkeit" data-nav="bereich/wahrscheinlichkeit" data-en="Probability">Wahrscheinlichkeit</a>
-        <a href="#/bereich/prozesse" data-nav="bereich/prozesse" data-en="Processes">Prozesse</a>
-        <a href="#/bereich/maerkte" data-nav="bereich/maerkte" data-en="Markets">Märkte</a>
+        <a href="#/kurs" data-nav="kurs" data-en="Course">Kurs</a>
         <a href="#/training" data-nav="training" hidden>Training</a>
       </nav>
       <button id="lang-toggle" class="icon-btn lang-btn" type="button">EN</button>
@@ -113,8 +117,9 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span class="muted small" data-en="Progress is stored only in this browser.">Fortschritt wird nur in diesem Browser gespeichert.</span>
+      <span id="progress-status" class="muted small" data-en="Progress is stored only in this browser.">Fortschritt wird nur in diesem Browser gespeichert.</span>
       <span class="footer-actions">
+        <a id="progress-page" class="link-btn sync-link" href="#/fortschritt" data-en="Storage">Speicherort</a>
         <button id="export-progress" class="link-btn" type="button" data-en="Export progress">Fortschritt exportieren</button>
         <button id="import-progress" class="link-btn" type="button" data-en="import">importieren</button>
         <button id="reset-progress" class="link-btn" type="button" data-en="reset">zurücksetzen</button>

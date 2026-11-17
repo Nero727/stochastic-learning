@@ -508,3 +508,162 @@ test('market: the overview has words for no best market yet', () => {
   assert.match(EN.marketView.recordLine('stellen', d), /no best market yet/);
   assert.match(SL.marketView.recordLine('stellen', d), /noch kein bester Markt/);
 });
+
+// ---------- Review findings: what a fill tells, and the inventory benchmark as played ----------
+
+test('market: updating – a buy that every informed trader would pass on tells nothing, and the debrief says so', () => {
+  // The reviewer's case: three dice, 10 at 12, a pass; then 10 at 12 again and a buy.
+  const state = { game: 'wuerfel3', width: 2, informed: 0.25, tuple: [4, 3, 4], quotes: [],
+    traders: [{ informed: true, buy: false }, { informed: false, buy: true }] };
+  const pass = M.quoteUpdate(state, 10, 12);
+  const buy = M.quoteUpdate(state, 10, 12);
+  assert.equal(pass.action, 'pass');
+  assert.equal(buy.action, 'buy');
+  // Independently: noise traders never pass, so the pass leaves the sums 10, 11 and 12 with their 27, 27 and 25 ways.
+  near(pass.after, (10 * 27 + 11 * 27 + 12 * 25) / 79, 1e-12, 'fair value after the pass');
+  near(867 / 79, pass.after, 1e-12, '867/79');
+  assert.equal(pass.informative, true);
+  assert.equal(buy.informative, false);
+  assert.equal(buy.informedIf, 0);
+  near(buy.after, buy.fair, 1e-12, 'the buy leaves the fair value');
+  near(buy.fair, 867 / 79, 1e-12, 'still 867/79');
+  // The best market against one trader, by trying every market of width 2 on the half-point grid.
+  const w = { 10: 27, 11: 27, 12: 25 };
+  const ev = (bid, ask) => Object.keys(w).reduce((s, x) => {
+    const v = Number(x);
+    const informed = v > ask ? ask - v : v < bid ? v - bid : 0;
+    return s + w[x] / 79 * (0.375 * (ask - v) + 0.375 * (v - bid) + 0.25 * informed);
+  }, 0);
+  let top = -Infinity;
+  for (let b = 6; b <= 14; b += 0.5) top = Math.max(top, ev(b, b + 2));
+  near(ev(10, 12), top, 1e-12, '10 at 12 is best');
+  assert.deepEqual([buy.best.bid, buy.best.ask, buy.bestAfter.bid, buy.bestAfter.ask], [10, 12, 10, 12]);
+  for (const app of [SL, EN]) {
+    const note = app.marketView.tradeNote(buy);
+    assert.match(note, app === EN ? /noise trader.*tells you nothing.*stays at 10\.97/ : /Zufallshändler.*verrät nichts.*bleibt 10,97/);
+    assert.ok(!/afterwards|Danach fairer Wert/.test(note), note);
+  }
+  assertEnglish([EN.marketView.tradeNote(buy), EN.marketView.tradeNote(pass)], 'trade notes');
+});
+
+test('market: updating – every sentence of the debrief holds for what happened in the round', () => {
+  const rng = SL.random.createRng(20261117);
+  let quiet = 0;
+  let stayed = 0;
+  let movedQuote = 0;
+  let ties = 0;
+  for (let round = 0; round < 150; round += 1) {
+    const state = M.startUpdate(rng, null);
+    for (let step = 0; step < M.quotesInRound(state); step += 1) {
+      // Markets near the fair value, sometimes exactly the last one again.
+      const known = M.revealedAt(step);
+      const fair = M.mean(M.updateAtoms(state, known, step));
+      const mid = M.onGrid(fair + (rng.int(-2, 2) * 0.5));
+      const bid = M.onGrid(mid - state.width / 2);
+      const q = M.quoteUpdate(state, bid, bid + state.width);
+      const atoms = M.updateAtoms(state, known, step);
+      const likes = atoms.map((a) => M.actionProb(a, state.informed, q.action, q.bid, q.ask));
+      const varies = Math.max(...likes) - Math.min(...likes) > 1e-9;
+      assert.equal(q.informative, varies);
+      const after = M.updateAtoms(state, known, step + 1);
+      near(q.after, M.mean(after), 1e-12, 'fair value after');
+      const best = M.bestQuote(after, { traders: 1, informed: state.informed }, state.width);
+      assert.deepEqual([q.bestAfter.bid, q.bestAfter.ask], [best.bid, best.ask]);
+      const note = EN.marketView.tradeNote(q);
+      if (!q.informative) {
+        near(q.after, q.fair, 1e-9, 'nothing learnt, nothing moved');
+        assert.match(note, /tells you nothing/);
+        quiet += q.action === 'pass' ? 0 : 1;
+      } else if (q.action !== 'pass') {
+        assert.ok(q.action === 'buy' ? q.after > q.fair : q.after < q.fair, 'a lift raises, a hit lowers');
+        assert.ok(!/tells you nothing/.test(note));
+        const same = q.bestAfter.bid === q.best.bid && q.bestAfter.ask === q.best.ask;
+        // The best market before the trade, judged after it: optimal still if it reaches the maximum.
+        const crowd = { traders: 1, informed: state.informed };
+        const stays = M.expected(after, crowd, q.best.bid, q.best.ask).total >= best.total - 1e-9;
+        assert.equal(q.bestStays, stays);
+        assert.equal(/still stays/.test(note), stays && same);
+        assert.equal(/remains optimal.*equally good alternative/.test(note), stays && !same);
+        assert.equal(/moves from/.test(note), !stays);
+        if (stays && !same) ties += 1;
+        if (stays) stayed += 1;
+        else movedQuote += 1;
+      }
+    }
+    const n = M.updateLessons(state);
+    const fills = state.quotes.filter((q) => q.action !== 'pass');
+    assert.equal(n.fills, fills.length);
+    assert.equal(n.informative + n.noise, n.fills);
+    assert.equal(n.moved, n.informative, 'exactly the fills that tell something move the fair value');
+    assert.equal(n.quoteMoved, fills.filter((q) => q.informative && !q.bestStays).length, 'a tie is no change');
+    const text = EN.marketView.roundLesson(state);
+    assert.ok(text.includes(n.fills === 1 ? '1 fill' : n.fills + ' fills') || !n.fills, text);
+    assertEnglish([text], 'round lesson');
+    assert.ok(!/NaN|undefined/.test(SL.marketView.roundLesson(state)));
+  }
+  // The round shows all three cases the debrief explains.
+  assert.ok(quiet > 0 && stayed > 0 && movedQuote > 0, quiet + ' / ' + stayed + ' / ' + movedQuote);
+});
+
+test('market: inventory – the benchmark is described as the game plays it', () => {
+  const P = M.INVENTORY;
+  // The reviewer's state t = 3, q = 3: the formula's ask distance is negative, so the clamp sets it to 0.
+  const z = M.asQuote(P, 3, 3);
+  near(z.spread, 1.864523, 1e-6, 'spread');
+  near(z.shift, 1.62, 1e-12, 'shift');
+  near(z.bid, 2.552261, 1e-6, 'bid distance');
+  assert.equal(z.ask, 0);
+  const sym = M.symmetricQuote(P, 3);
+  assert.ok(z.bid + z.ask > sym.bid + sym.ask + 0.5, 'the clamped quotes are wider than the symmetric ones');
+  const r = -z.shift;
+  assert.ok(Math.abs((z.ask - z.bid) / 2 - r) > 0.3, 'and not centred on the reservation price');
+  for (const app of [SL, EN]) {
+    const V = app.marketView;
+    const text = V.benchmarkText(P) + ' ' + V.symmetricText(P);
+    assert.ok(!/same width|dieselbe Breite|only without the shift|nur ohne Verschiebung/.test(text), text);
+    assert.match(text, app === EN ? /clamps each distance on its own.*at most once per step.*benchmark/ : /jeder Abstand für sich.*höchstens einmal pro Schritt.*Maßstab/);
+    assert.match(V.symmetricText(P), app === EN ? /0\.96/ : /0\{,\}96/);
+  }
+  near(M.symmetricQuote(P, 0).bid, 0.96, 0.005, 'the half width named in the text');
+  assertEnglish([EN.marketView.benchmarkText(P), EN.marketView.symmetricText(P)], 'inventory texts');
+  // The comparison says only what the numbers show.
+  const many = (sym, as, symQ, asQ) => ({ many: { sym: { pnl: { mean: sym, sd: 10 }, absQ: symQ }, as: { pnl: { mean: as, sd: 5 }, absQ: asQ } } });
+  const say = (E, ratio) => EN.marketView.compareText(E, ratio);
+  assert.match(say(many(17, 16.2, 2.4, 1.3), 0.5), /almost the same.*only 50% as large.*closer to 0.*Less risk for almost the same pay/);
+  assert.match(say(many(17, 12, 2.4, 1.3), 0.5), /– less\..*for which you give up some pay/);
+  const worse = say(many(17, 16.5, 1.2, 1.3), 1.1);
+  assert.match(worse, /is not smaller/);
+  assert.ok(!/closer to 0|Less risk/.test(worse), worse);
+  assertEnglish([say(many(17, 16.2, 2.4, 1.3), 0.5), worse], 'comparison');
+  assert.ok(!/NaN|undefined/.test(SL.marketView.compareText(many(17, 12, 2.4, 1.3), 0.5)));
+});
+
+test('market: updating – a tie with another market is not a change of the best market', () => {
+  // The reviewer's case: seed 14, markets 8 at 10, 8.5 at 10.5, then 7 at 9 four times.
+  const state = M.startUpdate(SL.random.createRng(14), null);
+  assert.equal(state.game, 'wuerfel3');
+  assert.deepEqual(plain(state.tuple), [3, 4, 2]);
+  [[8, 10], [8.5, 10.5], [7, 9], [7, 9], [7, 9], [7, 9]].forEach(([bid, ask]) => M.quoteUpdate(state, bid, ask));
+  const last = state.quotes[5];
+  assert.equal(last.action, 'buy');
+  // Independently: dice 3 and 4 shown, the pass at 8.5 at 10.5 leaves 9 and 10; then a sell at 7 and three buys
+  // at 9, which only a sum of 10 makes likelier (0.625 against 0.375 each): P(10) = 125/152.
+  const after = M.updateAtoms(state, 2, 6);
+  const p10 = after.filter((a) => a.x === 10).reduce((s, a) => s + a.p, 0);
+  assert.deepEqual(Array.from(new Set(after.map((a) => a.x))).sort((a, b) => a - b), [9, 10]);
+  near(p10, 125 / 152, 1e-12, 'P(10)');
+  const crowd = { traders: 1, informed: state.informed };
+  near(M.expected(after, crowd, 8.5, 10.5).total, 0.75, 1e-12, 'the previous best');
+  near(M.expected(after, crowd, 9, 11).total, 0.75, 1e-12, 'the other one');
+  assert.deepEqual([last.best.bid, last.best.ask, last.bestAfter.bid, last.bestAfter.ask], [8.5, 10.5, 9, 11]);
+  assert.equal(last.bestStays, true);
+  const en = EN.marketView.tradeNote(last);
+  // Markets are written with non-breaking spaces around "at".
+  assert.match(en, /8\.5\sat\s10\.5 remains optimal.*\+0\.75.*9\sat\s11 is now an equally good alternative/);
+  assert.ok(!/moves from/.test(en), en);
+  assert.match(SL.marketView.tradeNote(last), /8,5\sat\s10,5 bleibt optimal.*9\sat\s11 ist jetzt eine gleich gute Alternative/);
+  assertEnglish([en], 'tie note');
+  // Counted as staying: only the first buy (9.5 at 11.5 to 10 at 12, a real change) moved the best market.
+  assert.equal(M.updateLessons(state).quoteMoved, 1);
+  assert.match(EN.marketView.roundLesson(state), /After 1 of the fills that told you something the best market changed; after 3 it stayed the same\./);
+});

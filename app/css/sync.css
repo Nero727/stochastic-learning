@@ -1,0 +1,37 @@
+/* Progress file (#/fortschritt), the note of the copy opened as a file and the footer line. Colours come from the tokens in styles.css. */
+
+.sync-page { max-width: 760px; }
+.sync-section { margin-top: 28px; }
+.sync-section > h2 { font-size: 1.12rem; margin-bottom: 10px; }
+.sync-path { overflow-wrap: anywhere; }
+.sync-label { display: block; font-weight: 600; font-size: 0.92rem; margin: 14px 0 6px; }
+.sync-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sync-input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 0.92rem; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text); }
+.sync-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sync-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sync-suggestions .btn { white-space: normal; text-align: left; }
+.sync-message:empty { display: none; }
+.sync-message { margin: 8px 0 0; }
+.sync-hint { margin-top: 12px; }
+
+.sync-backups { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sync-backup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-small); padding: 8px 12px; }
+.sync-backup-when { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sync-backup-meta { flex: 1 1 180px; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Opened as a file with the helper running: a note above the page. Not inside lessons, which have their own bar. */
+.sync-note { background: var(--warn-soft); border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
+.sync-note-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 10px; padding-bottom: 10px; }
+.sync-note-text { margin: 0; flex: 1 1 320px; font-size: 0.92rem; }
+.sync-note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync-note-actions .btn { white-space: normal; }
+body.is-player .sync-note { display: none; }
+
+.sync-warn { color: var(--warn); }
+/* The footer's link to #/fortschritt looks like the buttons beside it. */
+.sync-link { text-decoration: none; }
+.sync-link:hover { text-decoration: underline; }
+
+.sync-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100vw - 32px); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: var(--radius-small); box-shadow: var(--shadow); padding: 10px 14px; font-size: 0.92rem; }
+.sync-toast.is-warn { border-left-color: var(--warn); }
+body.is-player .sync-toast { bottom: 88px; }

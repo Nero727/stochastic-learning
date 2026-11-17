@@ -23,6 +23,7 @@
     tutor: {
       name: 'Tutor',
       launcher: L('Tutor fragen', 'Ask the tutor'),
+      short: 'Tutor',
       placeholder: L('Was hast du dir schon überlegt?', 'What have you thought so far?'),
       message: L('Nachricht an den Tutor', 'Message to the tutor'),
       thinking: L('Der Tutor denkt nach …', 'The tutor is thinking …'),
@@ -32,6 +33,7 @@
     interviewer: {
       name: 'Interviewer',
       launcher: 'Interviewer',
+      short: 'Interviewer',
       placeholder: L('Erkläre, wie du vorgehst …', 'Talk through your approach …'),
       message: L('Nachricht an den Interviewer', 'Message to the interviewer'),
       thinking: L('Der Interviewer überlegt …', 'The interviewer is thinking …'),
@@ -104,10 +106,13 @@
   // ---------- Panel ----------
 
   function build() {
-    const launcherLabel = h('span', null, ROLES.tutor.launcher);
-    const launcher = h('button', { type: 'button', class: 'tutor-launcher', hidden: true, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onClick: open },
+    const launcherLabel = h('span', { class: 'tutor-launcher-label' }, ROLES.tutor.launcher);
+    // The short name stands in for the label in the bottom bar of a phone.
+    const launcherShort = h('span', { class: 'tutor-launcher-short', 'aria-hidden': 'true' }, ROLES.tutor.short);
+    const launcher = h('button', { type: 'button', class: 'tutor-launcher', hidden: true, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': ROLES.tutor.launcher, onClick: open },
       h('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' }),
-      launcherLabel);
+      launcherLabel,
+      launcherShort);
     const title = h('strong', null, ROLES.tutor.name);
     const focusLabel = h('p', { class: 'tutor-focus' });
     // The choice of engine and model is shown until the learner hides it; that is remembered with the settings.
@@ -152,7 +157,26 @@
       if (e.key === 'Escape') close();
     });
     document.body.append(launcher, panel);
-    ui = { launcher, launcherLabel, panel, title, focusLabel, settingsBtn, settingsBox, noticeBox, log, chips, interviewChips, input, sendBtn, foot };
+    ui = { launcher, launcherLabel, launcherShort, panel, title, focusLabel, settingsBtn, settingsBox, noticeBox, log, chips, interviewChips, input, sendBtn, foot };
+  }
+
+  /*
+   * Exactly one visible way to the tutor, and it never covers the page:
+   * - A page with a bottom bar (card player, level practice and test) has a `.tutor-dock` in it; the button
+   *   moves there, beside the main button.
+   * - A focus target may bring its own button on the page (`target.entry`: a task card's "Ask the tutor",
+   *   the interview page's "Open the interviewer"); while that is on the page, the floating button stays hidden.
+   * - Otherwise the button floats in the corner, and body.has-tutor-launcher keeps room free for it below the page.
+   */
+  function place(target) {
+    const dock = document.querySelector('.tutor-dock');
+    const home = dock || document.body;
+    if (ui.launcher.parentNode !== home) home.insertBefore(ui.launcher, dock ? null : ui.panel);
+    const ownEntry = !dock && !!target && !!target.entry && target.entry.isConnected;
+    ui.launcher.classList.toggle('is-docked', !!dock);
+    ui.launcher.hidden = !target || isOpen || ownEntry;
+    document.body.classList.toggle('has-tutor-dock', !!dock);
+    document.body.classList.toggle('has-tutor-launcher', !dock && !ui.launcher.hidden);
   }
 
   // Where the keyboard lands when the panel opens: the button that starts an interview, else the message box.
@@ -191,10 +215,12 @@
     isOpen = false;
     ui.panel.hidden = true;
     applyModal();
-    ui.launcher.hidden = !SL.tutor.getFocus();
+    const target = SL.tutor.getFocus();
+    place(target);
     ui.launcher.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('tutor-open');
     if (!ui.launcher.hidden) ui.launcher.focus();
+    else if (target && target.entry && target.entry.isConnected) target.entry.focus();
   }
 
   function toggleSettings() {
@@ -265,12 +291,15 @@
   function render() {
     if (!ui) return;
     const target = SL.tutor.getFocus();
-    ui.launcher.hidden = !target || isOpen;
+    place(target);
     if (!target) {
       close();
       return;
     }
-    ui.launcherLabel.textContent = (target.role === 'interviewer' ? ROLES.interviewer : ROLES.tutor).launcher;
+    const named = target.role === 'interviewer' ? ROLES.interviewer : ROLES.tutor;
+    ui.launcherLabel.textContent = named.launcher;
+    ui.launcherShort.textContent = named.short;
+    ui.launcher.setAttribute('aria-label', named.launcher);
     if (!isOpen) return;
     const ctx = target.snapshot();
     const interview = !!ctx && ctx.kind === 'interview';

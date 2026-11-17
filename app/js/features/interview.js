@@ -359,7 +359,7 @@
   function renderLevel(el, level) {
     const area = SL.areaById(level.area);
     el.appendChild(breadcrumb([
-      { label: L('Start', 'Home'), href: '#/' },
+      { label: L('Kurs', 'Course'), href: '#/kurs' },
       { label: area.title, href: '#/bereich/' + area.id },
       { label: 'Level ' + level.n, href: levelPath(level) },
       { label: NAME }
@@ -422,7 +422,7 @@
     const log = []; // the answers of this visit, as the interviewer reads them
 
     el.appendChild(breadcrumb([
-      { label: L('Start', 'Home'), href: '#/' },
+      { label: L('Kurs', 'Course'), href: '#/kurs' },
       { label: area.title, href: '#/bereich/' + area.id },
       { label: 'Level ' + level.n, href: levelPath(level) },
       { label: NAME, href: '#/interview/' + level.id },
@@ -702,6 +702,8 @@
         SL.tutor.setFocus(target);
         if (SL.tutorPanel) SL.tutorPanel.open();
       } }, L('Interviewer öffnen', 'Open the interviewer')));
+    // The page's own way to the interviewer, so the panel shows no floating button beside it.
+    target.entry = invite.querySelector('.btn');
 
     const card = h('section', { class: 'task interview-card' },
       h('div', { class: 'task-prompt prose', html: p.prompt }),

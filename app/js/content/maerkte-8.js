@@ -73,90 +73,148 @@
     return Math.sqrt(xs.reduce((a, b) => a + (b - m) * (b - m), 0) / (xs.length - 1));
   };
 
-  // ---------- The simulation of Avellaneda and Stoikov (2008), lessons 4 and 5 ----------
+  // ---------- The simulation, adapted from Avellaneda and Stoikov (2008), lessons 4 and 5 ----------
 
-  // Their parameters: one day T = 1 in 200 steps, mid-price 100 moving ±σ√Δt per step with σ = 2,
-  // fill intensity A e^{−κδ} with A = 140 per day and κ = 1.5; at most one fill per side and step.
+  // Their parameters: one day T = 1, mid-price 100 jumping ±σ√Δt 200 times a day (Δt = 0.005) with σ = 2,
+  // fill intensity A e^{−κδ} with A = 140 per day and κ = 1.5 per €.
   const AS = { s0: 100, T: 1, steps: 200, sig: 2, A: 140, k: 1.5, g: 0.1 };
   const AS_DT = AS.T / AS.steps;
+  // The day's mean of the spread γσ²(T − t) + (2/γ) ln(1 + γ/κ): the constant spread of the paper's symmetric strategy.
+  const AS_MEAN_SPREAD = AS.g * AS.sig * AS.sig * AS.T / 2 + 2 * markup(AS.g, AS.k);
   // Lesson 5: share of informed fills and how far the mid then jumps against the market maker;
   // clustered order flow: each side switches between quiet (half the rate) and bursts (three times the rate).
   const WORLD = { pi: 0.3, jump: 0.5, quiet: 0.5, burst: 3, toBurst: 12.5, toQuiet: 50 };
   const P_BURST = WORLD.toBurst / (WORLD.toBurst + WORLD.toQuiet);
 
   /*
-   * One simulated day for several market makers at once.
+   * One simulated day for several market makers at once, event by event.
    * agents: [{ center: 'mid' | 'r', world: 'model' | 'informed' | 'cluster' }]. 'mid' quotes symmetrically around s,
-   * 'r' around the reservation price; both use the optimal spread of the model. All agents use the same random
-   * numbers in every step (the same price moves, the same uniforms for fills), so their differences come from the
-   * quotes and the world alone. Returns per agent { pnl, q, fills, path }: profit = cash + q·s_T, final inventory,
-   * number of fills and the inventory after each step.
+   * 'r' around the reservation price; both use the optimal spread of the model at every moment (the paper gives its
+   * symmetric strategy the day's mean spread instead, AS_MEAN_SPREAD). Fills on each side arrive as a Poisson process
+   * with rate A·m·e^{−κδ} for the current distance δ (m = 1, in the clustered world the side's multiplier), and the quotes
+   * are set anew after every event: price jump, fill, change of regime. So, unlike the paper's grid (at most one fill per
+   * side and step, with probability A e^{−κδ}Δt capped at 1), nothing is capped. What remains of the grid: the mid-price
+   * jumps 200 times a day, and between events the quotes stand still (τ is read at the last event).
+   * Common random numbers: all agents see the same price jumps and regime switches, and the n-th fill on a side uses
+   * the same Exp(1) threshold for the integrated rate and the same uniform for "informed?"; so their differences come
+   * from the quotes and the world alone. Returns per agent { pnl, q, fills, path }: profit = cash + q·s_T, final
+   * inventory, number of fills and the inventory as [time, q] from the start and after each fill.
    */
   function simulateDay(rng, g, agents) {
     const kick = AS.sig * Math.sqrt(AS_DT);
     const half = markup(g, AS.k);
-    const b0 = rng.uniform();
-    const a0 = rng.uniform();
-    const st = agents.map((a) => ({
-      s: AS.s0, x: 0, q: 0, fills: 0, path: [0],
-      mb: a.world === 'cluster' ? (b0 < P_BURST ? WORLD.burst : WORLD.quiet) : 1,
-      ma: a.world === 'cluster' ? (a0 < P_BURST ? WORLD.burst : WORLD.quiet) : 1
-    }));
-    for (let n = 0; n < AS.steps; n += 1) {
-      const tau = AS.T - n * AS_DT;
-      const spread = g * AS.sig * AS.sig * tau + 2 * half;
-      const uB = rng.uniform();
-      const uA = rng.uniform();
-      const iB = rng.uniform();
-      const iA = rng.uniform();
-      const cB = rng.uniform();
-      const cA = rng.uniform();
-      const up = rng.uniform() < 0.5;
-      agents.forEach((a, k) => {
-        const z = st[k];
-        if (a.world === 'cluster') {
-          if (z.mb === WORLD.quiet ? cB < WORLD.toBurst * AS_DT : cB < WORLD.toQuiet * AS_DT) z.mb = z.mb === WORLD.quiet ? WORLD.burst : WORLD.quiet;
-          if (z.ma === WORLD.quiet ? cA < WORLD.toBurst * AS_DT : cA < WORLD.toQuiet * AS_DT) z.ma = z.ma === WORLD.quiet ? WORLD.burst : WORLD.quiet;
-        }
-        const r = a.center === 'r' ? z.s - z.q * g * AS.sig * AS.sig * tau : z.s;
-        const bid = r - spread / 2;
-        const ask = r + spread / 2;
-        const pB = Math.min(1, AS.A * z.mb * Math.exp(-AS.k * (z.s - bid)) * AS_DT);
-        const pA = Math.min(1, AS.A * z.ma * Math.exp(-AS.k * (ask - z.s)) * AS_DT);
-        let jump = 0;
-        if (uB < pB) {
-          z.q += 1;
-          z.x -= bid;
-          z.fills += 1;
-          if (a.world === 'informed' && iB < WORLD.pi) jump -= WORLD.jump;
-        }
-        if (uA < pA) {
-          z.q -= 1;
-          z.x += ask;
-          z.fills += 1;
-          if (a.world === 'informed' && iA < WORLD.pi) jump += WORLD.jump;
-        }
-        z.s += (up ? kick : -kick) + jump;
-        z.path.push(z.q);
-      });
+    const s2 = AS.sig * AS.sig;
+    const unit = () => rng.uniform();
+    const exp1 = () => -Math.log(1 - rng.uniform());
+    const toggle = (m) => (m === WORLD.quiet ? WORLD.burst : WORLD.quiet);
+    // The regime path of one side: its start (stationary) and the times it switches.
+    function regime() {
+      const m0 = rng.uniform() < P_BURST ? WORLD.burst : WORLD.quiet;
+      const times = [];
+      let m = m0;
+      let t = 0;
+      for (;;) {
+        t += exp1() / (m === WORLD.quiet ? WORLD.toBurst : WORLD.toQuiet);
+        if (t >= AS.T) return { m0, times };
+        times.push(t);
+        m = toggle(m);
+      }
     }
-    return st.map((z) => ({ pnl: z.x + z.q * z.s, q: z.q, fills: z.fills, path: z.path }));
+    const regB = regime();
+    const regA = regime();
+    const ups = [];
+    for (let i = 0; i < AS.steps; i += 1) ups.push(rng.uniform() < 0.5);
+    // Per side, drawn as far as some agent needs them: Exp(1) thresholds and uniforms for "informed?".
+    const pool = { eB: [], eA: [], iB: [], iA: [] };
+    const nth = (list, n, make) => {
+      while (list.length <= n) list.push(make());
+      return list[n];
+    };
+    return agents.map((a) => {
+      const cl = a.world === 'cluster';
+      const informed = a.world === 'informed';
+      let t = 0;
+      let i = 0;
+      let s = AS.s0;
+      let x = 0;
+      let q = 0;
+      let fills = 0;
+      let nB = 0;
+      let nA = 0;
+      let restB = nth(pool.eB, 0, exp1);
+      let restA = nth(pool.eA, 0, exp1);
+      let mB = cl ? regB.m0 : 1;
+      let mA = cl ? regA.m0 : 1;
+      let jB = 0;
+      let jA = 0;
+      const path = [[0, 0]];
+      for (;;) {
+        const tau = AS.T - t;
+        const r = a.center === 'r' ? s - q * g * s2 * tau : s;
+        const hs = (g * s2 * tau + 2 * half) / 2;
+        const dB = s - r + hs;
+        const dA = r + hs - s;
+        const lB = AS.A * mB * Math.exp(-AS.k * dB);
+        const lA = AS.A * mA * Math.exp(-AS.k * dA);
+        const tJump = (i + 1) * AS_DT;
+        const tB = t + restB / lB;
+        const tA = t + restA / lA;
+        const tSB = cl && jB < regB.times.length ? regB.times[jB] : Infinity;
+        const tSA = cl && jA < regA.times.length ? regA.times[jA] : Infinity;
+        const next = Math.min(tJump, tB, tA, tSB, tSA);
+        restB -= lB * (next - t);
+        restA -= lA * (next - t);
+        t = next;
+        if (next === tJump) {
+          s += ups[i] ? kick : -kick;
+          i += 1;
+          if (i === AS.steps) break;
+        } else if (next === tB) {
+          q += 1;
+          x -= s - dB;
+          fills += 1;
+          if (informed && nth(pool.iB, nB, unit) < WORLD.pi) s -= WORLD.jump;
+          nB += 1;
+          restB = nth(pool.eB, nB, exp1);
+          path.push([t, q]);
+        } else if (next === tA) {
+          q -= 1;
+          x += s + dA;
+          fills += 1;
+          if (informed && nth(pool.iA, nA, unit) < WORLD.pi) s += WORLD.jump;
+          nA += 1;
+          restA = nth(pool.eA, nA, exp1);
+          path.push([t, q]);
+        } else if (next === tSB) {
+          mB = toggle(mB);
+          jB += 1;
+        } else {
+          mA = toggle(mA);
+          jA += 1;
+        }
+      }
+      return { pnl: x + q * s, q, fills, path };
+    });
   }
 
-  // Reference results of simulateDay with createRng(20261112), 20 000 days each (rounded; recomputed and checked
-  // by an independent simulation). sym: quotes around s, inv: around r; ce: certainty equivalent computed exactly
-  // with u over all days, −(1/γ) ln mean(e^{−γ·profit}). For Ben it is stable (about 63 € in every run). For Anna it
-  // is driven by a few very bad days and jumps from run to run: over 20 000 days mostly between 40 € and 56 €
-  // (independent runs gave 42.6 to 55.8; one run of 200 000 days even 33.7), so only that range is quoted.
+  // Reference results of simulateDay over 20 000 days (rounded; the typical value of six independent runs, which
+  // differ by up to 0.6 in Anna's SD of profit and by at most 0.4 elsewhere; recomputed by an independent event-based simulation, and for Anna
+  // checked against Poisson theory: 91.9 fills a day, SD of the final inventory √91.9 ≈ 9.59, mean profit 68.0 €).
+  // A finer price grid (1000 or 2000 jumps a day) changes no figure by more than about 0.15. The paper's
+  // grid (at most one fill per side and step, probability capped at 1) gave smaller swings: Anna 13.2 € and 8.4 shares,
+  // Ben 6.5 € and 2.9 shares. sym: quotes around s, inv: around r; ce: certainty equivalent computed exactly with u
+  // over all days, −(1/γ) ln mean(e^{−γ·profit}). For Ben it is stable (61.3 € to 61.5 € in 20 runs). For Anna it is
+  // driven by a few very bad days and jumps from run to run (20 runs: 39.3 € to 53.4 €, 18 of them between 43 € and
+  // 54 €), so only that range is quoted.
   const REF = {
     days: 20000,
-    sym: { mean: 68, sd: 13.2, sdQ: 8.4, fills: 92, ceLo: 40, ceHi: 56 },
-    inv: { mean: 64.9, sd: 6.5, sdQ: 2.9, fills: 97, ce: 63 },
-    g05: { mean: 48.6, sd: 5.9, sdQ: 2 },
+    sym: { mean: 68, sd: 15.1, sdQ: 9.6, fills: 92, ceLo: 43, ceHi: 54 },
+    inv: { mean: 64, sd: 7.3, sdQ: 3.4, fills: 98, ce: 61 },
+    g05: { mean: 47.1, sd: 6, sdQ: 2.3 },
     worlds: {
-      model: { mean: 64.9, sd: 6.5, sdQ: 2.9 },
-      informed: { mean: 58.6, sd: 7.1, sdQ: 2.9 },
-      cluster: { mean: 61.4, sd: 9.4, sdQ: 4.5 }
+      model: { mean: 64, sd: 7.3, sdQ: 3.4 },
+      informed: { mean: 55.7, sd: 7.7, sdQ: 3.4 },
+      cluster: { mean: 60.5, sd: 10.6, sdQ: 5.3 }
     }
   };
 
@@ -471,13 +529,12 @@
       clear(invBox);
       clear(histBox);
       clear(table);
-      const steps = d.last ? d.last[0].path.length - 1 : AS.steps;
-      const M = d.last ? Math.max(6, Math.ceil(Math.max(...d.last[0].path.map(Math.abs), ...d.last[1].path.map(Math.abs)) / 2) * 2) : 6;
+      const M = d.last ? Math.max(6, Math.ceil(Math.max(...d.last[0].path.map((p) => Math.abs(p[1])), ...d.last[1].path.map((p) => Math.abs(p[1]))) / 2) * 2) : 6;
       const ci = SL.Chart(invBox, { x: [0, 1], y: [-M, M], height: 170, xLabel: L('Zeit (Tag)', 'time (day)'), xTicks: [0, 0.25, 0.5, 0.75, 1], yTicks: [-M, -M / 2, 0, M / 2, M], xFormat: (v) => num(v, 2), yFormat: (v) => num(v, 0) });
       ci.hline(0, { cls: 'c-muted' });
       if (d.last) {
-        ci.step(d.last[0].path.map((v, i) => [i / steps, v]), { cls: 'c-theory' });
-        ci.step(d.last[1].path.map((v, i) => [i / steps, v]), { cls: 'c-emp' });
+        ci.step(d.last[0].path, { cls: 'c-theory', until: AS.T });
+        ci.step(d.last[1].path, { cls: 'c-emp', until: AS.T });
       }
       if (d.days) {
         const all = d.pnl[0].concat(d.pnl[1]);
@@ -977,11 +1034,11 @@
         options: [
           { value: 'frozen', label: L('Du hältst dein Inventar bis T, ohne weiter zu quotieren', 'You hold your inventory until T without quoting any further') },
           { value: 'drift', label: L('Der Mittelkurs hat keine Drift', 'The mid-price has no drift'), why: L('Das nimmt auch das volle Modell an: Der Kurs ist dort ebenfalls eine Brownsche Bewegung ohne Drift.', 'The full model assumes that too: there the price is also a Brownian motion without drift.') },
-          { value: 'normal', label: L('Der Wert am Ende ist normalverteilt', 'The value at the end is normally distributed'), why: L('Das folgt aus der Brownschen Bewegung, solange q fest bleibt – kein zusätzlicher Trick.', 'That follows from Brownian motion as long as q stays fixed – no extra trick.') }
+          { value: 'normal', label: L('Der Mittelkurs am Ende ist normalverteilt', 'The mid-price at the end is normally distributed'), why: L(T`Das gilt auch im vollen Modell: Der Mittelkurs ist dort dieselbe Brownsche Bewegung, \(s_T\) also ebenfalls normalverteilt.`, T`That holds in the full model too: the mid-price is the same Brownian motion there, so \(s_T\) is normally distributed as well.`) }
         ],
         answer: 'frozen',
-        explain: L('<p>Im vollen Modell quotierst du weiter, und jeder Fill ändert q. Avellaneda und Stoikov (2008) lösen das mit einer Gleichung für den bestmöglichen erwarteten Nutzen (der Hamilton-Jacobi-Bellman-Gleichung) und einer Näherung in kleinen Potenzen von q. In dieser Näherung finden sie dasselbe r = s − qγσ²(T − t). Die Skizze zeigt, woher die Formel kommt; die volle Herleitung braucht Werkzeug, das dieser Kurs nicht lehrt.</p>',
-          '<p>In the full model you keep quoting, and every fill changes q. Avellaneda and Stoikov (2008) solve this with an equation for the best attainable expected utility (the Hamilton–Jacobi–Bellman equation) and an approximation in small powers of q. In this approximation they find the same r = s − qγσ²(T − t). The sketch shows where the formula comes from; the full derivation needs tools this course does not teach.</p>')
+        explain: L(T`<p>Weil \(q\) fest bleibt, ist in der Skizze auch dein Endvermögen \(x + q\,s_T\) normalverteilt; nur deshalb gilt die Regel \(\text{CE} = m - \tfrac{\gamma}{2}v\) exakt. Im vollen Modell quotierst du weiter, jeder Fill ändert \(q\), und dein Endvermögen ist nicht mehr normalverteilt. Avellaneda und Stoikov (2008) lösen das mit einer Gleichung für den bestmöglichen erwarteten Nutzen (der Hamilton-Jacobi-Bellman-Gleichung) und einer Näherung in kleinen Potenzen von q. In dieser Näherung finden sie dasselbe r = s − qγσ²(T − t). Die Skizze zeigt, woher die Formel kommt; die volle Herleitung braucht Werkzeug, das dieser Kurs nicht lehrt.</p>`,
+          T`<p>Because \(q\) stays fixed, in the sketch your final wealth \(x + q\,s_T\) is normally distributed too; only for that reason does the rule \(\text{CE} = m - \tfrac{\gamma}{2}v\) hold exactly. In the full model you keep quoting, every fill changes \(q\), and your final wealth is no longer normally distributed. Avellaneda and Stoikov (2008) solve this with an equation for the best attainable expected utility (the Hamilton–Jacobi–Bellman equation) and an approximation in small powers of q. In this approximation they find the same r = s − qγσ²(T − t). The sketch shows where the formula comes from; the full derivation needs tools this course does not teach.</p>`)
       },
       {
         type: 'number',
@@ -1247,6 +1304,10 @@
   const L4_D = 0.8;
   const L4_P = AS.A * Math.exp(-AS.k * L4_D) * AS_DT;
   const L4_PER_DAY = AS.A * Math.exp(-AS.k * L4_D);
+  // Probability of at least one fill in that time, and λΔt for Ben's ask with γ = 0.5 and q = 1 at the start of the day.
+  const L4_ANY = 1 - Math.exp(-L4_P);
+  const L4_HOT = { q: 1, g: 0.5 };
+  const L4_HOT_RATE = AS.A * Math.exp(-AS.k * askDist(L4_HOT.q, L4_HOT.g, AS.sig, AS.T, AS.k)) * AS_DT;
   const L4_Q = 2;
   const L4_TAU = AS.T - 0.5;
   const L4_SHIFT = round6(L4_Q * AS.g * AS.sig * AS.sig * L4_TAU);
@@ -1260,8 +1321,8 @@
   const L4_CE_DIFF = L4_CE_B - L4_CE_A;
   const L4_NH = { ma: 50, sa: 20, mb: 45, sb: 5, g: 0.05 };
   const L4_NH_ANS = ceNormal(L4_NH.mb, L4_NH.sb * L4_NH.sb, L4_NH.g) - ceNormal(L4_NH.ma, L4_NH.sa * L4_NH.sa, L4_NH.g);
-  const SIM_GIVEN = L(`Simulation mit den Parametern von Avellaneda und Stoikov (σ = 2, A = 140, κ = 1,5, γ = 0,1, ein Tag in 200 Schritten): Anna quotiert symmetrisch um den Mittelkurs s, Ben um seinen Reservationspreis r, beide mit demselben Spread.`,
-    'Simulation with the parameters of Avellaneda and Stoikov (σ = 2, A = 140, κ = 1.5, γ = 0.1, one day in 200 steps): Anna quotes symmetrically around the mid-price s, Ben around his reservation price r, both with the same spread.');
+  const SIM_GIVEN = L(`Simulation nach Avellaneda und Stoikov, leicht abgewandelt (σ = 2, A = 140, κ = 1,5, γ = 0,1; ein Tag, Fills als Poisson-Ankünfte): Anna quotiert symmetrisch um den Mittelkurs s, Ben um seinen Reservationspreis r, beide stets mit demselben Spread.`,
+    'Simulation after Avellaneda and Stoikov, slightly adapted (σ = 2, A = 140, κ = 1.5, γ = 0.1; one day, fills as Poisson arrivals): Anna quotes symmetrically around the mid-price s, Ben around his reservation price r, both always with the same spread.');
 
   SL.registerCardLesson({
     id: 'm8-simulation',
@@ -1299,29 +1360,30 @@
       {
         type: 'info',
         title: L('Die Simulation', 'The simulation'),
-        body: L(T`<p>Wir nehmen die Simulation aus dem Aufsatz von Avellaneda und Stoikov (2008). Ein Handelstag hat 200 Schritte. In jedem Schritt bewegt sich der Mittelkurs um \(\pm\sigma\sqrt{\Delta t}\), und eine Quote im Abstand \(\delta\) wird mit Wahrscheinlichkeit \(A e^{-\kappa\delta}\Delta t\) gefüllt. Beide nutzen den optimalen Spread aus Lektion 3. Am Tagesende zählt Bargeld plus \(q \cdot s_T\).</p>`,
-          T`<p>We use the simulation from the paper by Avellaneda and Stoikov (2008). A trading day has 200 steps. In each step the mid-price moves by \(\pm\sigma\sqrt{\Delta t}\), and a quote at distance \(\delta\) is filled with probability \(A e^{-\kappa\delta}\Delta t\). Both use the optimal spread from lesson 3. At the end of the day, cash plus \(q \cdot s_T\) counts.</p>`),
+        body: L(T`<p>Wir übernehmen, leicht abgewandelt, das Experiment aus dem Aufsatz von Avellaneda und Stoikov (2008). Der Mittelkurs springt ${AS.steps}-mal am Tag um \(\pm\sigma\sqrt{\Delta t}\). Eine Quote im Abstand \(\delta\) wird mit der Rate \(A e^{-\kappa\delta}\) gefüllt, als Poisson-Prozess (Prozesse 1). Nach jedem Fill und jedem Kurssprung setzen beide ihre Quotes neu, mit dem optimalen Spread aus Lektion 3. Am Tagesende zählt Bargeld plus \(q \cdot s_T\).</p>`,
+          T`<p>We take over, slightly adapted, the experiment from the paper by Avellaneda and Stoikov (2008). The mid-price jumps ${AS.steps} times a day by \(\pm\sigma\sqrt{\Delta t}\). A quote at distance \(\delta\) is filled at the rate \(A e^{-\kappa\delta}\), as a Poisson process (Processes 1). After every fill and every price jump both set their quotes anew, with the optimal spread from lesson 3. At the end of the day, cash plus \(q \cdot s_T\) counts.</p>`),
         widget: (el) => el.appendChild(tableBox([L('Parameter', 'Parameter'), L('Wert', 'Value')], [
           [L('Mittelkurs zu Beginn', 'mid-price at the start'), eur(AS.s0, 0)],
           [L('Volatilität σ', 'volatility σ'), L(num(AS.sig, 0) + ' € pro √Tag', '€' + num(AS.sig, 0) + ' per √day')],
-          [L('Schritte', 'steps'), L(AS.steps + ' pro Tag, Δt = ' + num(AS_DT, 3), AS.steps + ' per day, Δt = ' + num(AS_DT, 3))],
+          [L('Kurssprünge', 'price jumps'), L(AS.steps + ' pro Tag, Δt = ' + num(AS_DT, 3), AS.steps + ' per day, Δt = ' + num(AS_DT, 3))],
           [L('Fill-Intensität', 'fill intensity'), 'A = ' + AS.A + L(' pro Tag, κ = ', ' per day, κ = ') + num(AS.k, 1) + L(' pro €', ' per €')],
           [L('Risikoaversion', 'risk aversion'), 'γ = ' + num(AS.g, 1) + L(' pro €', ' per €')]
         ]))
       },
       {
         type: 'number',
-        given: L(T`Simulation: \(A = ${AS.A}\) pro Tag, \(\kappa = ${tex(AS.k)}\) pro €, \(\Delta t = ${tex(AS_DT)}\) Tag; Fill-Wahrscheinlichkeit pro Schritt \(A e^{-\kappa\delta}\Delta t\).`,
-          T`Simulation: \(A = ${AS.A}\) per day, \(\kappa = ${tex(AS.k)}\) per €, \(\Delta t = ${tex(AS_DT)}\) day; fill probability per step \(A e^{-\kappa\delta}\Delta t\).`),
-        body: L(T`<p>Eine Quote liegt \(\delta = ${tex(L4_D)}\) € vom Mittelkurs entfernt. Wie wahrscheinlich wird sie in einem Schritt gefüllt?</p>`,
-          T`<p>A quote lies \(\delta = ${tex(L4_D)}\) € away from the mid-price. How likely is it to be filled in one step?</p>`),
+        given: L(T`Simulation: Fills einer Quote im Abstand \(\delta\) kommen als Poisson-Prozess mit der Rate \(A e^{-\kappa\delta}\) pro Tag; \(A = ${AS.A}\), \(\kappa = ${tex(AS.k)}\) pro €. Zwischen zwei Kurssprüngen vergeht \(\Delta t = ${tex(AS_DT)}\) Tag.`,
+          T`Simulation: fills of a quote at distance \(\delta\) arrive as a Poisson process with the rate \(A e^{-\kappa\delta}\) per day; \(A = ${AS.A}\), \(\kappa = ${tex(AS.k)}\) per €. Between two price jumps, \(\Delta t = ${tex(AS_DT)}\) day passes.`),
+        body: L(T`<p>Eine Quote liegt \(\delta = ${tex(L4_D)}\) € vom Mittelkurs entfernt. Wie viele Fills erwartest du für sie im Mittel zwischen zwei Kurssprüngen?</p>`,
+          T`<p>A quote lies \(\delta = ${tex(L4_D)}\) € away from the mid-price. How many fills do you expect for it on average between two price jumps?</p>`),
         answer: L4_P,
+        percentHint: false,
         mistakes: distinct(L4_P, [
-          { value: L4_PER_DAY, message: L('Das ist die Intensität pro Tag. Pro Schritt kommt der Faktor Δt dazu.', 'That is the intensity per day. Per step, multiply by Δt.') },
+          { value: L4_PER_DAY, message: L('Das ist die Rate pro Tag. Für die Zeit Δt kommt der Faktor Δt dazu.', 'That is the rate per day. For the time Δt, multiply by Δt.') },
           { value: AS.A * AS_DT, message: L(T`Der Faktor \(e^{-\kappa\delta}\) fehlt.`, T`The factor \(e^{-\kappa\delta}\) is missing.`) }
         ]),
-        explain: L(T`<p>\(${AS.A} \cdot e^{-${tex(AS.k * L4_D)}} \cdot ${tex(AS_DT)} \approx ${tex(L4_P, 3)}\): etwa in jedem fünften Schritt. Bliebe die Quote den ganzen Tag dort, wären das im Mittel \(${AS.A}\,e^{-${tex(AS.k * L4_D)}} \approx ${tex(L4_PER_DAY, 1)}\) Fills.</p>`,
-          T`<p>\(${AS.A} \cdot e^{-${tex(AS.k * L4_D)}} \cdot ${tex(AS_DT)} \approx ${tex(L4_P, 3)}\): in about every fifth step. If the quote stayed there all day, that would be \(${AS.A}\,e^{-${tex(AS.k * L4_D)}} \approx ${tex(L4_PER_DAY, 1)}\) fills on average.</p>`)
+        explain: L(T`<p>\(\lambda\Delta t = ${AS.A} \cdot e^{-${tex(AS.k * L4_D)}} \cdot ${tex(AS_DT)} \approx ${tex(L4_P, 3)}\). Mindestens ein Fill kommt mit Wahrscheinlichkeit \(1 - e^{-\lambda\Delta t} \approx ${tex(L4_ANY, 2)}\) (Prozesse 1) – fast dasselbe, solange \(\lambda\Delta t\) klein ist. Für eine Quote jenseits des Mittelkurses, etwa Bens Ask mit \(\gamma = ${tex(L4_HOT.g)}\) und \(q = ${L4_HOT.q}\) am Morgen, ist aber \(\lambda\Delta t \approx ${tex(L4_HOT_RATE, 2)}\) – als Wahrscheinlichkeit unmöglich. Darum kommen die Fills hier als Poisson-Ankünfte und nicht als ein Münzwurf je Schritt.</p>`,
+          T`<p>\(\lambda\Delta t = ${AS.A} \cdot e^{-${tex(AS.k * L4_D)}} \cdot ${tex(AS_DT)} \approx ${tex(L4_P, 3)}\). At least one fill comes with probability \(1 - e^{-\lambda\Delta t} \approx ${tex(L4_ANY, 2)}\) (Processes 1) – almost the same, as long as \(\lambda\Delta t\) is small. For a quote beyond the mid-price, though, say Ben’s ask with \(\gamma = ${tex(L4_HOT.g)}\) and \(q = ${L4_HOT.q}\) in the morning, \(\lambda\Delta t \approx ${tex(L4_HOT_RATE, 2)}\) – impossible as a probability. That is why the fills here arrive as Poisson arrivals and not as one coin toss per step.</p>`)
       },
       {
         type: 'number',
@@ -1355,8 +1417,8 @@
         body: L('<p>Anna und Ben sehen dieselben Kursverläufe und dieselben Zufallszahlen für die Fills. Oben: das Inventar am letzten simulierten Tag; darunter: die Gewinne aller Tage; in der Tabelle: Mittelwerte und Streuungen. Simuliere mindestens 600 Tage. Danach kannst du andere Werte von γ ausprobieren.</p>',
           '<p>Anna and Ben see the same price paths and the same random numbers for fills. At the top: the inventory on the last simulated day; below: the profits of all days; in the table: means and spreads. Simulate at least 600 days. Afterwards you can try other values of γ.</p>'),
         widget: strategySim,
-        explain: L('<p>Bens Gewinne liegen viel enger beisammen, sein Inventar bleibt nahe 0. Im Mittel verdient er etwas weniger. Das ist ein Ergebnis dieser Simulation mit diesen Parametern (γ = 0,1), keine Aussage über echte Märkte.</p>',
-          '<p>Ben’s profits lie much closer together, and his inventory stays near 0. On average he earns a little less. This is a result of this simulation with these parameters (γ = 0.1), not a claim about real markets.</p>')
+        explain: L(T`<p>Bens Gewinne liegen viel enger beisammen, sein Inventar bleibt nahe 0. Im Mittel verdient er etwas weniger. Diese Richtung ist robust; die genauen Zahlen hängen vom Zufall und von den Details der Simulation ab. Abgewandelt gegenüber dem Aufsatz: Dort quotiert Anna mit festem Spread, dem Tagesmittel von Bens Spread (${eur(AS_MEAN_SPREAD, 2)}), und jede Seite wird je Schritt höchstens einmal gefüllt, mit Wahrscheinlichkeit \(A e^{-\kappa\delta}\Delta t\). Das dämpft die Schwankungen; hier streuen Gewinn und Inventar etwas stärker. Keine Aussage über echte Märkte.</p>`,
+          T`<p>Ben’s profits lie much closer together, and his inventory stays near 0. On average he earns a little less. This direction is robust; the exact numbers depend on chance and on the details of the simulation. Adapted from the paper: there Anna quotes with a fixed spread, the day’s mean of Ben’s spread (${eur(AS_MEAN_SPREAD, 2)}), and each side is filled at most once per step, with probability \(A e^{-\kappa\delta}\Delta t\). That damps the swings; here profit and inventory spread somewhat more. No claim about real markets.</p>`)
       },
       {
         type: 'choice',
@@ -1913,7 +1975,8 @@
         const d = c.ask ? askDist(c.q, c.g, c.sig, c.tau, c.k) : bidDist(c.q, c.g, c.sig, c.tau, c.k);
         // Two slips that cancel – the risk-neutral 1/κ and the missing γσ²(T − t)/2 – must not land within the tolerance.
         const slip = 1 / c.k - markup(c.g, c.k) - (c.g * c.sig * c.sig * c.tau) / 2;
-        return Math.abs(d) >= 0.1 && Math.abs(slip) > 0.02 * Math.abs(d);
+        // Nor may the distance happen to repeat a given number (0.498 next to γ = 0.5).
+        return Math.abs(d) >= 0.1 && Math.abs(slip) > 0.02 * Math.abs(d) && ![c.g, c.sig, c.k].some((v) => SL.ui.isCorrect(v, { answer: d }));
       }, { q: 2, g: 0.2, sig: 1, tau: 4, k: 0.5, ask: true });
     const band = round6(p.g * p.sig * p.sig * p.tau);
     const star = markup(p.g, p.k);
@@ -2015,13 +2078,16 @@
 
   // Difficulty 3: the edge per fill after fees and informed traders, measured against the mid-price shortly after.
   function pNetEdge(rng) {
-    const p = until(() => ({ h: rng.pick([1, 1.5, 2, 2.5, 3]), f: rng.pick([0, 0.2, 0.3, 0.5]), pi: rng.pick([0.1, 0.2, 0.25, 0.3]), j: rng.pick([2, 4, 5, 6]) }),
-      (c) => Math.abs(c.h - c.f - c.pi * c.j) >= 0.1, { h: 2, f: 0.3, pi: 0.2, j: 4 });
+    // Always a fee (a fee of 0 would leave the step empty); the answer must not repeat a given number.
+    const p = until(() => ({ h: rng.pick([1, 1.5, 2, 2.5, 3]), f: rng.pick([0.1, 0.2, 0.3, 0.5]), pi: rng.pick([0.1, 0.2, 0.25, 0.3]), j: rng.pick([2, 4, 5, 6]) }),
+      (c) => Math.abs(c.h - c.f - c.pi * c.j) >= 0.1 && ![c.h, c.f, c.pi].some((v) => SL.ui.isCorrect(v, { answer: round6(c.h - c.f - c.pi * c.j) })),
+      { h: 2, f: 0.3, pi: 0.2, j: 4 });
     const loss = round6(p.pi * p.j);
     const answer = round6(p.h - p.f - loss);
+    const ask = p.h === 1 ? L('1 Cent', '1 cent') : cents(p.h, 1);
     return {
-      prompt: L(`<p>Dein Ask liegt ${cents(p.h, 1)} über dem Mittelkurs; jeder Fill kostet eine Gebühr von ${cents(p.f, 1)}. ${num(100 * p.pi, 0)} % der Käufer sind informiert: Nach ihrem Kauf steigt der Mittelkurs um ${cents(p.j, 0)}, nach den übrigen bleibt er im Mittel gleich. Was verdienst du im Mittel pro Fill, gemessen am Mittelkurs kurz danach? (Ein Verlust ist negativ.)</p>`,
-        `<p>Your ask lies ${cents(p.h, 1)} above the mid-price; each fill costs a fee of ${cents(p.f, 1)}. ${num(100 * p.pi, 0)}% of the buyers are informed: after their purchase the mid-price rises by ${cents(p.j, 0)}, after the others it stays the same on average. What do you earn on average per fill, measured against the mid-price shortly afterwards? (A loss is negative.)</p>`),
+      prompt: L(`<p>Dein Ask liegt ${ask} über dem Mittelkurs; jeder Fill kostet eine Gebühr von ${cents(p.f, 1)}. ${num(100 * p.pi, 0)} % der Käufer sind informiert: Nach ihrem Kauf steigt der Mittelkurs um ${cents(p.j, 0)}, nach den übrigen bleibt er im Mittel gleich. Was verdienst du im Mittel pro Fill, gemessen am Mittelkurs kurz danach? (Ein Verlust ist negativ.)</p>`,
+        `<p>Your ask lies ${ask} above the mid-price; each fill costs a fee of ${cents(p.f, 1)}. ${num(100 * p.pi, 0)}% of the buyers are informed: after their purchase the mid-price rises by ${cents(p.j, 0)}, after the others it stays the same on average. What do you earn on average per fill, measured against the mid-price shortly afterwards? (A loss is negative.)</p>`),
       answer,
       percentHint: false,
       unit: CENT,
@@ -2066,8 +2132,8 @@
     const c = rng.pick(RES_CASES);
     const answer = round6(c.s - c.shift);
     const story = c.q > 0
-      ? L(`Du hast ${c.q} Aktien gekauft und noch nicht weiterverkauft.`, `You have bought ${c.q} shares and not yet sold them on.`)
-      : L(`Du hast ${-c.q} Aktien leerverkauft (short).`, `You have sold ${-c.q} shares short.`);
+      ? L(`Du hast ${c.q} ${c.q === 1 ? 'Aktie' : 'Aktien'} gekauft und noch nicht weiterverkauft.`, `You have bought ${c.q} ${c.q === 1 ? 'share' : 'shares'} and not yet sold ${c.q === 1 ? 'it' : 'them'} on.`)
+      : L(`Du hast ${-c.q} ${c.q === -1 ? 'Aktie' : 'Aktien'} leerverkauft (short).`, `You have sold ${-c.q} ${c.q === -1 ? 'share' : 'shares'} short.`);
     return {
       prompt: L(T`<p>${story} ${resText(c)} Um welchen Preis legst du Bid und Ask im Modell von Avellaneda und Stoikov – wie groß ist dein Reservationspreis \(r\)?</p>`,
         T`<p>${story} ${resText(c)} Around which price do you place bid and ask in the model of Avellaneda and Stoikov – what is your reservation price \(r\)?</p>`),

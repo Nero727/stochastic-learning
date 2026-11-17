@@ -1558,7 +1558,7 @@
       a = rng.pick([2, 3, 4, 5, 10, -1, -2, 0.5]);
       b = rng.pick([-5, -3, -2, -1, 1, 2, 3, 4, 10]);
       answer = a * mu + b;
-    } while (Math.abs(answer) < 0.1);
+    } while (Math.abs(answer) < 0.1 || SL.ui.isCorrect(mu, { answer })); // E[−X + 3] = 1.5 for E[X] = 1.5 would just repeat it
     const coef = a === -1 ? '-' : tex(a);
     const sign = b < 0 ? '-' : '+';
     const y = coef + 'X ' + sign + ' ' + tex(Math.abs(b));
@@ -1781,7 +1781,8 @@
   function breakEven(rng) {
     const gain = rng.pick([1, 2, 3]);
     if (rng.bernoulli(0.5)) {
-      const loss = rng.pick([1, 2, 3, 4, 5, 6, 8]);
+      let loss;
+      do { loss = rng.pick([1, 2, 3, 4, 5, 6, 8]); } while (loss === gain); // gain = loss would give ½ at a glance
       const answer = loss / (gain + loss);
       return {
         prompt: L('<p>Bei jedem Fill deiner Quote verdienst du ' + ticks(gain) + ', wenn die Gegenseite uninformiert ist. Ist sie informiert, verlierst du ' + ticks(loss) + '. Wie groß muss die Wahrscheinlichkeit p für „uninformiert“ mindestens sein, damit sich die Quote im Schnitt lohnt (erwarteter Gewinn mindestens 0)?</p>',
@@ -1938,7 +1939,7 @@
       m = rng.pick([3, 4, 5, 6, 8]);
       c = rng.pick([0.1, 0.2, 0.3, 0.5]);
       answer = round2(h - q * m - c);
-    } while (Math.abs(answer) < 0.05);
+    } while (Math.abs(answer) < 0.05 || [h, q, c].some((x) => SL.ui.isCorrect(x, { answer }))); // not a repeat of a given number
     const note = answer < 0
       ? L(' Negativ: Die Informierten fressen den Spread auf – du müsstest breiter quotieren.', ' Negative: the informed traders eat up the spread – you would have to quote wider.')
       : '';

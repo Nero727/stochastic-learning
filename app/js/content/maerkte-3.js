@@ -720,8 +720,8 @@
       {
         type: 'number',
         noHelp: true,
-        body: L(T`<p>Vereinfachtes Modell eines Desks: Ungleichgewicht und Kursänderung der nächsten Minute haben Mittelwert 0, \(s_x = ${TR4.sx}\) Lots, \(s_y = ${TR4.sy}\) Ticks, \(\rho = ${tex(TR4.rho)}\). Gerade wurden ${TR4.x} Lots mehr gekauft als verkauft. Um wie viele Ticks erwartest du den Mittelkurs in der nächsten Minute verschoben?</p>`,
-          T`<p>A desk’s simplified model: imbalance and next-minute price change have mean 0, \(s_x = ${TR4.sx}\) lots, \(s_y = ${TR4.sy}\) ticks, \(\rho = ${tex(TR4.rho)}\). Just now ${TR4.x} more lots were bought than sold. By how many ticks do you expect the mid-price to move in the next minute?</p>`),
+        body: L(T`<p>Vereinfachtes Modell eines Desks: Ungleichgewicht und Kursänderung der nächsten Minute haben Mittelwert 0, \(s_x = ${TR4.sx}\) Lots, \(s_y = ${TR4.sy}\) Ticks, \(\rho = ${tex(TR4.rho)}\), und die erwartete Kursänderung hängt linear vom Ungleichgewicht ab. Gerade wurden ${TR4.x} Lots mehr gekauft als verkauft. Um wie viele Ticks erwartest du den Mittelkurs in der nächsten Minute verschoben?</p>`,
+          T`<p>A desk’s simplified model: imbalance and next-minute price change have mean 0, \(s_x = ${TR4.sx}\) lots, \(s_y = ${TR4.sy}\) ticks, \(\rho = ${tex(TR4.rho)}\), and the expected price change depends linearly on the imbalance. Just now ${TR4.x} more lots were bought than sold. By how many ticks do you expect the mid-price to move in the next minute?</p>`),
         answer: TR4_F,
         unit: TICKS,
         percentHint: false,
@@ -730,8 +730,8 @@
           { value: round6(TR4.rho * TR4.x), message: L('ρ allein hat keine Einheit. Die Steigung ist ρ·s_y/s_x Ticks pro Lot.', 'ρ alone has no unit. The slope is ρ·s_y/s_x ticks per lot.') },
           { value: round6(TR4.rho * TR4.sx / TR4.sy * TR4.x), message: L('Verhältnis umgedreht: s_y/s_x, nicht s_x/s_y.', 'Ratio upside down: s_y/s_x, not s_x/s_y.') }
         ],
-        explain: L(T`<p>\(\hat\beta = ${tex(TR4.rho)} \cdot \tfrac{${TR4.sy}}{${TR4.sx}} = ${tex(TR4_B)}\) Ticks pro Lot, \(\hat\alpha = 0\) (beide Mittelwerte 0). Vorhersage \(${tex(TR4_B)} \cdot ${TR4.x} = ${tex(TR4_F)}\) Ticks – ein Grund, die Quotes nach oben zu verschieben.</p>`,
-          T`<p>\(\hat\beta = ${tex(TR4.rho)} \cdot \tfrac{${TR4.sy}}{${TR4.sx}} = ${tex(TR4_B)}\) ticks per lot, \(\hat\alpha = 0\) (both means are 0). Forecast \(${tex(TR4_B)} \cdot ${TR4.x} = ${tex(TR4_F)}\) ticks – a reason to shift the quotes up.</p>`)
+        explain: L(T`<p>Hängt der Erwartungswert linear vom Ungleichgewicht ab, ist er die Regressionsgerade: \(\hat\beta = ${tex(TR4.rho)} \cdot \tfrac{${TR4.sy}}{${TR4.sx}} = ${tex(TR4_B)}\) Ticks pro Lot, \(\hat\alpha = 0\) (beide Mittelwerte 0). Vorhersage \(${tex(TR4_B)} \cdot ${TR4.x} = ${tex(TR4_F)}\) Ticks – ein Grund, die Quotes nach oben zu verschieben.</p>`,
+          T`<p>If the expectation depends linearly on the imbalance, it is the regression line: \(\hat\beta = ${tex(TR4.rho)} \cdot \tfrac{${TR4.sy}}{${TR4.sx}} = ${tex(TR4_B)}\) ticks per lot, \(\hat\alpha = 0\) (both means are 0). Forecast \(${tex(TR4_B)} \cdot ${TR4.x} = ${tex(TR4_F)}\) ticks – a reason to shift the quotes up.</p>`)
       }
     ]
   });
@@ -877,8 +877,8 @@
         unit: TICKS,
         percentHint: false,
         mistakes: [{ value: -F5_E[4], message: L('Residuum = beobachtet minus vorhergesagt: e = y − ŷ.', 'Residual = observed minus predicted: e = y − ŷ.') }],
-        explain: L(T`<p>\(e = ${D5Y[4]} - ${tex(F5_HAT[4])} = ${tex(F5_E[4])}\) Ticks. Alle fünf Residuen: \(${F5_E.map(signed).join(';\ ')}\) – ihre Summe ist 0, wie bei jeder Kleinste-Quadrate-Geraden.</p>`,
-          T`<p>\(e = ${D5Y[4]} - ${tex(F5_HAT[4])} = ${tex(F5_E[4])}\) ticks. All five residuals: \(${F5_E.map(signed).join(',\ ')}\) – their sum is 0, as for every least-squares line.</p>`)
+        explain: L(T`<p>\(e = ${D5Y[4]} - ${tex(F5_HAT[4])} = ${tex(F5_E[4])}\) Ticks. Alle fünf Residuen: \(${F5_E.map(signed).join(';\ ')}\) – ihre Summe ist 0, wie bei jeder Kleinste-Quadrate-Geraden mit Achsenabschnitt. (Bei einer Geraden durch den Nullpunkt wie in Lektion 1 muss das nicht gelten.)</p>`,
+          T`<p>\(e = ${D5Y[4]} - ${tex(F5_HAT[4])} = ${tex(F5_E[4])}\) ticks. All five residuals: \(${F5_E.map(signed).join(',\ ')}\) – their sum is 0, as for every least-squares line with an intercept. (For a line through the origin, as in lesson 1, this need not hold.)</p>`)
       },
       {
         type: 'number',
@@ -888,7 +888,7 @@
         answer: F5_SSR,
         percentHint: false,
         mistakes: [
-          { value: 0, message: L('Das ist die Summe der Residuen selbst – bei der Kleinste-Quadrate-Geraden immer 0. Quadriere zuerst.', 'That is the sum of the residuals themselves – always 0 for the least-squares line. Square first.') },
+          { value: 0, message: L('Das ist die Summe der Residuen selbst – bei der Kleinste-Quadrate-Geraden mit Achsenabschnitt immer 0. Quadriere zuerst.', 'That is the sum of the residuals themselves – always 0 for the least-squares line with an intercept. Square first.') },
           { value: F5_ABS, message: L('Das ist die Summe der Beträge. Gefragt sind die Quadrate.', 'That is the sum of the absolute values. The question asks for the squares.') }
         ],
         scaffold: {
@@ -926,7 +926,7 @@
         answer: F5_R2,
         mistakes: [
           { value: round6(F5_SSR / F5_SST), message: L('Das ist der unerklärte Anteil. R² ist 1 minus diesen Anteil.', 'That is the unexplained share. R² is 1 minus this share.') },
-          { value: round6(F5_SST / F5_SSR), message: L('Bruch umgedreht – und R² liegt immer zwischen 0 und 1.', 'Fraction upside down – and R² always lies between 0 and 1.') }
+          { value: round6(F5_SST / F5_SSR), message: L('Bruch umgedreht – und für die Kleinste-Quadrate-Gerade mit Achsenabschnitt liegt R² in der Stichprobe zwischen 0 und 1.', 'Fraction upside down – and for the least-squares line with an intercept, R² lies between 0 and 1 in the sample.') }
         ],
         scaffold: {
           body: L(T`<p>Wie groß ist der unerklärte Anteil \(${tex(F5_SSR)}/${tex(F5_SST)}\)?</p>`, T`<p>What is the unexplained share \(${tex(F5_SSR)}/${tex(F5_SST)}\)?</p>`),
@@ -952,8 +952,8 @@
           { value: round6(F5_RHO), message: L('Das ist ρ selbst. Quadriere noch.', 'That is ρ itself. Now square it.') },
           { value: round6(F5_SXY / (F5_SXX * F5_SYY)), message: L('Die Wurzel im Nenner fällt beim Quadrieren weg, der Zähler wird aber auch quadriert.', 'The root in the denominator goes away when squaring, but the numerator is squared too.') }
         ],
-        explain: L(T`<p>\(\rho^2 = \tfrac{${tex(F5_SXY * F5_SXY)}}{${tex(F5_SXX * F5_SYY)}} = ${tex(F5_RHO2)}\) – genau \(R^2\). Bei einer Regression mit <strong>einer</strong> erklärenden Größe gilt immer \[R^2 = \rho^2.\] Mit mehreren erklärenden Größen ist \(R^2\) das Quadrat der Korrelation zwischen y und der Vorhersage \(\hat y\).</p>`,
-          T`<p>\(\rho^2 = \tfrac{${tex(F5_SXY * F5_SXY)}}{${tex(F5_SXX * F5_SYY)}} = ${tex(F5_RHO2)}\) – exactly \(R^2\). In a regression with <strong>one</strong> predictor, always \[R^2 = \rho^2.\] With several predictors, \(R^2\) is the squared correlation between y and the forecast \(\hat y\).</p>`)
+        explain: L(T`<p>\(\rho^2 = \tfrac{${tex(F5_SXY * F5_SXY)}}{${tex(F5_SXX * F5_SYY)}} = ${tex(F5_RHO2)}\) – genau \(R^2\). Für die Kleinste-Quadrate-Gerade mit Achsenabschnitt und <strong>einer</strong> erklärenden Größe gilt in der Stichprobe immer \[R^2 = \rho^2.\] Mit mehreren erklärenden Größen ist \(R^2\) das Quadrat der Korrelation zwischen y und der Vorhersage \(\hat y\). Für eine Gerade durch den Nullpunkt gilt beides nicht; dort kann \(R^2 = 1 - \sum e_i^2/\sum (y_i - \bar y)^2\) sogar negativ werden.</p>`,
+          T`<p>\(\rho^2 = \tfrac{${tex(F5_SXY * F5_SXY)}}{${tex(F5_SXX * F5_SYY)}} = ${tex(F5_RHO2)}\) – exactly \(R^2\). For the least-squares line with an intercept and <strong>one</strong> predictor, in the sample always \[R^2 = \rho^2.\] With several predictors, \(R^2\) is the squared correlation between y and the forecast \(\hat y\). Neither holds for a line through the origin; there \(R^2 = 1 - \sum e_i^2/\sum (y_i - \bar y)^2\) can even be negative.</p>`)
       },
       {
         type: 'sim',
@@ -1083,6 +1083,28 @@
   const NH4_T = round6(NH4.b / NH4_SE);
   const NH5 = { n: 101, se: SE_EX_VAL, target: 0.01 };
   const NH5_N = Math.round((NH5.n - 1) * sq(NH5.se / NH5.target)) + 1;
+  // When the formulas hold: residuals of two days against the imbalance, an even band (A) and a funnel (B).
+  // Both are made into genuine least-squares residuals (sum 0, uncorrelated with x) with standard deviation 1.
+  // Evenly spread imbalances, so that both ends of the x axis are well filled.
+  const RES_X = Array.from({ length: 40 }, (_, i) => -5.4 + 10.8 * i / 39);
+  function asResiduals(raw) {
+    const m = mean(raw);
+    const k = sum(raw.map((v, i) => (v - m) * RES_X[i])) / sum(RES_X.map(sq));
+    const r = raw.map((v, i) => v - m - k * RES_X[i]);
+    const sd = Math.sqrt(sum(r.map(sq)) / (r.length - 1));
+    return r.map((v) => v / sd);
+  }
+  const RES_DAYS = [
+    { key: 'A', e: asResiduals(design(40, 63)) },
+    { key: 'B', e: asResiduals(design(40, 102).map((z, i) => z * (0.1 + 0.5 * Math.abs(RES_X[i])))) }
+  ];
+  // A counterexample with three fixed minutes x = −1, 0, 1 and independent noise of variances 9, 1, 9:
+  // the true variance of β̂ = Σ(x − x̄)²σᵢ²/(Σ(x − x̄)²)² against the mean of the usual s_e²/Σ(x − x̄)²,
+  // where E[Σe²] = Σσᵢ²(1 − hᵢ) with the leverages hᵢ = 1/n + (xᵢ − x̄)²/Σ(x − x̄)².
+  const HET = { x: [-1, 0, 1], v: [9, 1, 9] };
+  const HET_SXX = sum(HET.x.map(sq));
+  const HET_TRUE = round6(sum(HET.x.map((x, i) => x * x * HET.v[i])) / sq(HET_SXX));
+  const HET_FORMULA = round6(sum(HET.x.map((x, i) => HET.v[i] * (1 - 1 / HET.x.length - x * x / HET_SXX))) / (HET.x.length - 2) / HET_SXX);
 
   // Many simulated days of n minutes: the fitted slopes as a histogram, for n = 20 or 80 and s_x = 1 or 2 lots.
   function slopeSim(el, api) {
@@ -1137,13 +1159,23 @@
     draw();
   }
 
+  // The residuals of the two days A and B against the imbalance.
+  function residualDays(el) {
+    RES_DAYS.forEach((d) => {
+      el.appendChild(h('p', { class: 'small', style: 'margin:8px 0 0;font-weight:600' }, L('Tag ', 'Day ') + d.key));
+      SL.Chart(chartBox(el), { x: [-6, 6], y: [-5, 5], height: 150, xLabel: X_AXIS, yLabel: L('Residuum (Ticks)', 'residual (ticks)'), xTicks: [-6, -3, 0, 3, 6], yTicks: [-4, -2, 0, 2, 4] })
+        .hline(0, { cls: 'c-muted' })
+        .dots(RES_X.map((x, i) => [x, d.e[i]]), { cls: 'c-emp', r: 3 });
+    });
+  }
+
   SL.registerCardLesson({
     id: 'm3-unsicherheit',
     area: AREA,
     level: 3,
     order: 4,
     title: L('Wie sicher ist die Steigung?', 'How certain is the slope?'),
-    minutes: 12,
+    minutes: 13,
     cards: [
       {
         type: 'predict',
@@ -1193,9 +1225,24 @@
           T`<p>As with the mean in Markets 1, the spread shrinks like \(1/\sqrt{n}\). And doubling \(s_x\) halved it too: x values far apart pin the line down more firmly, like a long lever.</p>`)
       },
       {
+        type: 'choice',
+        title: L('Wann gelten die Formeln?', 'When do the formulas hold?'),
+        body: L('<p>Das Rauschen der Simulation war bei jedem Ungleichgewicht im Mittel 0, überall gleich stark und jede Minute unabhängig neu. Die Standardfehler, t-Werte und Intervalle dieser Lektion setzen genau das voraus. Unten die Residuen zweier Tage, aufgetragen gegen das Ungleichgewicht. An welchem Tag ist eine Annahme sichtbar verletzt?</p>',
+          '<p>The noise in the simulation had mean 0 at every imbalance, the same strength everywhere, and was drawn anew and independently each minute. The standard errors, t-statistics and intervals in this lesson assume exactly that. Below are the residuals of two days, plotted against the imbalance. On which day is an assumption visibly violated?</p>'),
+        widget: residualDays,
+        options: [
+          { value: 'A', label: L('An Tag A', 'On day A'), why: L('In A bilden die Residuen ein gleich breites Band um 0 – genau das, was die Formeln annehmen.', 'In A the residuals form a band of equal width around 0 – exactly what the formulas assume.') },
+          { value: 'B', label: L('An Tag B', 'On day B') },
+          { value: 'none', label: L('An keinem – die Residuen summieren sich in beiden zu 0', 'On neither – the residuals add up to 0 in both'), why: L('Das gilt für jede Kleinste-Quadrate-Gerade mit Achsenabschnitt und prüft keine Annahme. Achte darauf, wie breit die Residuen streuen.', 'That holds for every least-squares line with an intercept and checks no assumption. Look at how widely the residuals scatter.') }
+        ],
+        answer: 'B',
+        explain: L(T`<p>In B wächst die Streuung mit \(|x|\), gerade bei den Minuten mit dem längsten Hebel. Dann schwankt \(\hat\beta\) stärker, als die übliche Formel \(s_e^2/\sum (x_i - \bar x)^2\) sagt: Bei \(x = -1, 0, 1\) mit Rauschvarianzen 9, 1, 9 ist \(\operatorname{Var}(\hat\beta) = ${tex(HET_TRUE)}\), die Formel gibt im Mittel nur ${num(HET_FORMULA, 2)}. Abhängige Minuten täuschen ebenso. Die genaue t-Schwelle für wenige Minuten verlangt zudem normalverteiltes Rauschen.</p>`,
+          T`<p>In B the scatter grows with \(|x|\), right at the minutes with the longest lever. Then \(\hat\beta\) varies more than the usual formula \(s_e^2/\sum (x_i - \bar x)^2\) says: with \(x = -1, 0, 1\) and noise variances 9, 1, 9, \(\operatorname{Var}(\hat\beta) = ${tex(HET_TRUE)}\), but the formula gives only ${num(HET_FORMULA, 2)} on average. Dependent minutes mislead in the same way. The exact t threshold for few minutes also requires normal noise.</p>`)
+      },
+      {
         type: 'number',
-        body: L(T`<p>Der <strong>Standardfehler der Steigung</strong> fasst beides zusammen: \[\operatorname{SE}(\hat\beta) = \frac{s_e}{s_x \sqrt{n - 1}},\] mit der Standardabweichung \(s_e\) der Residuen und der Stichproben-Standardabweichung \(s_x\) des Ungleichgewichts. Wie groß ist er für \(s_e = ${SE_EX.se}\) Ticks, \(s_x = ${SE_EX.sx}\) Lots und \(n = ${SE_EX.n}\) Minuten?</p>`,
-          T`<p>The <strong>standard error of the slope</strong> combines both: \[\operatorname{SE}(\hat\beta) = \frac{s_e}{s_x \sqrt{n - 1}},\] with the standard deviation \(s_e\) of the residuals and the sample standard deviation \(s_x\) of the imbalance. What is it for \(s_e = ${SE_EX.se}\) ticks, \(s_x = ${SE_EX.sx}\) lots and \(n = ${SE_EX.n}\) minutes?</p>`),
+        body: L(T`<p>Bei unabhängigem, überall gleich starkem Rauschen fasst der <strong>Standardfehler der Steigung</strong> zusammen, was n und \(s_x\) bewirken: \[\operatorname{SE}(\hat\beta) = \frac{s_e}{s_x \sqrt{n - 1}},\] mit der Standardabweichung \(s_e\) der Residuen und der Stichproben-Standardabweichung \(s_x\) des Ungleichgewichts. Wie groß ist er für \(s_e = ${SE_EX.se}\) Ticks, \(s_x = ${SE_EX.sx}\) Lots und \(n = ${SE_EX.n}\) Minuten?</p>`,
+          T`<p>For independent noise of the same strength everywhere, the <strong>standard error of the slope</strong> combines what n and \(s_x\) do: \[\operatorname{SE}(\hat\beta) = \frac{s_e}{s_x \sqrt{n - 1}},\] with the standard deviation \(s_e\) of the residuals and the sample standard deviation \(s_x\) of the imbalance. What is it for \(s_e = ${SE_EX.se}\) ticks, \(s_x = ${SE_EX.sx}\) lots and \(n = ${SE_EX.n}\) minutes?</p>`),
         answer: SE_EX_VAL,
         unit: PER_LOT,
         percentHint: false,
@@ -1255,14 +1302,14 @@
           { value: round6(T_EX.se / T_EX.b), message: L('Bruch umgedreht: die Steigung durch ihren Standardfehler.', 'Fraction upside down: the slope divided by its standard error.') },
           { value: round6(T_EX.b * T_EX.se), message: L('Teile durch den Standardfehler, statt mit ihm zu multiplizieren.', 'Divide by the standard error instead of multiplying by it.') }
         ],
-        explain: L(T`<p>\(t = ${tex(T_EX.b)}/${tex(T_EX.se)} = ${tex(T_EX_T)} > 1{,}96\): Zum Niveau 5 % (zweiseitig) verwirfst du \(\beta = 0\). Bei wenigen Daten gilt statt 1,96 die Schwelle der t-Verteilung mit \(n - 2\) Freiheitsgraden: Für die fünf Minuten aus Lektion 2 ist \(t = ${tex(F5_B)}/${tex(F5_SEB, 3)} \approx ${tex(F5_T, 2)}\), die Schwelle aber ${num(T3_Q, 2)} statt 1,96 – ${F5_T > T3_Q ? 'nur knapp signifikant' : 'nicht signifikant'}.</p>`,
-          T`<p>\(t = ${tex(T_EX.b)}/${tex(T_EX.se)} = ${tex(T_EX_T)} > 1.96\): at the 5% level (two-sided) you reject \(\beta = 0\). With few data the threshold of the t-distribution with \(n - 2\) degrees of freedom replaces 1.96: for the five minutes of lesson 2, \(t = ${tex(F5_B)}/${tex(F5_SEB, 3)} \approx ${tex(F5_T, 2)}\), but the threshold is ${num(T3_Q, 2)} instead of 1.96 – ${F5_T > T3_Q ? 'significant, but only just' : 'not significant'}.</p>`)
+        explain: L(T`<p>\(t = ${tex(T_EX.b)}/${tex(T_EX.se)} = ${tex(T_EX_T)} > 1{,}96\): Zum Niveau 5 % (zweiseitig, Normalnäherung für viele Daten) verwirfst du \(\beta = 0\). Bei wenigen Daten und normalverteiltem Rauschen gilt statt 1,96 die Schwelle der t-Verteilung mit \(n - 2\) Freiheitsgraden: Für die fünf Minuten aus Lektion 2 ist \(t = ${tex(F5_B)}/${tex(F5_SEB, 3)} \approx ${tex(F5_T, 2)}\), die Schwelle aber ${num(T3_Q, 2)} statt 1,96 – ${F5_T > T3_Q ? 'nur knapp signifikant' : 'nicht signifikant'}.</p>`,
+          T`<p>\(t = ${tex(T_EX.b)}/${tex(T_EX.se)} = ${tex(T_EX_T)} > 1.96\): at the 5% level (two-sided, normal approximation for many data) you reject \(\beta = 0\). With few data and normal noise the threshold of the t-distribution with \(n - 2\) degrees of freedom replaces 1.96: for the five minutes of lesson 2, \(t = ${tex(F5_B)}/${tex(F5_SEB, 3)} \approx ${tex(F5_T, 2)}\), but the threshold is ${num(T3_Q, 2)} instead of 1.96 – ${F5_T > T3_Q ? 'significant, but only just' : 'not significant'}.</p>`)
       },
       {
         type: 'number',
         given: L(T`Aus ${SE_EX.n} Minuten: \(\hat\beta = ${tex(T_EX.b)}\) Ticks pro Lot, \(\operatorname{SE}(\hat\beta) = ${tex(T_EX.se)}\).`, T`From ${SE_EX.n} minutes: \(\hat\beta = ${tex(T_EX.b)}\) ticks per lot, \(\operatorname{SE}(\hat\beta) = ${tex(T_EX.se)}\).`),
-        body: L(T`<p>Wie in Wahrscheinlichkeit 8 ist das 95-%-Konfidenzintervall \(\hat\beta \pm 1{,}96 \cdot \operatorname{SE}(\hat\beta)\). Wo liegt seine <strong>untere</strong> Grenze?</p>`,
-          T`<p>As in Probability 8, the 95% confidence interval is \(\hat\beta \pm 1.96 \cdot \operatorname{SE}(\hat\beta)\). Where is its <strong>lower</strong> end?</p>`),
+        body: L(T`<p>Bei vielen Minuten ist \(\hat\beta\) ungefähr normalverteilt. Wie in Wahrscheinlichkeit 8 ist das genäherte 95-%-Konfidenzintervall dann \(\hat\beta \pm 1{,}96 \cdot \operatorname{SE}(\hat\beta)\). Wo liegt seine <strong>untere</strong> Grenze?</p>`,
+          T`<p>With many minutes \(\hat\beta\) is roughly normal. As in Probability 8, the approximate 95% confidence interval is then \(\hat\beta \pm 1.96 \cdot \operatorname{SE}(\hat\beta)\). Where is its <strong>lower</strong> end?</p>`),
         answer: T_EX_LO,
         unit: PER_LOT,
         percentHint: false,
@@ -1528,13 +1575,13 @@
           { value: 'below', label: L('Unter dem Durchschnitt aller Desks', 'Below the average of all desks'), why: L(`Sie fielen zurück, aber nicht unter ${RTM.mean} %: Ihr Können bleibt.`, `They fell back, but not below ${RTM.mean}%: their skill remains.`) }
         ],
         answer: 'half',
-        explain: L(T`<p>Die Besten im Januar hatten im Mittel Können <em>und</em> Glück. Das Können bleibt, das Glück nicht. Das heißt <strong>Regression zur Mitte</strong>: Bei \(|\rho| \lt 1\) liegt die Vorhersage, in Standardabweichungen gemessen, näher am Mittelwert als die Beobachtung.</p>`,
-          T`<p>The January best had skill <em>and</em> luck on average. The skill stays, the luck does not. This is called <strong>regression to the mean</strong>: when \(|\rho| \lt 1\), the forecast lies closer to the mean than the observation, measured in standard deviations.</p>`)
+        explain: L(T`<p>Die Besten im Januar hatten im Mittel Können <em>und</em> Glück. Das Können bleibt, das Glück nicht. Das heißt <strong>Regression zur Mitte</strong>: Bei \(|\rho| \lt 1\) liegt die Vorhersage der Regressionsgeraden, in Standardabweichungen gemessen, näher am Mittelwert als die Beobachtung.</p>`,
+          T`<p>The January best had skill <em>and</em> luck on average. The skill stays, the luck does not. This is called <strong>regression to the mean</strong>: when \(|\rho| \lt 1\), the forecast of the regression line lies closer to the mean than the observation, measured in standard deviations.</p>`)
       },
       {
         type: 'number',
-        body: L(T`<p>Fill-Raten im Januar und Februar haben denselben Mittelwert und dieselbe Standardabweichung; ihre Korrelation ist \(\rho = ${tex(RTM.rho)}\). Ein Desk lag im Januar ${RTM_Z} Standardabweichungen über dem Mittel. Wie viele Standardabweichungen über dem Mittel erwartest du ihn im Februar?</p>`,
-          T`<p>Fill rates in January and February have the same mean and the same standard deviation; their correlation is \(\rho = ${tex(RTM.rho)}\). A desk was ${RTM_Z} standard deviations above the mean in January. How many standard deviations above the mean do you expect it to be in February?</p>`),
+        body: L(T`<p>Fill-Raten im Januar und Februar haben denselben Mittelwert und dieselbe Standardabweichung; ihre Korrelation ist \(\rho = ${tex(RTM.rho)}\). Nimm an, die erwartete Februar-Rate hängt linear von der Januar-Rate ab. Ein Desk lag im Januar ${RTM_Z} Standardabweichungen über dem Mittel. Wie viele Standardabweichungen über dem Mittel erwartest du ihn im Februar?</p>`,
+          T`<p>Fill rates in January and February have the same mean and the same standard deviation; their correlation is \(\rho = ${tex(RTM.rho)}\). Assume the expected February rate depends linearly on the January rate. A desk was ${RTM_Z} standard deviations above the mean in January. How many standard deviations above the mean do you expect it to be in February?</p>`),
         answer: RTM_Z2,
         percentHint: false,
         mistakes: [
@@ -1552,8 +1599,8 @@
           answer: 'rho',
           explain: L(T`Gleiche Standardabweichungen: \(\hat\beta = \rho = ${tex(RTM.rho)}\).`, T`Equal standard deviations: \(\hat\beta = \rho = ${tex(RTM.rho)}\).`)
         },
-        explain: L(T`<p>\(\hat\beta = \rho \cdot 1 = ${tex(RTM.rho)}\), also \(${tex(RTM.rho)} \cdot ${RTM_Z} = ${tex(RTM_Z2)}\) Standardabweichung über dem Mittel: halber Weg zurück. Das folgt allein aus \(|\rho| \lt 1\) – kein Desk ist dafür „nachlässig geworden“.</p>`,
-          T`<p>\(\hat\beta = \rho \cdot 1 = ${tex(RTM.rho)}\), so \(${tex(RTM.rho)} \cdot ${RTM_Z} = ${tex(RTM_Z2)}\) standard deviation above the mean: halfway back. This follows from \(|\rho| \lt 1\) alone – no desk had to “get lazy” for it.</p>`)
+        explain: L(T`<p>Hängt der Erwartungswert linear ab, ist er die Regressionsgerade Februar auf Januar: \(\hat\beta = \rho \cdot 1 = ${tex(RTM.rho)}\), also \(${tex(RTM.rho)} \cdot ${RTM_Z} = ${tex(RTM_Z2)}\) Standardabweichung über dem Mittel, halber Weg zurück. Das folgt aus \(|\rho| \lt 1\) – kein Desk ist dafür „nachlässig geworden“. Ohne die Annahme liefert die Gerade nur die beste <em>lineare</em> Vorhersage; im Modell der Simulation (Können und Glück normalverteilt) ist sie zugleich der Erwartungswert.</p>`,
+          T`<p>If the expectation depends linearly, it is the regression line of February on January: \(\hat\beta = \rho \cdot 1 = ${tex(RTM.rho)}\), so \(${tex(RTM.rho)} \cdot ${RTM_Z} = ${tex(RTM_Z2)}\) standard deviation above the mean, halfway back. This follows from \(|\rho| \lt 1\) – no desk had to “get lazy” for it. Without the assumption the line only gives the best <em>linear</em> forecast; in the model of the simulation (skill and luck normally distributed) it is also the expectation.</p>`)
       },
       {
         type: 'choice',
@@ -1621,8 +1668,8 @@
       {
         type: 'number',
         noHelp: true,
-        body: L(T`<p>Der Tagesgewinn von Market-Making-Desks hat in zwei aufeinanderfolgenden Monaten jeweils den Mittelwert ${int(NH6.mean)} € und dieselbe Standardabweichung; die Korrelation zwischen den Monaten ist \(\rho = ${tex(NH6.rho)}\). Ein Desk verdiente im Januar ${int(NH6.x)} € pro Tag. Was erwartest du für Februar?</p>`,
-          T`<p>The daily profit of market-making desks has mean €${int(NH6.mean)} and the same standard deviation in each of two consecutive months; the correlation between the months is \(\rho = ${tex(NH6.rho)}\). A desk earned €${int(NH6.x)} per day in January. What do you expect for February?</p>`),
+        body: L(T`<p>Der Tagesgewinn von Market-Making-Desks hat in zwei aufeinanderfolgenden Monaten jeweils den Mittelwert ${int(NH6.mean)} € und dieselbe Standardabweichung; die Korrelation zwischen den Monaten ist \(\rho = ${tex(NH6.rho)}\). Nimm an, der erwartete Februar-Gewinn hängt linear vom Januar-Gewinn ab. Ein Desk verdiente im Januar ${int(NH6.x)} € pro Tag. Was erwartest du für Februar?</p>`,
+          T`<p>The daily profit of market-making desks has mean €${int(NH6.mean)} and the same standard deviation in each of two consecutive months; the correlation between the months is \(\rho = ${tex(NH6.rho)}\). Assume the expected February profit depends linearly on the January profit. A desk earned €${int(NH6.x)} per day in January. What do you expect for February?</p>`),
         answer: NH6_F,
         unit: L('€ pro Tag', '€ per day'),
         percentHint: false,
@@ -1631,8 +1678,8 @@
           { value: NH6.mean, message: L('Ganz zurück zum Mittel ginge es nur bei ρ = 0.', 'All the way back to the mean would only happen at ρ = 0.') },
           { value: round6(NH6.rho * NH6.x), message: L('Die Regression wirkt auf den Abstand vom Mittelwert: Mittel + ρ · (Januar − Mittel).', 'The regression acts on the distance from the mean: mean + ρ · (January − mean).') }
         ],
-        explain: L(T`<p>\(${String(NH6.mean)} + ${tex(NH6.rho)} \cdot (${String(NH6.x)} - ${String(NH6.mean)}) = ${String(NH6_F)}\) € pro Tag: Nur ein Viertel des Vorsprungs bleibt erwartet.</p>`,
-          T`<p>\(${NH6.mean} + ${tex(NH6.rho)} \cdot (${NH6.x} - ${NH6.mean}) = ${NH6_F}\): €${int(NH6_F)} per day. Only a quarter of the lead is expected to remain.</p>`)
+        explain: L(T`<p>Hängt der Erwartungswert linear ab, ist er die Regressionsgerade mit Steigung \(\rho\): \(${String(NH6.mean)} + ${tex(NH6.rho)} \cdot (${String(NH6.x)} - ${String(NH6.mean)}) = ${String(NH6_F)}\) € pro Tag. Nur ein Viertel des Vorsprungs bleibt erwartet.</p>`,
+          T`<p>If the expectation depends linearly, it is the regression line with slope \(\rho\): \(${NH6.mean} + ${tex(NH6.rho)} \cdot (${NH6.x} - ${NH6.mean}) = ${NH6_F}\), so €${int(NH6_F)} per day. Only a quarter of the lead is expected to remain.</p>`)
       },
       {
         type: 'number',
@@ -1666,13 +1713,16 @@
   // Difficulty 1
 
   function residualTask(rng) {
-    const a = rng.pick([-1, -0.5, 0, 0.5, 1]);
-    const b = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8, 1.2, 1.5]);
-    const x = rng.pick([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8]);
-    const e = rng.pick([0.5, 1, 1.5, 2, 2.5, 3]) * (rng.bernoulli(0.5) ? 1 : -1);
-    const yhat = round6(a + b * x);
-    const y = round6(yhat + e);
-    const ans = round6(y - yhat);
+    let a, b, x, yhat, y, ans;
+    do { // drawn again when the residual repeats a given number (a prediction of 0 would give e = y)
+      a = rng.pick([-1, -0.5, 0, 0.5, 1]);
+      b = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8, 1.2, 1.5]);
+      x = rng.pick([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8]);
+      const e = rng.pick([0.5, 1, 1.5, 2, 2.5, 3]) * (rng.bernoulli(0.5) ? 1 : -1);
+      yhat = round6(a + b * x);
+      y = round6(yhat + e);
+      ans = round6(y - yhat);
+    } while ([a, b, x, y].some((v) => SL.ui.isCorrect(v, { answer: ans })));
     return {
       prompt: L(T`<p>Vereinfachtes Modell: Die Gerade \(\hat y = ${lineTex(a, b)}\) sagt die Kursänderung der nächsten Minute (Ticks) aus dem Orderflow-Ungleichgewicht \(x\) (Lots) voraus. Nach einer Minute mit \(x = ${tex(x)}\) Lots änderte sich der Kurs um \(y = ${tex(y)}\) Ticks. Wie groß ist das Residuum?</p>`,
         T`<p>Simplified model: the line \(\hat y = ${lineTex(a, b)}\) predicts the price change in the next minute (ticks) from the order-flow imbalance \(x\) (lots). After a minute with \(x = ${tex(x)}\) lots the price changed by \(y = ${tex(y)}\) ticks. What is the residual?</p>`),
@@ -1738,7 +1788,7 @@
         prompt: L(T`<p>Ungleichgewicht und Kursänderung der nächsten Minute haben die Korrelation \(\rho = ${tex(rho)}\). Wie groß ist das \(R^2\) der Regression mit dem Ungleichgewicht als einziger erklärender Größe?</p>`,
           T`<p>The imbalance and the next-minute price change have correlation \(\rho = ${tex(rho)}\). What is the \(R^2\) of the regression with the imbalance as the only predictor?</p>`),
         answer: ans,
-        hints: [L(T`Mit einer erklärenden Größe gilt \(R^2 = \rho^2\).`, T`With one predictor, \(R^2 = \rho^2\).`)],
+        hints: [L(T`Mit Achsenabschnitt und einer erklärenden Größe gilt \(R^2 = \rho^2\).`, T`With an intercept and one predictor, \(R^2 = \rho^2\).`)],
         solution: L(T`\(R^2 = \rho^2 = ${texP(rho)}^2 = ${tex(ans)}\).`, T`\(R^2 = \rho^2 = ${texP(rho)}^2 = ${tex(ans)}\).`),
         mistakes: distinct(ans, [
           { value: Math.abs(rho), message: L('Das ist |ρ|. R² ist das Quadrat.', 'That is |ρ|. R² is the square.') },
@@ -1769,7 +1819,8 @@
       const ybar = rng.pick([-1, -0.5, 0.5, 1, 1.5, 2]);
       const beta = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 1.2]);
       return { xbar, ybar, beta, ans: round6(ybar - beta * xbar) };
-    }, (c) => Math.abs(c.ans) >= 0.05, { xbar: 2, ybar: 1, beta: 0.25, ans: 0.5 });
+    }, (c) => Math.abs(c.ans) >= 0.05 && ![c.xbar, c.ybar, c.beta].some((v) => SL.ui.isCorrect(v, { answer: c.ans })), // not a repeat of a given number
+    { xbar: 2, ybar: 1, beta: 0.25, ans: 0.5 });
     return {
       prompt: L(T`<p>Über einen Tag: mittleres Ungleichgewicht \(\bar x = ${tex(c.xbar)}\) Lots, mittlere Kursänderung der nächsten Minute \(\bar y = ${tex(c.ybar)}\) ${tickWord(c.ybar)}, Steigung der Kleinste-Quadrate-Geraden \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot. Wie groß ist der Achsenabschnitt \(\hat\alpha\)?</p>`,
         T`<p>Over a day: average imbalance \(\bar x = ${tex(c.xbar)}\) lots, average next-minute price change \(\bar y = ${tex(c.ybar)}\) ${tickWord(c.ybar)}, slope of the least-squares line \(\hat\beta = ${tex(c.beta)}\) ticks per lot. What is the intercept \(\hat\alpha\)?</p>`),
@@ -1846,9 +1897,12 @@
         ])
       };
     }
-    const sy = rng.pick([1, 1.5, 2, 2.5, 3, 4, 5]);
-    const r2 = rng.pick([0.19, 0.36, 0.51, 0.64, 0.75, 0.84, 0.91]);
-    const ans = round6(sy * Math.sqrt(1 - r2));
+    let sy, r2, ans;
+    do { // drawn again when the answer repeats a given number (1.5 · √0.25 = 0.75 = R²)
+      sy = rng.pick([1, 1.5, 2, 2.5, 3, 4, 5]);
+      r2 = rng.pick([0.19, 0.36, 0.51, 0.64, 0.75, 0.84, 0.91]);
+      ans = round6(sy * Math.sqrt(1 - r2));
+    } while ([sy, r2].some((v) => SL.ui.isCorrect(v, { answer: ans })));
     return {
       prompt: L(T`<p>Die Kursänderung der nächsten Minute schwankt mit \(s_y = ${tex(sy)}\) ${tickWord(sy)}. Die Regression auf das Ungleichgewicht hat \(R^2 = ${tex(r2)}\). Wie groß ist ungefähr die Standardabweichung der Residuen?</p>`,
         T`<p>The next-minute price change varies with \(s_y = ${tex(sy)}\) ${tickWord(sy)}. The regression on the imbalance has \(R^2 = ${tex(r2)}\). Roughly what is the standard deviation of the residuals?</p>`),
@@ -1901,7 +1955,8 @@
       const t = rng.pick([0.8, 1.2, 1.5, 1.8, 2.2, 2.5, 3, 3.5, 4.5]);
       const beta = Math.round(t * p.SE * 1e4) / 1e4;
       return Object.assign(p, { beta });
-    }, (p) => p.beta >= 0.001, { n: 101, root: 10, se: 2, sx: 5, SE: 0.04, beta: 0.1 });
+    }, (p) => p.beta >= 0.001 && ![p.se, p.sx, p.beta].some((v) => SL.ui.isCorrect(v, { answer: p.beta / p.SE })), // t must not repeat s_e
+    { n: 101, root: 10, se: 2, sx: 5, SE: 0.04, beta: 0.1 });
     const ans = round6(c.beta / c.SE);
     return {
       prompt: L(T`<p>Regression der Kursänderung der nächsten Minute auf das Ungleichgewicht über \(n = ${String(c.n)}\) Minuten: \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) Lots. Wie groß ist der t-Wert der Steigung?</p>`,
@@ -1949,13 +2004,16 @@
       const t = rng.pick([1.2, 1.5, 2.5, 3, 4, 5]);
       const beta = Math.round(t * p.SE * 1e4) / 1e4;
       return Object.assign(p, { beta, lower: rng.bernoulli(0.6) });
-    }, (p) => p.beta >= 0.001 && Math.abs(p.beta - Z95 * p.SE) > 0.2 * p.SE, { n: 101, root: 10, se: 2, sx: 5, SE: 0.04, beta: 0.1, lower: true });
+    }, (p) => p.beta >= 0.001 && Math.abs(p.beta - Z95 * p.SE) > 0.2 * p.SE &&
+      // the bound must not repeat a given number (0.9557 next to the 95% of the question)
+      ![p.beta, p.se, 0.95].some((v) => SL.ui.isCorrect(v, { answer: round6(p.lower ? p.beta - Z95 * p.SE : p.beta + Z95 * p.SE) })),
+    { n: 101, root: 10, se: 2, sx: 5, SE: 0.04, beta: 0.1, lower: true });
     const half = c.SE * Z95;
     const ans = round6(c.lower ? c.beta - half : c.beta + half);
     const side = c.lower ? L('untere', 'lower') : L('obere', 'upper');
     return {
-      prompt: L(T`<p>Aus \(n = ${String(c.n)}\) Minuten: \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) Lots. Wo liegt die <strong>${side}</strong> Grenze des 95-%-Konfidenzintervalls der Steigung?</p>`,
-        T`<p>From \(n = ${String(c.n)}\) minutes: \(\hat\beta = ${tex(c.beta)}\) ticks per lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) lots. Where is the <strong>${side}</strong> end of the 95% confidence interval of the slope?</p>`),
+      prompt: L(T`<p>Aus \(n = ${String(c.n)}\) Minuten: \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) Lots. Wo liegt die <strong>${side}</strong> Grenze des 95-%-Konfidenzintervalls der Steigung in der Normalnäherung?</p>`,
+        T`<p>From \(n = ${String(c.n)}\) minutes: \(\hat\beta = ${tex(c.beta)}\) ticks per lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) lots. Where is the <strong>${side}</strong> end of the 95% confidence interval of the slope in the normal approximation?</p>`),
       answer: ans,
       unit: PER_LOT,
       percentHint: false,
@@ -2035,14 +2093,14 @@
     }, (c) => c.x >= 100, { mu: 1000, sd: 400, rho: 0.25, x: 1800 });
     const ans = round6(mu + rho * (x - mu));
     return {
-      prompt: L(T`<p>Der Tagesgewinn von Market-Making-Desks hat in zwei aufeinanderfolgenden Monaten jeweils den Mittelwert ${int(mu)} € und die Standardabweichung ${sd} €; die Korrelation zwischen den Monaten ist \(\rho = ${tex(rho)}\). Ein Desk kam im ersten Monat auf ${int(x)} € pro Tag. Was erwartest du für den zweiten Monat?</p>`,
-        T`<p>The daily profit of market-making desks has mean €${int(mu)} and standard deviation €${sd} in each of two consecutive months; the correlation between the months is \(\rho = ${tex(rho)}\). A desk made €${int(x)} per day in the first month. What do you expect for the second month?</p>`),
+      prompt: L(T`<p>Der Tagesgewinn von Market-Making-Desks hat in zwei aufeinanderfolgenden Monaten jeweils den Mittelwert ${int(mu)} € und die Standardabweichung ${sd} €; die Korrelation zwischen den Monaten ist \(\rho = ${tex(rho)}\). Nimm an, der erwartete Gewinn des zweiten Monats hängt linear von dem des ersten ab. Ein Desk kam im ersten Monat auf ${int(x)} € pro Tag. Was erwartest du für den zweiten Monat?</p>`,
+        T`<p>The daily profit of market-making desks has mean €${int(mu)} and standard deviation €${sd} in each of two consecutive months; the correlation between the months is \(\rho = ${tex(rho)}\). Assume the expected profit of the second month depends linearly on that of the first. A desk made €${int(x)} per day in the first month. What do you expect for the second month?</p>`),
       answer: ans,
       unit: L('€ pro Tag', '€ per day'),
       percentHint: false,
       tol: Number.isInteger(ans) ? COUNT : undefined,
       hints: [
-        L(T`Gleiche Standardabweichungen: Die Steigung ist \(\hat\beta = \rho\, s_y/s_x = \rho\).`, T`Equal standard deviations: the slope is \(\hat\beta = \rho\, s_y/s_x = \rho\).`),
+        L(T`Hängt der Erwartungswert linear ab, ist er die Regressionsgerade. Gleiche Standardabweichungen: Ihre Steigung ist \(\hat\beta = \rho\, s_y/s_x = \rho\).`, T`If the expectation depends linearly, it is the regression line. Equal standard deviations: its slope is \(\hat\beta = \rho\, s_y/s_x = \rho\).`),
         L('Vorhersage = Mittel + ρ · (Beobachtung − Mittel).', 'Forecast = mean + ρ · (observation − mean).')
       ],
       solution: L(T`\(${String(mu)} + ${tex(rho)} \cdot (${String(x)} - ${String(mu)}) = ${tex(ans)}\) € pro Tag – Regression zur Mitte.`,
@@ -2087,21 +2145,24 @@
 
   // Task 1: the forecast after a buy-heavy minute, from ρ, s_x and s_y.
   function bridgeForecast(rng) {
-    const rho = rng.pick([0.1, 0.15, 0.2, 0.25, 0.3, 0.4]);
-    const sx = rng.pick([10, 20, 25, 40, 50]);
-    const sy = rng.pick([1, 1.5, 2, 2.5, 3]);
-    // About two standard deviations of imbalance, in whole lots.
-    const x = Math.round(rng.pick([1.5, 2, 2.5, 3]) * sx);
-    const beta = round6(rho * sy / sx);
-    const ans = round6(beta * x);
+    let rho, sx, sy, x, beta, ans;
+    do { // drawn again when the forecast repeats a given number (0.4 · 2.5 ticks for 2.5 standard deviations)
+      rho = rng.pick([0.1, 0.15, 0.2, 0.25, 0.3, 0.4]);
+      sx = rng.pick([10, 20, 25, 40, 50]);
+      sy = rng.pick([1, 1.5, 2, 2.5, 3]);
+      // About two standard deviations of imbalance, in whole lots.
+      x = Math.round(rng.pick([1.5, 2, 2.5, 3]) * sx);
+      beta = round6(rho * sy / sx);
+      ans = round6(beta * x);
+    } while ([rho, sy].some((v) => SL.ui.isCorrect(v, { answer: ans })));
     return {
-      prompt: L(T`<p>Vereinfachtes Modell deines Desks: Ungleichgewicht \(x\) und Kursänderung der nächsten Minute \(y\) haben beide Mittelwert 0, \(s_x = ${sx}\) Lots, \(s_y = ${tex(sy)}\) ${tickWord(sy)} und Korrelation \(\rho = ${tex(rho)}\). In der letzten Minute wurden ${x} Lots mehr gekauft als verkauft. Um wie viele Ticks erwartest du den Mittelkurs in der nächsten Minute verschoben?</p>`,
-        T`<p>Your desk’s simplified model: the imbalance \(x\) and the next-minute price change \(y\) both have mean 0, \(s_x = ${sx}\) lots, \(s_y = ${tex(sy)}\) ${tickWord(sy)} and correlation \(\rho = ${tex(rho)}\). In the last minute ${x} more lots were bought than sold. By how many ticks do you expect the mid-price to move in the next minute?</p>`),
+      prompt: L(T`<p>Vereinfachtes Modell deines Desks: Ungleichgewicht \(x\) und Kursänderung der nächsten Minute \(y\) haben beide Mittelwert 0, \(s_x = ${sx}\) Lots, \(s_y = ${tex(sy)}\) ${tickWord(sy)} und Korrelation \(\rho = ${tex(rho)}\); die erwartete Kursänderung hängt linear vom Ungleichgewicht ab. In der letzten Minute wurden ${x} Lots mehr gekauft als verkauft. Um wie viele Ticks erwartest du den Mittelkurs in der nächsten Minute verschoben?</p>`,
+        T`<p>Your desk’s simplified model: the imbalance \(x\) and the next-minute price change \(y\) both have mean 0, \(s_x = ${sx}\) lots, \(s_y = ${tex(sy)}\) ${tickWord(sy)} and correlation \(\rho = ${tex(rho)}\); the expected price change depends linearly on the imbalance. In the last minute ${x} more lots were bought than sold. By how many ticks do you expect the mid-price to move in the next minute?</p>`),
       answer: ans,
       unit: TICKS,
       percentHint: false,
       hints: [
-        L(T`Steigung \(\hat\beta = \rho\, s_y/s_x\); der Achsenabschnitt ist 0.`, T`Slope \(\hat\beta = \rho\, s_y/s_x\); the intercept is 0.`),
+        L(T`Der lineare Erwartungswert ist die Regressionsgerade: Steigung \(\hat\beta = \rho\, s_y/s_x\); der Achsenabschnitt ist 0.`, T`The linear expectation is the regression line: slope \(\hat\beta = \rho\, s_y/s_x\); the intercept is 0.`),
         L(T`Vorhersage \(\hat y = \hat\beta \cdot x\).`, T`Forecast \(\hat y = \hat\beta \cdot x\).`)
       ],
       solution: L(T`\(\hat\beta = ${tex(rho)} \cdot ${tex(sy)}/${sx} = ${tex(beta, 6)}\) Ticks pro Lot, \(\hat y = ${tex(beta, 6)} \cdot ${tex(x)} = ${tex(ans)}\) ${tickWord(ans)}. Um etwa so viel verschiebst du deine Quotes nach oben.`,
@@ -2114,7 +2175,8 @@
     };
   }
 
-  // Task 2: the lower end of the 95 % interval for the expected move after x lots.
+  // Task 2: the lower end of the 95 % interval for β·x, the expected move after x lots minus that after a balanced minute.
+  // The intercept drops out of this difference, so x times the slope's interval is the right interval (normal approximation).
   function bridgeImpactLow(rng) {
     const c = until(() => {
       const p = sePieces(rng);
@@ -2122,24 +2184,26 @@
       const beta = Math.round(t * p.SE * 1e4) / 1e4;
       // A buy-heavy minute of two to four standard deviations of imbalance, in whole lots: no extrapolation far beyond the data.
       return Object.assign(p, { beta, x: Math.round(rng.pick([2, 3, 4]) * p.sx) });
-    }, (p) => p.beta >= 0.001, { n: 401, root: 20, se: 2, sx: 10, SE: 0.01, beta: 0.03, x: 40 });
+    }, (p) => p.beta >= 0.001 && // and the answer must not repeat a given number (1.515 ticks next to s_e = 1.5)
+      ![p.beta, p.se, 0.95].some((v) => SL.ui.isCorrect(v, { answer: round6(p.x * (p.beta - Z95 * p.SE)) })),
+    { n: 401, root: 20, se: 2, sx: 10, SE: 0.01, beta: 0.03, x: 40 });
     const half = Z95 * c.SE;
     const ans = round6(c.x * (c.beta - half));
     return {
-      prompt: L(T`<p>Aus \(n = ${String(c.n)}\) Minuten schätzt du, wie stark der Mittelkurs der nächsten Minute auf das Ungleichgewicht reagiert: \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) Lots. Gerade gab es ${c.x} Lots Kaufüberhang. Wo liegt die untere Grenze des 95-%-Intervalls für die erwartete Kursänderung?</p>`,
-        T`<p>From \(n = ${String(c.n)}\) minutes you estimate how strongly the next minute’s mid-price reacts to the imbalance: \(\hat\beta = ${tex(c.beta)}\) ticks per lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) lots. There was just a net buying of ${c.x} lots. Where is the lower end of the 95% interval for the expected price change?</p>`),
+      prompt: L(T`<p>Aus \(n = ${String(c.n)}\) Minuten schätzt du, wie stark der Mittelkurs der nächsten Minute auf das Ungleichgewicht reagiert: \(\hat\beta = ${tex(c.beta)}\) Ticks pro Lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) Lots. Gerade gab es ${c.x} Lots Kaufüberhang. Um wie viele Ticks liegt die erwartete Kursänderung danach höher als nach einer ausgeglichenen Minute (0 Lots)? Wo liegt die untere Grenze des 95-%-Intervalls dafür, in der Normalnäherung?</p>`,
+        T`<p>From \(n = ${String(c.n)}\) minutes you estimate how strongly the next minute’s mid-price reacts to the imbalance: \(\hat\beta = ${tex(c.beta)}\) ticks per lot, \(s_e = ${tex(c.se)}\) ${tickWord(c.se)}, \(s_x = ${c.sx}\) lots. There was just a net buying of ${c.x} lots. By how many ticks is the expected price change after it higher than after a balanced minute (0 lots)? Where is the lower end of the 95% interval for that, in the normal approximation?</p>`),
       answer: ans,
       unit: TICKS,
       percentHint: false,
       hints: [
         L(T`\(\operatorname{SE}(\hat\beta) = s_e/(s_x\sqrt{n - 1})\), Intervall für die Steigung \(\hat\beta \pm 1{,}96 \cdot \operatorname{SE}\).`, T`\(\operatorname{SE}(\hat\beta) = s_e/(s_x\sqrt{n - 1})\), interval for the slope \(\hat\beta \pm 1.96 \cdot \operatorname{SE}\).`),
-        L(T`Die erwartete Kursänderung ist \(\beta \cdot ${c.x}\): Multipliziere die Grenze mit ${c.x}.`, T`The expected price change is \(\beta \cdot ${c.x}\): multiply the end by ${c.x}.`)
+        L(T`Der Unterschied der erwarteten Kursänderungen ist \(\beta \cdot ${c.x}\) – der Achsenabschnitt fällt heraus. Multipliziere die Grenze mit ${c.x}.`, T`The difference of the expected price changes is \(\beta \cdot ${c.x}\) – the intercept drops out. Multiply the end by ${c.x}.`)
       ],
-      solution: L(T`\(\operatorname{SE} = \tfrac{${tex(c.se)}}{${c.sx} \cdot ${c.root}} \approx ${tex(c.SE, 5)}\); untere Grenze der Steigung \(${tex(c.beta)} - 1{,}96 \cdot ${tex(c.SE, 5)} \approx ${tex(c.beta - half, 5)}\); mal ${c.x}: \(${tex(ans, 4)}\) Ticks. Erwartet sind \(${tex(round6(c.beta * c.x))}\) Ticks – aber die Daten schließen auch deutlich weniger nicht aus.`,
-        T`\(\operatorname{SE} = \tfrac{${tex(c.se)}}{${c.sx} \cdot ${c.root}} \approx ${tex(c.SE, 5)}\); lower end of the slope \(${tex(c.beta)} - 1.96 \cdot ${tex(c.SE, 5)} \approx ${tex(c.beta - half, 5)}\); times ${c.x}: \(${tex(ans, 4)}\) ticks. The expected move is \(${tex(round6(c.beta * c.x))}\) ticks – but the data do not rule out considerably less.`),
+      solution: L(T`\(\operatorname{SE} = \tfrac{${tex(c.se)}}{${c.sx} \cdot ${c.root}} \approx ${tex(c.SE, 5)}\); untere Grenze der Steigung \(${tex(c.beta)} - 1{,}96 \cdot ${tex(c.SE, 5)} \approx ${tex(c.beta - half, 5)}\); mal ${c.x}: \(${tex(ans, 4)}\) Ticks. Erwartet ist ein Unterschied von \(${tex(round6(c.beta * c.x))}\) Ticks – aber die Daten schließen auch deutlich weniger nicht aus.`,
+        T`\(\operatorname{SE} = \tfrac{${tex(c.se)}}{${c.sx} \cdot ${c.root}} \approx ${tex(c.SE, 5)}\); lower end of the slope \(${tex(c.beta)} - 1.96 \cdot ${tex(c.SE, 5)} \approx ${tex(c.beta - half, 5)}\); times ${c.x}: \(${tex(ans, 4)}\) ticks. The expected difference is \(${tex(round6(c.beta * c.x))}\) ticks – but the data do not rule out considerably less.`),
       mistakes: distinct(ans, [
         { value: round6(c.beta - half), message: L(`Das ist die Grenze für die Steigung pro Lot. Multipliziere noch mit ${c.x} Lots.`, `That is the end for the slope per lot. Now multiply by ${c.x} lots.`) },
-        { value: round6(c.x * c.beta), message: L('Das ist die erwartete Kursänderung selbst, nicht die untere Grenze.', 'That is the expected change itself, not the lower end.') },
+        { value: round6(c.x * c.beta), message: L('Das ist der erwartete Unterschied selbst, nicht die untere Grenze.', 'That is the expected difference itself, not the lower end.') },
         { value: round6(c.x * (c.beta - c.SE)), message: L('Für 95 % sind es 1,96 Standardfehler, nicht einer.', 'For 95% it is 1.96 standard errors, not one.') }
       ])
     };
@@ -2184,8 +2248,8 @@
       'A regression estimates by how many ticks the mid-price moves on after a buy-heavy minute – and how certain that number is.'),
     situation: L(`<p>In der letzten Minute wurden ${MM.x} Lots mehr gekauft als verkauft. Du quotierst je 1 Tick unter und über dem Mittelkurs. Läuft der Kurs in der nächsten Minute weiter nach oben, verkaufst du dem nächsten Käufer zu billig. Um wie viel solltest du deine Quotes verschieben?</p>`,
       `<p>In the last minute ${MM.x} more lots were bought than sold. You quote 1 tick below and above the mid-price. If the price keeps rising in the next minute, you sell to the next buyer too cheaply. By how much should you shift your quotes?</p>`),
-    contributes: L(T`<p>Vereinfachtes Modell: Kursänderung der nächsten Minute = β · Ungleichgewicht + Rauschen. Aus ${MM.n} Minuten schätzt du \(\hat\beta = \operatorname{Cov}/\operatorname{Var} = ${tex(MM.b)}\) Ticks pro Lot mit Standardfehler \(s_e/(s_x\sqrt{n - 1}) = ${MM.se}/(${MM.sx} \cdot \sqrt{${MM.n - 1}}) = ${tex(MM_SE)}\), also \(t = ${tex(MM_T)}\). Nach ${MM.x} Lots erwartest du \(${tex(MM.b)} \cdot ${MM.x} = ${tex(MM_F)}\) Ticks – mehr als dein halber Spread, also verschiebst du beide Quotes nach oben. Das 95-%-Intervall reicht aber von ${fixed(MM_LO, 1)} bis ${fixed(MM_HI, 1)} Ticks, und R² ≈ ${pct(MM_R2, 0)}: Die einzelne Minute bleibt unberechenbar.</p>`,
-      T`<p>Simplified model: next-minute price change = β · imbalance + noise. From ${MM.n} minutes you estimate \(\hat\beta = \operatorname{Cov}/\operatorname{Var} = ${tex(MM.b)}\) ticks per lot with standard error \(s_e/(s_x\sqrt{n - 1}) = ${MM.se}/(${MM.sx} \cdot \sqrt{${MM.n - 1}}) = ${tex(MM_SE)}\), so \(t = ${tex(MM_T)}\). After ${MM.x} lots you expect \(${tex(MM.b)} \cdot ${MM.x} = ${tex(MM_F)}\) ticks – more than your half-spread, so you shift both quotes up. But the 95% interval runs from ${fixed(MM_LO, 1)} to ${fixed(MM_HI, 1)} ticks, and R² ≈ ${pct(MM_R2, 0)}: the single minute stays unpredictable.</p>`),
+    contributes: L(T`<p>Vereinfachtes Modell: Kursänderung der nächsten Minute = β · Ungleichgewicht + Rauschen. Aus ${MM.n} Minuten schätzt du \(\hat\beta = \operatorname{Cov}/\operatorname{Var} = ${tex(MM.b)}\) Ticks pro Lot mit Standardfehler \(s_e/(s_x\sqrt{n - 1}) = ${MM.se}/(${MM.sx} \cdot \sqrt{${MM.n - 1}}) = ${tex(MM_SE)}\), also \(t = ${tex(MM_T)}\). Nach ${MM.x} Lots erwartest du \(${tex(MM.b)} \cdot ${MM.x} = ${tex(MM_F)}\) Ticks – mehr als dein halber Spread, also verschiebst du beide Quotes nach oben. Das genäherte 95-%-Intervall dafür, \(${MM.x} \cdot (\hat\beta \pm 1{,}96 \cdot \operatorname{SE})\), reicht aber von ${fixed(MM_LO, 1)} bis ${fixed(MM_HI, 1)} Ticks, und R² ≈ ${pct(MM_R2, 0)}: Die einzelne Minute bleibt unberechenbar.</p>`,
+      T`<p>Simplified model: next-minute price change = β · imbalance + noise. From ${MM.n} minutes you estimate \(\hat\beta = \operatorname{Cov}/\operatorname{Var} = ${tex(MM.b)}\) ticks per lot with standard error \(s_e/(s_x\sqrt{n - 1}) = ${MM.se}/(${MM.sx} \cdot \sqrt{${MM.n - 1}}) = ${tex(MM_SE)}\), so \(t = ${tex(MM_T)}\). After ${MM.x} lots you expect \(${tex(MM.b)} \cdot ${MM.x} = ${tex(MM_F)}\) ticks – more than your half-spread, so you shift both quotes up. But the approximate 95% interval for it, \(${MM.x} \cdot (\hat\beta \pm 1.96 \cdot \operatorname{SE})\), runs from ${fixed(MM_LO, 1)} to ${fixed(MM_HI, 1)} ticks, and R² ≈ ${pct(MM_R2, 0)}: the single minute stays unpredictable.</p>`),
     later: L('<p>Märkte 4 prüft solche Signale ehrlich an Zeitreihen und auf frischen Daten. In Märkte 8 ist der Mittelkurs eine Brownsche Bewegung ohne solche Vorhersagbarkeit; informierter Orderflow, dessen Stärke diese Steigung misst, ist eine der Erweiterungen des Modells.</p>',
       '<p>Markets 4 tests such signals honestly on time series and on fresh data. In Markets 8 the mid-price is a Brownian motion without such predictability; informed order flow, whose strength this slope measures, is one of the model’s extensions.</p>'),
     tasks: [bridgeForecast, bridgeImpactLow, bridgeData]
@@ -2331,9 +2395,9 @@
         T`<p>With many data the least-squares slope tends to \(\operatorname{Cov}(\tilde x, y)/\operatorname{Var}(\tilde x)\). Because \(u\) and \(\varepsilon\) are independent of everything else, only one term survives in the covariance:</p>\[\operatorname{Cov}(x + u,\ ${tex(I3.beta)}\,x + \varepsilon) = ${tex(I3.beta)}\operatorname{Var}(x) = ${tex(I3.beta)} \cdot ${I3.sx * I3.sx} = ${tex(I3.beta * I3.sx * I3.sx)},\]\[\operatorname{Var}(\tilde x) = ${I3.sx * I3.sx} + ${I3.su * I3.su} = ${I3.sx * I3.sx + I3.su * I3.su}, \qquad \text{slope} = \frac{${tex(I3.beta * I3.sx * I3.sx)}}{${I3.sx * I3.sx + I3.su * I3.su}} = ${tex(I3_ANS)}.\]<p>The true effect ${num(I3.beta)} is pushed towards 0 by the factor \(${I3.sx * I3.sx}/${I3.sx * I3.sx + I3.su * I3.su} = ${tex(I3_REL)}\). More minutes change nothing: this is not scatter but a bias caused by the measurement noise.</p>`),
       followUps: [
         {
-          q: L(T`Du siehst \(\tilde x = +10\) Lots. Welche Kursänderung sagst du voraus – und ist die zu klein?`, T`You see \(\tilde x = +10\) lots. What price change do you forecast – and is it too small?`),
-          a: L(T`\(${tex(I3_ANS)} \cdot 10 = ${tex(I3_FORECAST)}\) Ticks. Als Vorhersage aus \(\tilde x\) ist das richtig: ${num(I3_ANS)} ist die Steigung, die den mittleren quadratischen Fehler der Vorhersage aus \(\tilde x\) am kleinsten macht. Zu klein ist sie nur als Maß dafür, wie stark echter Kaufdruck den Kurs bewegt.`,
-            T`\(${tex(I3_ANS)} \cdot 10 = ${tex(I3_FORECAST)}\) ticks. As a forecast from \(\tilde x\) that is right: ${num(I3_ANS)} is the slope that minimises the mean squared error of a forecast from \(\tilde x\). It is too small only as a measure of how strongly true buying pressure moves the price.`)
+          q: L(T`Nimm an, \(x\), \(u\) und \(\varepsilon\) haben alle den Mittelwert 0. Du siehst \(\tilde x = +10\) Lots. Welche Kursänderung sagt deine Regressionsgerade voraus – und ist das zu wenig?`, T`Assume \(x\), \(u\) and \(\varepsilon\) all have mean 0. You see \(\tilde x = +10\) lots. What price change does your regression line forecast – and is that too little?`),
+          a: L(T`Mit Mittelwerten 0 ist der Achsenabschnitt 0, also \(${tex(I3_ANS)} \cdot 10 = ${tex(I3_FORECAST)}\) Ticks. Als Vorhersage aus \(\tilde x\) ist das richtig: Unter allen <em>linearen</em> Vorhersagen aus \(\tilde x\) hat diese Gerade den kleinsten mittleren quadratischen Fehler; sind \(x\) und \(u\) normalverteilt, ist sie sogar der bedingte Erwartungswert. Zu klein ist die Steigung ${num(I3_ANS)} nur als Maß dafür, wie stark echter Kaufdruck den Kurs bewegt.`,
+            T`With means 0 the intercept is 0, so \(${tex(I3_ANS)} \cdot 10 = ${tex(I3_FORECAST)}\) ticks. As a forecast from \(\tilde x\) that is right: among all <em>linear</em> forecasts from \(\tilde x\) this line has the smallest mean squared error; if \(x\) and \(u\) are normal, it is even the conditional expectation. The slope ${num(I3_ANS)} is too small only as a measure of how strongly true buying pressure moves the price.`)
         },
         {
           q: L(T`Aus einer Studie weißt du, dass \(u\) die Standardabweichung ${I3.su} Lots hat. Wie kommst du an die wahre Steigung?`, T`From a study you know that \(u\) has standard deviation ${I3.su} lots. How do you get at the true slope?`),

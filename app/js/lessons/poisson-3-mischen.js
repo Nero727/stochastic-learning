@@ -29,7 +29,8 @@
 
   function nextType(rng) {
     const l1 = rng.pick([1, 2, 3, 4]);
-    const l2 = rng.pick([1, 2, 5, 6]);
+    let l2;
+    do { l2 = rng.pick([1, 2, 5, 6]); } while (l2 === l1); // equal rates would give ½ at a glance
     const ans = l1 / (l1 + l2);
     return {
       prompt: L(T`<p>Kauforders kommen mit \(\lambda_K = ${tex(l1)}\), Verkaufsorders mit \(\lambda_V = ${tex(l2)}\) pro Minute (unabhängige Poisson-Prozesse). Wie wahrscheinlich ist es, dass die <strong>nächste</strong> Order eine <strong>Kauforder</strong> ist?</p>`,
@@ -45,7 +46,8 @@
 
   function sameSideRun(rng) {
     const l1 = rng.pick([2, 3, 4]);
-    const l2 = rng.pick([1, 2, 3]);
+    let l2;
+    do { l2 = rng.pick([1, 2, 3]); } while (l2 === l1); // equal rates would give ½ per fill at a glance, a coin-toss run
     const k = rng.pick([3, 4, 5]);
     const q = l1 / (l1 + l2);
     const ans = Math.pow(q, k);
@@ -64,10 +66,13 @@
   }
 
   function thinnedNone(rng) {
-    const rate = rng.pick([6, 8, 10, 12]);
-    const p = rng.pick([0.1, 0.2, 0.25, 0.3]);
-    const t = rng.pick([0.5, 1, 2]);
-    const ans = Math.exp(-p * rate * t);
+    let rate, p, t, ans;
+    do { // drawn again when the answer happens to repeat p (e^(−1.6) ≈ 0.20)
+      rate = rng.pick([6, 8, 10, 12]);
+      p = rng.pick([0.1, 0.2, 0.25, 0.3]);
+      t = rng.pick([0.5, 1, 2]);
+      ans = Math.exp(-p * rate * t);
+    } while (SL.ui.isCorrect(p, { answer: ans }));
     return {
       prompt: L(T`<p>Marktorders kommen mit \(\lambda = ${tex(rate)}\) pro Minute. Jede trifft unabhängig mit Wahrscheinlichkeit \(p = ${tex(p)}\) deine Quote. Wie wahrscheinlich ist es, dass du in \(${tex(t)}\) Minute${t === 1 ? '' : 'n'} <strong>keinen einzigen Fill</strong> bekommst?</p>`,
         T`<p>Market orders arrive at \(\lambda = ${tex(rate)}\) per minute. Each one hits your quote independently with probability \(p = ${tex(p)}\). What is the probability that you get <strong>not a single fill</strong> in \(${tex(t)}\) minute${t === 1 ? '' : 's'}?</p>`),
@@ -83,11 +88,14 @@
   }
 
   function conditionalBinomial(rng) {
-    const n = rng.pick([4, 5, 6, 8]);
-    const p = rng.pick([0.2, 0.25, 0.3, 0.4]);
-    const k = rng.int(1, 3);
+    let n, p, k, ans;
+    do { // drawn again when the Poisson slip gives the same three digits as the binomial answer
+      n = rng.pick([4, 5, 6, 8]);
+      p = rng.pick([0.2, 0.25, 0.3, 0.4]);
+      k = rng.int(1, 3);
+      ans = S.binomialPmf(k, n, p);
+    } while (Number(ans.toPrecision(3)) === Number(S.poissonPmf(k, n * p).toPrecision(3)));
     const choose = S.factorial(n) / (S.factorial(k) * S.factorial(n - k));
-    const ans = S.binomialPmf(k, n, p);
     return {
       prompt: L(T`<p>In einer Minute kamen genau <strong>${n} Marktorders</strong> an. Jede trifft unabhängig mit Wahrscheinlichkeit \(p = ${tex(p)}\) deine Quote. Wie wahrscheinlich ist es, dass davon <strong>genau ${k}</strong> deine Quote getroffen haben?</p>`,
         T`<p>Exactly <strong>${n} market orders</strong> arrived in one minute. Each one hits your quote independently with probability \(p = ${tex(p)}\). What is the probability that <strong>exactly ${k}</strong> of them hit your quote?</p>`),
@@ -107,8 +115,8 @@
     const lam = A * Math.exp(-kappa * delta);
     const ans = 1 - Math.exp(-lam * secs / 60);
     return {
-      prompt: L(T`<p>Marktorders kommen mit \(A = ${tex(A)}\) pro Minute. Eine Order reicht mit Wahrscheinlichkeit \(e^{-\kappa\delta}\) mindestens \(\delta\) Ticks tief ins Buch, mit \(\kappa = ${tex(kappa)}\). Deine Quote steht \(\delta = ${delta}\) Ticks vom Mittelkurs entfernt. Wie wahrscheinlich ist mindestens ein Fill in den nächsten <strong>${secs} Sekunden</strong>?</p>`,
-        T`<p>Market orders arrive at \(A = ${tex(A)}\) per minute. An order reaches at least \(\delta\) ticks deep into the book with probability \(e^{-\kappa\delta}\), with \(\kappa = ${tex(kappa)}\). Your quote sits \(\delta = ${delta}\) ticks from the mid-price. What is the probability of at least one fill in the next <strong>${secs} seconds</strong>?</p>`),
+      prompt: L(T`<p>Marktorders kommen mit \(A = ${tex(A)}\) pro Minute. Eine Order reicht mit Wahrscheinlichkeit \(e^{-\kappa\delta}\) mindestens \(\delta\) Ticks tief ins Buch, mit \(\kappa = ${tex(kappa)}\). Deine Quote steht \(\delta = ${delta}\) ${delta === 1 ? 'Tick' : 'Ticks'} vom Mittelkurs entfernt. Wie wahrscheinlich ist mindestens ein Fill in den nächsten <strong>${secs} Sekunden</strong>?</p>`,
+        T`<p>Market orders arrive at \(A = ${tex(A)}\) per minute. An order reaches at least \(\delta\) ticks deep into the book with probability \(e^{-\kappa\delta}\), with \(\kappa = ${tex(kappa)}\). Your quote sits \(\delta = ${delta}\) ${delta === 1 ? 'tick' : 'ticks'} from the mid-price. What is the probability of at least one fill in the next <strong>${secs} seconds</strong>?</p>`),
       answer: ans,
       hints: [
         L(T`Ausdünnung: Fill-Rate \(\lambda(\delta) = A e^{-\kappa\delta}\).`, T`Thinning: fill rate \(\lambda(\delta) = A e^{-\kappa\delta}\).`),

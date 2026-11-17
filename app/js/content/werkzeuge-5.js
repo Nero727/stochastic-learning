@@ -1496,8 +1496,9 @@
 
   function uniformProb(rng) {
     const len = rng.pick([4, 5, 8, 10, 20]);
-    const a = rng.int(0, len - 2);
-    const b = rng.int(a + 1, a === 0 ? len - 1 : len);
+    // At least two units wide: over one unit the probability would just be the height.
+    const a = rng.int(0, len - 3);
+    const b = rng.int(a + 2, a === 0 ? len - 1 : len);
     const p = (b - a) / len;
     return {
       prompt: L(T`<p>Eine Zufallszahl \(X\) landet gleichmäßig zwischen 0 und ${len}: Ihre Dichte ist die flache Linie der Höhe \(\tfrac{1}{${len}}\). Wie wahrscheinlich ist \(${a} \le X \le ${b}\)?</p>`,
